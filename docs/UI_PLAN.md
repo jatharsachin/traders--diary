@@ -30,7 +30,7 @@
 - [x] Ledger (`src/components/Ledger.tsx`)
 - [x] Taxation (`src/components/Taxation.tsx`)
 - [x] Strategy Manager (`src/components/StrategyManager.tsx`)
-- [ ] Settings (`src/components/ProfileSettingsModal.tsx` — including Security & Reference-data tabs)
+- [x] Settings (`src/components/ProfileSettingsModal.tsx` — including Security & Reference-data tabs)
 - [ ] Command Palette (`src/components/CommandPalette.tsx`)
 - [ ] Empty states, loading skeletons, and toasts across the app
 
@@ -66,7 +66,7 @@
 | Ledger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Taxation | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Strategy Manager | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Settings | Pending | Pending | Pending |
+| Settings | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Command Palette | Pending | Pending | Pending |
 
 ## COUNT LOG
