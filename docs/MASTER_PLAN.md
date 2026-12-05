@@ -87,7 +87,7 @@
 - [x] Create `src/utils/__tests__/taxEngine.test.ts` & record baseline pass count (Baseline: 9/25 reference tests passed, 5/5 safety tests passed = 14/30)
 
 ### Phase 6: Fix Bugs, One at a Time
-- [ ] BUG-04
+- [x] BUG-04
 - [ ] BUG-01
 - [ ] BUG-03
 - [ ] BUG-02

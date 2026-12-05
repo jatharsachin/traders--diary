@@ -35,7 +35,7 @@
 ---
 
 ## BUG-04 — Hardcoded strategy `'vaccum grid'` overrides configured brokerage
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `high`
 - **Location**: `src/utils/taxEngine.ts:202-205`
 - **What we saw**:
