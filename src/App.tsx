@@ -17,13 +17,22 @@ import { AccountFilterDropdown } from './components/AccountFilterDropdown';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
-  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search
+  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search,
+  Cloud, Download
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
 import { FINANCIAL_YEARS } from './utils/fyHelper';
 import { ToastContainer } from './components/ToastContainer';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import {
+  isWeeklyBackupDue,
+  snoozeWeeklyBackup,
+  getWeeklyBackupState,
+  downloadPortableTradeLogCSV,
+  uploadTradeLogsToGoogleDrive,
+} from './utils/googleDriveBackup';
+import { toast } from './utils/toast';
 
 type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help';
 
@@ -304,6 +313,13 @@ export default function App() {
   } = useTradeStore();
 
   const activeAccountIds = brokerAccounts.filter(a => a.active).map(a => a.id);
+
+  const [weeklyBackupDue, setWeeklyBackupDue] = useState(false);
+  const [isBackingUpDrive, setIsBackingUpDrive] = useState(false);
+
+  useEffect(() => {
+    setWeeklyBackupDue(isWeeklyBackupDue(allTrades.length));
+  }, [allTrades.length]);
 
   // Sync selectedAccountIds on initial load or when brokerAccounts/auth user change
   useEffect(() => {
@@ -2205,6 +2221,81 @@ export default function App() {
         )}
       {/* Main Tab Render Panels */}
       <main style={{ minHeight: '60vh', position: 'relative' }}>
+        {weeklyBackupDue && (
+          <div
+            className="glass-card"
+            style={{
+              marginBottom: '16px',
+              padding: '10px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+              background: 'rgba(14, 165, 233, 0.08)',
+              border: '1px solid rgba(56, 189, 248, 0.3)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.76rem', color: 'var(--text-main)' }}>
+              <Cloud size={16} color="#38bdf8" />
+              <span>
+                <strong>Weekly Trade Log Backup Due:</strong> Save your {allTrades.length} trade logs as a universal CSV to Google Drive (opens in Excel/Google Sheets or any journal).
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={isBackingUpDrive}
+                onClick={async () => {
+                  const backupState = getWeeklyBackupState();
+                  if (!backupState.googleClientId) {
+                    setProfileInitialTab('backup');
+                    setIsProfileSettingsOpen(true);
+                    return;
+                  }
+                  setIsBackingUpDrive(true);
+                  try {
+                    const res = await uploadTradeLogsToGoogleDrive(allTrades, brokerAccounts);
+                    setWeeklyBackupDue(false);
+                    toast.success(`Weekly backup uploaded to Google Drive (${res.count} trades)!`);
+                  } catch (err: any) {
+                    toast.error(err?.message || 'Google Drive upload failed.');
+                  } finally {
+                    setIsBackingUpDrive(false);
+                  }
+                }}
+                style={{ fontSize: '0.72rem', height: '28px', padding: '0 10px', background: '#0ea5e9', borderColor: '#0ea5e9' }}
+              >
+                <Cloud size={12} />
+                <span>{isBackingUpDrive ? 'Uploading...' : 'Backup to Google Drive'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const res = downloadPortableTradeLogCSV(allTrades, brokerAccounts);
+                  setWeeklyBackupDue(false);
+                  toast.success(`Saved ${res.count} trade logs (${res.filename})!`);
+                }}
+                style={{ fontSize: '0.72rem', height: '28px', padding: '0 10px' }}
+              >
+                <Download size={12} />
+                <span>Download CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  snoozeWeeklyBackup(2);
+                  setWeeklyBackupDue(false);
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.7rem', cursor: 'pointer', padding: '0 4px' }}
+              >
+                Later
+              </button>
+            </div>
+          </div>
+        )}
         <Suspense fallback={
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100%', minHeight: '350px', color: 'var(--text-dim)', gap: '12px' }}>
             <div style={{ border: '3px solid rgba(255,255,255,0.05)', borderTop: '3px solid var(--primary)', borderRadius: '50%', width: '32px', height: '32px', animation: 'spin 0.8s linear infinite' }} />
