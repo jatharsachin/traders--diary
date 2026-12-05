@@ -64,11 +64,11 @@
 - [x] Add safety layer & legacy fixture tests (`src/utils/__tests__/safetyLayer.test.ts`, 5/5 passed) & verify all 4 checks (`typecheck`, `lint`, `test`, `build`)
 
 ### Phase 2: Project Skills
-- [ ] `.agents/skills/tradediary-core/SKILL.md`
-- [ ] `.agents/skills/pnl-tax-engine/SKILL.md`
-- [ ] `.agents/skills/supabase-sync/SKILL.md`
-- [ ] `.agents/skills/testing-and-verify/SKILL.md`
-- [ ] `.agents/skills/bugfix-workflow/SKILL.md`
+- [x] `.agents/skills/tradediary-core/SKILL.md`
+- [x] `.agents/skills/pnl-tax-engine/SKILL.md`
+- [x] `.agents/skills/supabase-sync/SKILL.md`
+- [x] `.agents/skills/testing-and-verify/SKILL.md`
+- [x] `.agents/skills/bugfix-workflow/SKILL.md`
 
 ### Phase 3: Database Security
 - [ ] Record RLS/advisor audit status based on codebase & `scripts/setup-db.js` / `supabaseClient.ts`
