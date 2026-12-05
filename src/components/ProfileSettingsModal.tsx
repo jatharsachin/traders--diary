@@ -8,20 +8,12 @@ import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, pa
 import {
   X, User, ShieldAlert, Save, Download, Upload,
   Database, Trash2, IndianRupee, Settings, Plus,
-  Percent, HelpCircle, Cloud, ExternalLink, Calendar, Lock, Copy, BookOpen
+  Percent, HelpCircle, ExternalLink, Lock, Copy, BookOpen
 } from 'lucide-react';
 import { STATUTORY_RATES, OFFICIAL_BROKER_SCHEDULES } from '../data/chargeRates';
 import { OFFICIAL_LOT_SIZES } from '../data/lotSizes';
 import { OFFICIAL_EXPIRY_RULES } from '../data/expiryCalendar';
 import rlsMigrationSql from '../../supabase/migrations/20261205_fix_rls.sql?raw';
-import {
-  getWeeklyBackupState,
-  saveWeeklyBackupState,
-  getNextBackupDateLabel,
-  downloadPortableTradeLogCSV,
-  uploadTradeLogsToGoogleDrive,
-  type WeeklyBackupState,
-} from '../utils/googleDriveBackup';
 import {
   listSafetySnapshots,
   restoreFromSafetySnapshot,
@@ -170,11 +162,6 @@ export function ProfileSettingsModal({
   // Danger Zone confirmation
   const [resetConfirmInput, setResetConfirmInput] = useState('');
   const [yeSelectedFY, setYeSelectedFY] = useState('FY 2026-27');
-
-  // Weekly Google Drive Trade Log Backup
-  const [weeklyBackup, setWeeklyBackup] = useState<WeeklyBackupState>(() => getWeeklyBackupState());
-  const [isUploadingDrive, setIsUploadingDrive] = useState(false);
-  const [showDriveSetup, setShowDriveSetup] = useState(false);
   const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshotSummary[]>(() => listSafetySnapshots());
 
   // Sync inputs on open only (avoid resetting tab while editing charges/profile)
@@ -188,7 +175,6 @@ export function ProfileSettingsModal({
       setProfileNameInput(userName);
       setProfileAvatarInput(userAvatar);
       setResetConfirmInput('');
-      setWeeklyBackup(getWeeklyBackupState());
       setSafetySnapshots(listSafetySnapshots());
 
       const firstActive = brokerCharges.find(c => c.broker === selectedChargesBroker) || brokerCharges[0];
@@ -390,35 +376,37 @@ export function ProfileSettingsModal({
 
   const handleExportCSV = () => {
     try {
-      const { count } = downloadPortableTradeLogCSV(trades, brokerAccounts);
-      setWeeklyBackup(getWeeklyBackupState());
-      toast.success(`Exported ${count} trade logs to portable CSV!`);
+      if (trades.length === 0) {
+        toast.error('No trade logs available to export yet.');
+        return;
+      }
+      const headers = [
+        'Date', 'Entry Time', 'Exit Time', 'Symbol', 'Segment', 'Product', 'Action',
+        'Qty', 'Entry Price', 'Exit Price', 'Gross P&L', 'Brokerage', 'Taxes', 'Net P&L', 'Strategy', 'Notes'
+      ];
+      const sanitize = (v: unknown) => {
+        let s = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const rows = trades.map((t) => [
+        t.date, t.entryTime, t.exitTime, t.symbol, t.segment, t.product, t.action,
+        t.qty, t.entryPrice, t.exitPrice, t.grossPnL, t.brokerage, t.taxes, t.netPnL,
+        t.strategy || '', t.notes || ''
+      ]);
+      const csv = [headers.map(sanitize).join(','), ...rows.map((r) => r.map(sanitize).join(','))].join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TradeDiary_TradeLogs_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${trades.length} trade logs to CSV!`);
     } catch {
       toast.error('Failed to export trade logs as CSV.');
-    }
-  };
-
-  const handleGoogleDriveUpload = async () => {
-    if (trades.length === 0) {
-      toast.error('No trade logs available to back up yet.');
-      return;
-    }
-    if (!weeklyBackup.googleClientId.trim()) {
-      const res = downloadPortableTradeLogCSV(trades, brokerAccounts);
-      setWeeklyBackup(getWeeklyBackupState());
-      window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
-      toast.success(`Downloaded ${res.filename} (${res.count} trades) & opened Google Drive — just drop the file into Drive!`);
-      return;
-    }
-    setIsUploadingDrive(true);
-    try {
-      const res = await uploadTradeLogsToGoogleDrive(trades, brokerAccounts, weeklyBackup.googleClientId);
-      setWeeklyBackup(getWeeklyBackupState());
-      toast.success(`Backed up ${res.count} trade logs to Google Drive (${res.filename})!`);
-    } catch (err: any) {
-      toast.error(err?.message || 'Google Drive upload failed.');
-    } finally {
-      setIsUploadingDrive(false);
     }
   };
 
@@ -1173,108 +1161,6 @@ export function ProfileSettingsModal({
             {/* TAB 3: Backup & Spreadsheet */}
             {activeTab === 'backup' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                {/* Weekly Google Drive Trade Log Backup (Portable CSV) */}
-                <div className="glass-card" style={{ padding: '20px', border: '1px solid rgba(56, 189, 248, 0.25)', background: 'rgba(56, 189, 248, 0.03)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
-                    <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                      <Cloud size={17} color="#38bdf8" />
-                      Weekly Google Drive Trade Log Backup (Portable CSV)
-                    </h3>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', color: 'var(--text-main)' }}>
-                      <input
-                        type="checkbox"
-                        checked={weeklyBackup.enabled}
-                        onChange={(e) => setWeeklyBackup(saveWeeklyBackupState({ enabled: e.target.checked }))}
-                        style={{ accentColor: '#38bdf8' }}
-                      />
-                      <span>Weekly Reminder (Every 7 Days)</span>
-                    </label>
-                  </div>
-
-                  <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', lineHeight: '1.5' }}>
-                    Backs up <strong>only your Trade Logs ({trades.length} trades)</strong> in universal UTF-8 CSV format — opens directly in <strong>Excel, Google Sheets</strong>, or imports cleanly into any other trading journal software even if this app is deleted.
-                  </p>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(0,0,0,0.22)', border: '1px solid var(--border-color)', marginBottom: '14px', fontSize: '0.72rem' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--text-dim)' }}>
-                      <Calendar size={13} color="#38bdf8" />
-                      Last Backup:{' '}
-                      <strong style={{ color: 'var(--text-main)' }}>
-                        {weeklyBackup.lastBackupAt
-                          ? `${new Date(weeklyBackup.lastBackupAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} (${weeklyBackup.lastBackupMethod === 'gdrive' ? 'Google Drive' : 'CSV'}, ${weeklyBackup.lastBackupCount} trades)`
-                          : 'Never'}
-                      </strong>
-                    </span>
-                    <span style={{ color: 'var(--text-dim)' }}>
-                      Next Due: <strong style={{ color: '#10b981' }}>{getNextBackupDateLabel(weeklyBackup.lastBackupAt)}</strong>
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={handleGoogleDriveUpload}
-                      disabled={isUploadingDrive}
-                      style={{ fontSize: '0.75rem', height: '34px', background: '#0ea5e9', borderColor: '#0ea5e9' }}
-                    >
-                      <Cloud size={14} />
-                      <span>{isUploadingDrive ? 'Uploading to Drive...' : 'Backup to Google Drive Now'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={handleExportCSV}
-                      style={{ fontSize: '0.75rem', height: '34px' }}
-                    >
-                      <Download size={13} />
-                      <span>Download Portable CSV</span>
-                    </button>
-
-                    {weeklyBackup.lastDriveFileLink && (
-                      <a
-                        href={weeklyBackup.lastDriveFileLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', color: '#38bdf8', fontWeight: 600, textDecoration: 'none' }}
-                      >
-                        <ExternalLink size={12} />
-                        <span>Open in Google Drive</span>
-                      </a>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setShowDriveSetup((v) => !v)}
-                      style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.7rem', cursor: 'pointer', textDecoration: 'underline' }}
-                    >
-                      {showDriveSetup ? 'Hide Drive Setup' : 'Configure Google Drive API'}
-                    </button>
-                  </div>
-
-                  {showDriveSetup && (
-                    <div style={{ marginTop: '14px', padding: '12px', borderRadius: '8px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                        Google Drive Direct Upload Setup (One-Time, Free)
-                      </div>
-                      <ol style={{ margin: 0, paddingLeft: '18px', fontSize: '0.68rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-                        <li>Open <strong>console.cloud.google.com</strong> → Enable <strong>Google Drive API</strong>.</li>
-                        <li>Create <strong>OAuth Client ID</strong> (Web application) and add this site&apos;s URL to Authorized JavaScript origins.</li>
-                        <li>Paste your Client ID below — backups go straight into your <strong>TradeDiary Backups</strong> folder in Google Drive.</li>
-                      </ol>
-                      <input
-                        type="text"
-                        value={weeklyBackup.googleClientId}
-                        onChange={(e) => setWeeklyBackup(saveWeeklyBackupState({ googleClientId: e.target.value.trim() }))}
-                        placeholder="Paste Google OAuth Client ID (e.g. 123456-abc.apps.googleusercontent.com)"
-                        className="form-input"
-                        style={{ fontSize: '0.74rem' }}
-                      />
-                    </div>
-                  )}
-                </div>
-
                 {/* Cloud Database Synchronization */}
                 <div className="glass-card" style={{ padding: '20px' }}>
                   <h3 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '10px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
