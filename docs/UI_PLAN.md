@@ -35,12 +35,12 @@
 - [x] Empty states, loading skeletons, and toasts across the app (`EmptyState.tsx`, `Skeleton.tsx`, `ToastContainer.tsx`)
 
 ### Phase 5: Polish & Consistency
-- [ ] Token sweep (spacing, colours, font sizes, inline styles)
-- [ ] Hover, focus rings, active states, 120–200ms transitions, number-change micro-animation
-- [ ] Verify dark & light themes + 390px mobile + contrast + zero emoji/lorem/placeholder colours
+- [x] Token sweep (spacing, colours, font sizes, inline styles)
+- [x] Hover, focus rings, active states, 120–200ms transitions, number-change micro-animation
+- [x] Verify dark & light themes + 390px mobile + contrast + zero emoji/lorem/placeholder colours
 
 ### Phase 6: Verify & Release
-- [ ] Run 4 checks, update `docs/UI_PLAN.md`, write `docs/UI_CHANGELOG.md` (Marathi + English)
+- [x] Run 4 checks, update `docs/UI_PLAN.md`, write `docs/UI_CHANGELOG.md` (Marathi + English)
 - [ ] Push `ui/modernise` & verify preview in browser (both themes, 0 console errors)
 - [ ] Normal merge `ui/modernise` -> `main`, push `main`, verify production
 - [ ] Deliver full Marathi final report
@@ -73,3 +73,4 @@
 | Timestamp / Task | Trades | Bank/Ledger | Subscriptions | Broker Accounts | Notes |
 |---|---|---|---|---|---|
 | 2026-12-05 UI Baseline | 2 (fixture) | 2 (fixture) | 1 (fixture) | 2 (fixture) | Real storage untouched (0/0/0/0); `safetyLayer.test.ts` verified |
+| 2026-12-05 UI Phases 1-6 | 2 (fixture) | 2 (fixture) | 1 (fixture) | 2 (fixture) | All 42/42 tests pass; zero data keys or stored records modified |

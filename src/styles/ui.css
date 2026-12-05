@@ -438,3 +438,21 @@ table th[data-numeric="true"] {
     min-height: 40px;
   }
 }
+
+/* Phase 5: Global accessibility focus rings, smooth tab transitions & number micro-animation */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ios-page-enter {
+  animation: tdpFadeIn var(--duration-fast) var(--ease-standard);
+}
+
+.metric-value {
+  transition: color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
+}
