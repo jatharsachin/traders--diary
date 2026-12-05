@@ -1829,7 +1829,7 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 639px) {
   .trade-table-desktop {
     display: none !important;
   }

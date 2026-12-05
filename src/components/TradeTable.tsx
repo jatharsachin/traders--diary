@@ -13,6 +13,8 @@ import { BrokerBadge } from './BrokerBadge';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { generateMonthlyPDFReport } from '../utils/monthlyStatementPdf';
+import { PageFilterBar } from './ui/PageFilterBar';
+import { formatIndianTable } from '../utils/indianCurrency';
 
 interface TradeTableProps {
   onEditTrade: (id: string) => void;
@@ -556,6 +558,12 @@ export function TradeTable({
 
   return (
     <div className="glass-card animate-tab-panel" style={{ padding: '18px 20px' }}>
+      <PageFilterBar
+        fy={selectedFY}
+        accountLabel={activeAccountId || 'Combined'}
+        segment={selectedSegment}
+        onSegmentChange={setSelectedSegment}
+      />
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
@@ -1585,7 +1593,7 @@ export function TradeTable({
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
                       <div className="font-mono" style={{ fontSize: '0.92rem', fontWeight: 750, color: isWin ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                        {isPnlVisible ? `${isWin ? '+' : ''}${formatCurrency(trade.netPnL)}` : '••••'}
+                        {isPnlVisible ? formatIndianTable(trade.netPnL) : '••••'}
                       </div>
                       <div className="font-mono" style={{ fontSize: '0.66rem', color: 'var(--text-dim)' }}>
                         Qty: {trade.qty}
@@ -1596,6 +1604,22 @@ export function TradeTable({
                     <span className="font-mono">₹{trade.entryPrice.toFixed(2)} → ₹{trade.exitPrice.toFixed(2)}</span>
                     <span>{trade.emotion} {trade.mistake && trade.mistake !== 'None' ? `• ${trade.mistake}` : ''}</span>
                   </div>
+                  {isSelected && (
+                    <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                      <span>Charges: <strong className="font-mono">{formatIndianTable((trade.brokerage || 0) + (trade.taxes || 0))}</strong></span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '4px 10px', fontSize: '0.7rem', height: '28px' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditTrade(trade.id);
+                        }}
+                      >
+                        Edit Trade
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}

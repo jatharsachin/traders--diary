@@ -19,6 +19,7 @@ import {
   restoreFromSafetySnapshot,
   type SafetySnapshotSummary,
 } from '../utils/safetySnapshot';
+import { getStoredUiDensity, setStoredUiDensity, type UiDensity } from '../utils/uiDensity';
 import { toast } from '../utils/toast';
 
 function BankLogoBadge({ bankName }: { bankName: string }) {
@@ -119,6 +120,7 @@ export function ProfileSettingsModal({
   const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
 
   // Profile forms
+  const [uiDensity, setUiDensity] = useState<UiDensity>(() => getStoredUiDensity());
   const [profileNameInput, setProfileNameInput] = useState(userName);
   const [profileAvatarInput, setProfileAvatarInput] = useState(userAvatar);
   
@@ -682,6 +684,30 @@ export function ProfileSettingsModal({
             {activeTab === 'profile' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 
+                {/* UI Density Toggle (Compact vs Comfortable) */}
+                <div className="glass-card" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)' }}>Interface Density</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Adjust card &amp; table spacing (stored under UI-only key tdp_ui_density)</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    {(['comfortable', 'compact'] as UiDensity[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                          setUiDensity(mode);
+                          setStoredUiDensity(mode);
+                        }}
+                        className={`btn ${uiDensity === mode ? 'btn-primary' : 'btn-secondary'}`}
+                        style={{ padding: '6px 12px', fontSize: '0.76rem', textTransform: 'capitalize' }}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Profile configurations */}
                 <div className="glass-card" style={{ padding: '16px' }}>
                   <h3 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>

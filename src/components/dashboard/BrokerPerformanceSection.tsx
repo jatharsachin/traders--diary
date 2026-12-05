@@ -100,9 +100,8 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
         ) : (
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: brokerStats.length <= 2 ? 'repeat(auto-fit, minmax(280px, 380px))' : 'repeat(auto-fit, minmax(280px, 1fr))', 
-            gap: '14px',
-            justifyContent: 'flex-start'
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', 
+            gap: '14px'
           }}>
             {brokerStats.map((stat) => (
               <div 

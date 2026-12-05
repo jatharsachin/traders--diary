@@ -5,7 +5,7 @@ import { getTradeMistakes, type BrokerAccount } from '../types';
 import { 
   Percent, Clock, ShieldCheck, Flame, CalendarRange, Scale, 
   ToggleLeft, ToggleRight, Briefcase, TrendingUp, AlertTriangle, Sparkles,
-  Eye, EyeOff, Save, Award, TrendingDown, BookOpen, Calendar
+  Eye, EyeOff, Save, Award, BookOpen, Calendar
 } from 'lucide-react';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, Legend, PieChart, Pie } from 'recharts';
 import { filterTradesByFY } from '../utils/fyHelper';
@@ -19,6 +19,8 @@ import { toast } from '../utils/toast';
 import { NetPnLPrimaryCard } from './dashboard/NetPnLPrimaryCard';
 import { EquityCurveChart } from './dashboard/EquityCurveChart';
 import { BrokerPerformanceSection } from './dashboard/BrokerPerformanceSection';
+import { PageFilterBar } from './ui/PageFilterBar';
+import { formatIndianCard } from '../utils/indianCurrency';
 
 
 const parseLocalDate = (dateStr: string) => {
@@ -239,6 +241,9 @@ export function Dashboard({
   };
 
   const missingLogDates = getMissingLogDates();
+  const [isCoachExpanded, setIsCoachExpanded] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerHeight >= 800 : true
+  );
 
   const getStartingCapitalForActiveFY = () => {
     let startCap = 0;
@@ -1030,22 +1035,6 @@ export function Dashboard({
     })).filter(item => item.value > 0);
   };
 
-  const getSegmentAllocationData = () => {
-    const segmentMap: Record<string, number> = {
-      Equity: 0,
-      'F&O': 0,
-      Commodity: 0,
-      Currency: 0
-    };
-    trades.forEach((t) => {
-      segmentMap[t.segment] = (segmentMap[t.segment] || 0) + Math.abs(t.netPnL);
-    });
-    return Object.entries(segmentMap).map(([name, value]) => ({
-      name,
-      value: Math.round(value)
-    })).filter(item => item.value > 0);
-  };
-
   const getWeeklySummaryList = () => {
     const anchor = anchorDate;
     let currentYear = anchor.getFullYear();
@@ -1143,8 +1132,37 @@ export function Dashboard({
   const equityData = useMemo(() => getEquityCurveData(), [sortedTrades, activeAccountId, brokerAccounts, capitalAdjustments, timeRange]);
   const mistakeData = useMemo(() => getMistakeData(), [trades]);
   const emotionStatsData = useMemo(() => getEmotionStatsData(), [trades]);
+  const emotionalTradesPnL = useMemo(
+    () => emotionStatsData.filter((e) => e.name !== 'Calm').reduce((sum, e) => sum + e.netPnL, 0),
+    [emotionStatsData]
+  );
   const assetAllocationData = useMemo(() => getAssetAllocationData(), [activeInvestments]);
-  const segmentAllocationData = useMemo(() => getSegmentAllocationData(), [trades]);
+  const segmentBarStats = useMemo(() => {
+    const totalCount = trades.length;
+    const map = new Map<string, { count: number; netPnL: number }>();
+    for (const t of trades) {
+      const seg = t.segment || 'Other';
+      const cur = map.get(seg) || { count: 0, netPnL: 0 };
+      cur.count += 1;
+      cur.netPnL += t.netPnL || 0;
+      map.set(seg, cur);
+    }
+    return Array.from(map.entries())
+      .map(([segment, stats]) => ({
+        segment,
+        count: stats.count,
+        pct: totalCount > 0 ? (stats.count / totalCount) * 100 : 0,
+        netPnL: stats.netPnL,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [trades]);
+  const todayPnL = useMemo(() => {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayTrades = trades.filter((t) => (t.exitDate || t.date) === todayStr);
+    if (todayTrades.length === 0) return null;
+    return todayTrades.reduce((sum, t) => sum + (t.netPnL || 0), 0);
+  }, [trades]);
 
   // Weekly retrospective panel state
   const [selectedRetroWeekId, setSelectedRetroWeekId] = useState<string>('');
@@ -1265,30 +1283,96 @@ export function Dashboard({
 
   return (
     <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      
-      {/* 12. Weekend/Holiday-Aware Coach Reminder for Missing Log Entries */}
+      <PageFilterBar
+        fy={selectedFY}
+        accountLabel={activeAccountId}
+        segment={selectedSegment}
+        onSegmentChange={setSelectedSegment}
+      />
+
+      {/* Compact 6-Value Executive Strip */}
+      <div className="dashboard-exec-strip">
+        {(() => {
+          const netCard = formatIndianCard(displayNetPnL);
+          const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
+          const chargesCard = formatIndianCard(totalBrokerage + totalTaxes);
+          const ddCard = formatIndianCard(maxDrawdown);
+          return (
+            <>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? netCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Net P&amp;L</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
+                  {isPnlVisible ? netCard.short : '••••'}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible && todayCard ? todayCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Today P&amp;L</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
+                  {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
+                  {winRate.toFixed(1)}%
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? chargesCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Charges</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
+                  {isPnlVisible ? chargesCard.short : '••••'}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? ddCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '2px' }}>
+                  {isPnlVisible ? ddCard.short : '••••'}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>FY</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', marginTop: '2px' }}>
+                  {selectedFY}
+                </div>
+              </div>
+            </>
+          );
+        })()}
+      </div>
+
+      {/* 12. Weekend/Holiday-Aware Coach Reminder (1-line collapsible strip) */}
       {missingLogDates.length > 0 && (
-        <div 
-          className="glass-card" 
-          style={{ 
-            padding: '16px 20px', 
-            background: 'rgba(239, 68, 68, 0.08)', 
-            border: '1.5px solid rgba(239, 68, 68, 0.25)', 
-            borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+        <div
+          className="glass-card"
+          style={{
+            padding: '10px 14px',
+            background: 'rgba(239, 68, 68, 0.08)',
+            border: '1px solid rgba(239, 68, 68, 0.25)',
+            borderRadius: '10px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px'
+            gap: isCoachExpanded ? '10px' : '0px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-loss)' }}>
-            <AlertTriangle size={22} />
-            <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0 }}>Coach Reminder: Missing Log Entries</h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-loss)', minWidth: 0 }}>
+              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+              <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                Coach Reminder: {missingLogDates.length} missing market {missingLogDates.length === 1 ? 'day' : 'days'} unlogged
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsCoachExpanded((prev) => !prev)}
+              className="btn btn-secondary"
+              style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}
+            >
+              {isCoachExpanded ? 'Hide' : 'Review'}
+            </button>
           </div>
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>
-            We noticed you have no trade or capital adjustments logged for the following recent market day(s). Keeping your journal entry streak active is key to success! Please select an action for each date:
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+          {isCoachExpanded && (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
             {missingLogDates.map(date => {
               const formattedDate = parseLocalDate(date).toLocaleDateString('en-IN', {
                 weekday: 'long',
@@ -1369,6 +1453,8 @@ export function Dashboard({
                 📅 Set Trading Start Date
               </button>
             </div>
+          )}
+            </>
           )}
         </div>
       )}
@@ -1577,28 +1663,6 @@ export function Dashboard({
           onSelectDateFilter={onSelectDateFilter}
           onNavigateToTab={onNavigateToTab}
         />
-
-        {/* 4. Active Statement FY Badge */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-          <div 
-            style={{
-              background: 'linear-gradient(135deg, var(--primary-glow) 0%, rgba(59, 130, 246, 0.04) 100%)',
-              border: '1.5px solid var(--primary)',
-              padding: '4px 10px',
-              borderRadius: '8px',
-              textAlign: 'center',
-              minWidth: '80px',
-              boxShadow: '0 2px 8px rgba(59, 130, 246, 0.08)'
-            }}
-          >
-            <div style={{ fontSize: '0.54rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-              Active FY
-            </div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 850, color: 'var(--primary)', letterSpacing: '-0.02em', marginTop: '1px' }}>
-              {selectedFY}
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Portfolio Selector Control Bar */}
@@ -1673,14 +1737,6 @@ export function Dashboard({
               <option value="Commodity">Commodity</option>
               <option value="Currency">Currency</option>
             </select>
-          </div>
-
-          {/* Active FY Indicator */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 550 }}>Active FY:</span>
-            <span className="badge badge-primary-subtle" style={{ fontSize: '0.78rem', fontWeight: 650, padding: '4px 12px', borderRadius: '9999px' }}>
-              {selectedFY}
-            </span>
           </div>
 
           {/* Eyeball Toggle Button */}
@@ -1947,175 +2003,165 @@ export function Dashboard({
 
       </div>
 
-      {/* Core Performance & Risk Metrics */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px', marginTop: '6px' }}>
-        <TrendingUp size={18} color="var(--primary)" />
-        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
-          Core Performance & Risk Metrics
-        </h3>
-      </div>
+      {/* Profitability, Risk & Discipline Metric Groups (equal card heights) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {/* Group 1: Profitability */}
+        <div>
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+            Profitability
+          </div>
+          <div className="dashboard-metric-group-grid">
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <Scale size={18} color="var(--primary)" />
+                <span>Profit Factor</span>
+              </div>
+              <div>
+                <div className="metric-value text-white">
+                  {profitFactor === Infinity ? '∞' : profitFactor.toFixed(2)}
+                </div>
+                <div className="metric-subtext">
+                  Gross Win / Gross Loss ratio. &gt; 1.5 is healthy
+                </div>
+              </div>
+            </div>
 
-      {/* Secondary Metrics (Row 1 - 3 Columns) */}
-      <div className="metrics-grid-3col">
-        {/* KPI 2: Success Rate */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <Percent size={18} color="var(--primary)" />
-            <span>Success Rate</span>
-          </div>
-          <div>
-            <div className="metric-value text-white">
-              {winRate.toFixed(1)}%
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <Award size={18} color="#34d399" />
+                <span>Expectancy</span>
+              </div>
+              <div>
+                <div className="metric-value" style={{ color: expectancy >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                  {isPnlVisible ? formatCurrency(expectancy) : '••••'}
+                </div>
+                <div className="metric-subtext">
+                  Expected net return per trade executed
+                </div>
+              </div>
             </div>
-            <div className="metric-subtext">
-              {winningTrades.length} Green / {losingTrades.length} Red (Total: {totalTrades})
-            </div>
-          </div>
-        </div>
-        {/* KPI 3: Options Scalping Stats */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <Clock size={18} color="#fb7185" />
-            <span>Avg hold time / Leakage</span>
-          </div>
-          <div>
-            <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
-              <span>{avgOptionDuration.toFixed(1)}m</span>
-              <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
-              <span style={{ color: brokerageLeakage > 20 ? 'var(--color-loss)' : 'var(--color-win)' }}>{brokerageLeakage.toFixed(0)}%</span>
-            </div>
-            <div className="metric-subtext">
-              Avg. scalp hold / Profit leaked to charges
-            </div>
-          </div>
-        </div>
 
-        {/* KPI 4: Sharpe & Risk Ratio */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <Scale size={18} color="#fb923c" />
-            <span>Sharpe & Drawdown</span>
-          </div>
-          <div>
-            <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
-              <span>{sharpe.toFixed(2)}</span>
-              <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
-              <span style={{ color: 'var(--color-loss)' }}>-{maxDDPct.toFixed(1)}%</span>
-            </div>
-            <div className="metric-subtext">
-              Sharpe ratio / Max portfolio drawdown %
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Grid 2: Key Performance Indicators (Row 2 - 6 Columns Responsive) */}
-      <div className="metrics-grid-row2">
-        {/* Metric 1: Profit Factor */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <Scale size={18} color="var(--primary)" />
-            <span>Profit Factor</span>
-          </div>
-          <div>
-            <div className="metric-value text-white">
-              {profitFactor === Infinity ? '∞' : profitFactor.toFixed(2)}
-            </div>
-            <div className="metric-subtext">
-              Gross Win / Gross Loss ratio. &gt; 1.5 is healthy
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <Percent size={18} color="var(--primary)" />
+                <span>Trade Outcomes</span>
+              </div>
+              <div>
+                <div className="metric-value text-white">
+                  {winningTrades.length}W / {losingTrades.length}L
+                </div>
+                <div className="metric-subtext">
+                  Total executed trades: {totalTrades}
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Metric 2: Expectancy */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <Award size={18} color="#34d399" />
-            <span>Expectancy</span>
+        {/* Group 2: Risk */}
+        <div>
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+            Risk
           </div>
-          <div>
-            <div className="metric-value" style={{ color: expectancy >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-              {isPnlVisible ? formatCurrency(expectancy) : '••••'}
+          <div className="dashboard-metric-group-grid">
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <Scale size={18} color="#fb923c" />
+                <span>Sharpe &amp; Drawdown %</span>
+              </div>
+              <div>
+                <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
+                  <span>{sharpe.toFixed(2)}</span>
+                  <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
+                  <span style={{ color: 'var(--color-loss)' }}>-{maxDDPct.toFixed(1)}%</span>
+                </div>
+                <div className="metric-subtext">
+                  Sharpe ratio / Max portfolio drawdown %
+                </div>
+              </div>
             </div>
-            <div className="metric-subtext">
-              Expected net return per trade executed
+
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <Clock size={18} color="#fb7185" />
+                <span>Avg hold time / Leakage</span>
+              </div>
+              <div>
+                <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
+                  <span>{avgOptionDuration.toFixed(1)}m</span>
+                  <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
+                  <span style={{ color: brokerageLeakage > 20 ? 'var(--color-loss)' : 'var(--color-win)' }}>{brokerageLeakage.toFixed(0)}%</span>
+                </div>
+                <div className="metric-subtext">
+                  Avg. scalp hold / Profit leaked to charges
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card metric-card" style={{ minWidth: 0 }}>
+              <div className="metric-title" style={{ color: 'var(--text-muted)' }}>
+                <Award size={16} color="#eab308" />
+                <span>Best / Worst Days</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '1px 0', minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px', flexWrap: 'wrap', minWidth: 0 }}>
+                  <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', fontWeight: 650 }}>
+                    🟩 {bestDay.date !== 'N/A' && bestDay.date !== 'No Trades' ? bestDay.date : 'Best Day'}
+                  </span>
+                  <strong style={{ fontSize: '0.78rem', color: 'var(--color-win)', fontFamily: 'var(--font-mono)' }}>
+                    {bestDay.pnl > 0 ? (isPnlVisible ? `+${formatCurrency(bestDay.pnl)}` : '••••') : '₹0'}
+                  </strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px', flexWrap: 'wrap', minWidth: 0 }}>
+                  <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', fontWeight: 650 }}>
+                    🟥 {worstDay.date !== 'N/A' && worstDay.date !== 'No Trades' ? worstDay.date : 'Worst Day'}
+                  </span>
+                  <strong style={{ fontSize: '0.78rem', color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
+                    {worstDay.pnl < 0 ? (isPnlVisible ? formatCurrency(worstDay.pnl) : '••••') : '₹0'}
+                  </strong>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Metric 3: Max Drawdown */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <TrendingDown size={18} color="var(--color-loss)" />
-            <span>Peak Drawdown</span>
+        {/* Group 3: Discipline */}
+        <div>
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
+            Discipline
           </div>
-          <div>
-            <div className="metric-value" style={{ color: 'var(--color-loss)' }}>
-              {isPnlVisible ? formatCurrency(maxDrawdown) : '••••'}
+          <div className="dashboard-metric-group-grid">
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <Flame size={18} color="#fb923c" />
+                <span>Streak (Days)</span>
+              </div>
+              <div>
+                <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
+                  <span style={{ color: 'var(--color-win)' }}>{maxConsecWins}W</span>
+                  <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
+                  <span style={{ color: 'var(--color-loss)' }}>{maxConsecLosses}L</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: '6px' }}>Days</span>
+                </div>
+                <div className="metric-subtext">
+                  Consecutive winning vs losing trading days
+                </div>
+              </div>
             </div>
-            <div className="metric-subtext">
-              Max peak-to-trough drop in capital
-            </div>
-          </div>
-        </div>
 
-        {/* Metric 4: Max Win/Loss Streak */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <Flame size={18} color="#fb923c" />
-            <span>Streak (Days)</span>
-          </div>
-          <div>
-            <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
-              <span style={{ color: 'var(--color-win)' }}>{maxConsecWins}W</span>
-              <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
-              <span style={{ color: 'var(--color-loss)' }}>{maxConsecLosses}L</span>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: '6px' }}>Days</span>
-            </div>
-            <div className="metric-subtext">
-              Consecutive winning vs losing trading days
-            </div>
-          </div>
-        </div>
-
-        {/* Metric 5: Best & Worst Days Card */}
-        <div className="glass-card metric-card" style={{ minWidth: 0 }}>
-          <div className="metric-title" style={{ color: 'var(--text-muted)' }}>
-            <Award size={16} color="#eab308" />
-            <span>Best / Worst Days</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '1px 0', minWidth: 0 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px', flexWrap: 'wrap', minWidth: 0 }}>
-              <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', fontWeight: 650 }}>
-                🟩 {bestDay.date !== 'N/A' && bestDay.date !== 'No Trades' ? bestDay.date : 'Best Day'}
-              </span>
-              <strong style={{ fontSize: '0.78rem', color: 'var(--color-win)', fontFamily: 'var(--font-mono)' }}>
-                {bestDay.pnl > 0 ? (isPnlVisible ? `+${formatCurrency(bestDay.pnl)}` : '••••') : '₹0'}
-              </strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px', flexWrap: 'wrap', minWidth: 0 }}>
-              <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', fontWeight: 650 }}>
-                🟥 {worstDay.date !== 'N/A' && worstDay.date !== 'No Trades' ? worstDay.date : 'Worst Day'}
-              </span>
-              <strong style={{ fontSize: '0.78rem', color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
-                {worstDay.pnl < 0 ? (isPnlVisible ? formatCurrency(worstDay.pnl) : '••••') : '₹0'}
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI 5: Trade Volume Averages */}
-        <div className="glass-card metric-card">
-          <div className="metric-title">
-            <TrendingUp size={18} color="var(--primary)" />
-            <span>Avg Trades (D/W/M)</span>
-          </div>
-          <div>
-            <div className="metric-value text-white" style={{ fontSize: '1.38rem', fontFamily: 'var(--font-mono)' }}>
-              {avgTradesPerDay.toFixed(1)} <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>/</span> {avgTradesPerWeek.toFixed(1)} <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>/</span> {avgTradesPerMonth.toFixed(1)}
-            </div>
-            <div className="metric-subtext">
-              Daily / Weekly / Monthly averages
+            <div className="glass-card metric-card">
+              <div className="metric-title">
+                <TrendingUp size={18} color="var(--primary)" />
+                <span>Avg Trades (D/W/M)</span>
+              </div>
+              <div>
+                <div className="metric-value text-white" style={{ fontSize: '1.38rem', fontFamily: 'var(--font-mono)' }}>
+                  {avgTradesPerDay.toFixed(1)} <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>/</span> {avgTradesPerWeek.toFixed(1)} <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>/</span> {avgTradesPerMonth.toFixed(1)}
+                </div>
+                <div className="metric-subtext">
+                  Daily / Weekly / Monthly averages
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2481,52 +2527,88 @@ export function Dashboard({
                   ))}
                 </tbody>
               </table>
+              <div style={{ marginTop: '12px', padding: '10px 12px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
+                <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Total loss from emotional trades</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', color: emotionalTradesPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                  {isPnlVisible ? formatCurrency(emotionalTradesPnL) : '••••'}
+                </strong>
+              </div>
             </div>
           </div>
 
-          {/* Asset Allocation or Segment Allocation */}
+          {/* Asset Allocation or Segment Allocation (Horizontal Bars) */}
           <div className="glass-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Briefcase size={22} color="var(--primary)" />
               {showCombined ? 'Asset Allocation' : 'Trading Volume Allocation'}
             </h3>
             <p style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: '16px' }}>
-              {showCombined 
-                ? 'Portfolio distribution of ETFs, Government Bonds, and Stocks.' 
-                : 'P&L contribution weight across execution segments (Equity, F&O, etc.).'
-              }
+              {showCombined
+                ? 'Portfolio distribution of ETFs, Government Bonds, and Stocks.'
+                : 'Trade count, share %, and net P&L across segments.'}
             </p>
-            <div className="chart-container-medium" style={{ position: 'relative' }}>
-              {(showCombined ? assetAllocationData : segmentAllocationData).length > 0 ? (
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie
-                      data={showCombined ? assetAllocationData : segmentAllocationData}
-                      cx="50%"
-                      cy="45%"
-                      innerRadius={45}
-                      outerRadius={65}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {(showCombined ? assetAllocationData : segmentAllocationData).map((_entry, index) => {
-                        const COLORS = ['#007aff', '#34c759', '#ff9500', '#af52de'];
-                        return <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />;
-                      })}
-                    </Pie>
-                    <Tooltip 
-                      formatter={(value: any) => isPnlVisible ? `₹${value.toLocaleString('en-IN')}` : '••••'}
-                      contentStyle={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
-                    />
-                    <Legend verticalAlign="bottom" height={36} iconSize={8} iconType="circle" wrapperStyle={{ fontSize: '0.72rem' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '0.82rem', border: '1px dashed var(--border-color)', borderRadius: '8px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  No allocation data available. Log trades or buy assets to view chart.
-                </div>
-              )}
-            </div>
+            {showCombined ? (
+              <div className="chart-container-medium" style={{ position: 'relative' }}>
+                {assetAllocationData.length > 0 ? (
+                  <ResponsiveContainer>
+                    <PieChart>
+                      <Pie
+                        data={assetAllocationData}
+                        cx="50%"
+                        cy="45%"
+                        innerRadius={45}
+                        outerRadius={65}
+                        paddingAngle={3}
+                        dataKey="value"
+                      >
+                        {assetAllocationData.map((_entry, index) => {
+                          const COLORS = ['#007aff', '#34c759', '#ff9500', '#af52de'];
+                          return <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />;
+                        })}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: any) => isPnlVisible ? `₹${value.toLocaleString('en-IN')}` : '••••'}
+                        contentStyle={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
+                      />
+                      <Legend verticalAlign="bottom" height={36} iconSize={8} iconType="circle" wrapperStyle={{ fontSize: '0.72rem' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '0.82rem', border: '1px dashed var(--border-color)', borderRadius: '8px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    No allocation data available. Log trades or buy assets to view chart.
+                  </div>
+                )}
+              </div>
+            ) : segmentBarStats.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {segmentBarStats.map((seg) => (
+                  <div key={seg.segment} style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>
+                        {seg.segment} <span style={{ color: 'var(--text-dim)', fontWeight: 500 }}>({seg.count} • {seg.pct.toFixed(1)}%)</span>
+                      </span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: seg.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                        {isPnlVisible ? formatCurrency(seg.netPnL) : '••••'}
+                      </span>
+                    </div>
+                    <div style={{ width: '100%', height: '8px', borderRadius: '9999px', background: 'var(--surface-subtle)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                      <div
+                        style={{
+                          width: `${Math.max(4, seg.pct)}%`,
+                          height: '100%',
+                          borderRadius: '9999px',
+                          background: seg.netPnL >= 0 ? 'var(--profit)' : 'var(--loss)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '0.82rem', border: '1px dashed var(--border-color)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                No segment data available. Log trades to view breakdown.
+              </div>
+            )}
           </div>
         </div>
 

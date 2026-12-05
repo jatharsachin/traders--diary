@@ -45,3 +45,14 @@
   - Restricted `DEFAULT_BROKER_ACCOUNTS` to brand-new empty users and added `"Add your first account"` prompt when `brokerAccounts.length === 0`.
   - Added `Settings > Data` and `Settings > Reference data` tabs in `src/components/ProfileSettingsModal.tsx`.
   - Updated `README.md` and added SEO/Open Graph meta tags in `index.html`.
+
+
+## 2026-12-05 — Latest Master Release (`ui/latest-master` -> `main`)
+
+### मराठी सारांश (Marathi Summary)
+- **कर गणना सुधारणा (Taxation Correctness)**: `taxRules.ts` मध्ये FY 2023-24 ते FY 2026-27 चे अधिकृत नियम व `docs/TAX_SOURCES.md` जोडले. FY 2023-24 स्लॅब, FY 2024-25 (23 जुलै 2024 तारीख विभाजन), आणि `isOptionContract` द्वारे अचूक ऑप्शन ओळख (`CEAT`/`PERSISTENT` सुरक्षित) लागू केली. 87A (STCG/LTCG असल्यास) व टर्नओव्हर पद्धतीवर `Needs CA review` बॅज, तसेच ऑडिट स्थिती (`Not likely` / `Likely - check with CA`) जोडली.
+- **UI व लेआउट**: Dark-only थीम, नवीन आयकॉन्स, कॉम्पॅक्ट हेडर/डॅशबोर्ड, भारतीय चलन फॉरमॅटर, डेंसिटी टॉगल आणि समान फिल्टर पट्टी पूर्ण.
+
+### English Technical Changelog
+- **Taxation Engine & UI**: Extracted `computeTaxSummary` & `calculateNewRegimeTax` to `src/utils/taxationSummary.ts` with 10 unit/snapshot tests; added `src/data/taxRules.ts` & `docs/TAX_SOURCES.md` covering FY 2023-24 through FY 2026-27 (including 23 July 2024 CG rate split); fixed option detection via `isOptionContract`; added `Not likely` / `Likely - check with CA` audit badge and `Needs CA review` indicators for 87A & ICAI turnover method.
+- **UI & Layout**: Dark-only enforcement, master-derived favicons/PWA icons, compact `<=56px` header with `<1280px` Status popover, 6-metric executive strip, grouped Profitability/Risk/Discipline cards, horizontal segment bars, emotional loss summary, `indianCurrency.ts`, `tdp_ui_density`, `<640px` expandable cards, and `PageFilterBar`.
