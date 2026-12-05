@@ -71,10 +71,10 @@
 - [x] `.agents/skills/bugfix-workflow/SKILL.md`
 
 ### Phase 3: Database Security
-- [ ] Record RLS/advisor audit status based on codebase & `scripts/setup-db.js` / `supabaseClient.ts`
-- [ ] Create `supabase/migrations/<date>_fix_rls.sql`
-- [ ] Add `Settings > Security` tab/section with exact SQL, Copy button & 1-line Marathi instruction (since no live write path exists)
-- [ ] Update `scripts/setup-db.js`
+- [x] Record RLS/advisor audit status based on codebase & `scripts/setup-db.js` / `supabaseClient.ts`
+- [x] Create `supabase/migrations/20261205_fix_rls.sql`
+- [x] Add `Settings > Security` tab/section with exact SQL, Copy button & 1-line Marathi instruction (since no live write path exists)
+- [x] Update `scripts/setup-db.js` to match safe schema and `auth.uid() = user_id` policies
 
 ### Phase 4: Bug List
 - [ ] Create `docs/BUGS.md` verifying BUG-01 through BUG-10 + auditing `statementParser.ts`, `supabaseClient.ts`, `useTradeStore.ts`, `accountScope.ts`, `fyHelper.ts`, `api/yahoo-proxy.js`, `App.tsx` (BUG-11+)
@@ -119,6 +119,7 @@
 
 ## COULD NOT DO
 - **Phase 0 (Live PreToolUse Hook Interception)**: Created `.agents/plugins/tradediary-guard/` (`plugin.json`, `hooks.json`, `check-guard.mjs`) and verified `check-guard.mjs` returns `{"decision":"deny"}` for `echo DROP TABLE test` and `{"decision":"allow"}` for `npm test`. However, live runtime `PreToolUse` interception did not block `echo DROP TABLE test` in this desktop App session (workspace root is parent directory `c:\Users\Sachin\.antigravity` and runtime hooks do not hot-load mid-session).
+- **Phase 3 (Live Supabase RLS Execution & Null User ID Pre-check)**: No Supabase MCP, Supabase CLI, or `service_role` key exists in this environment, so live advisor warnings, `user_id IS NULL` row counts, and DDL execution could not be run against the live database. Generated `supabase/migrations/20261205_fix_rls.sql`, updated `scripts/setup-db.js`, and added `Settings > Security` with the SQL, Copy button, and Marathi instructions.
 
 ## NEEDS A NUMBER
 - *(None yet)*

@@ -8,8 +8,9 @@ import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, pa
 import {
   X, User, ShieldAlert, Save, Download, Upload,
   Database, Trash2, IndianRupee, Settings, Plus,
-  Percent, HelpCircle, Cloud, ExternalLink, Calendar
+  Percent, HelpCircle, Cloud, ExternalLink, Calendar, Lock, Copy
 } from 'lucide-react';
+import rlsMigrationSql from '../../supabase/migrations/20261205_fix_rls.sql?raw';
 import {
   getWeeklyBackupState,
   saveWeeklyBackupState,
@@ -74,7 +75,7 @@ interface ProfileSettingsModalProps {
   onClose: () => void;
   useTwoRowHeader: boolean;
   setUseTwoRowHeader: (val: boolean) => void;
-  initialTab?: 'profile' | 'charges' | 'backup' | 'danger';
+  initialTab?: 'profile' | 'charges' | 'backup' | 'security' | 'danger';
   autoOpenImport?: boolean;
 }
 
@@ -120,7 +121,7 @@ export function ProfileSettingsModal({
     noTradeDays
   } = useTradeStore();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'danger'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'danger'>('profile');
 
   // Profile forms
   const [profileNameInput, setProfileNameInput] = useState(userName);
@@ -642,6 +643,15 @@ export function ProfileSettingsModal({
             >
               <Database size={14} color="#eab308" />
               <span>Backup & Spreadsheet</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('security')} 
+              className={`btn ${activeTab === 'security' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+            >
+              <Lock size={14} color="#10b981" />
+              <span>Security</span>
             </button>
 
             <div style={{ flexGrow: 1 }} />
@@ -1427,6 +1437,56 @@ export function ProfileSettingsModal({
                       ))}
                     </div>
                   )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: Security (RLS SQL) */}
+            {activeTab === 'security' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '20px', border: '1px solid rgba(16, 185, 129, 0.28)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                    <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Lock size={16} color="#10b981" />
+                      Supabase Row-Level Security (RLS) Migration
+                    </h3>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ fontSize: '0.75rem', height: '32px' }}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(rlsMigrationSql);
+                          toast.success('RLS SQL copied to clipboard!');
+                        } catch {
+                          toast.error('Failed to copy SQL.');
+                        }
+                      }}
+                    >
+                      <Copy size={13} />
+                      <span>Copy SQL</span>
+                    </button>
+                  </div>
+                  <p style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 600, marginBottom: '12px' }}>
+                    तुमचा डेटा सुरक्षित ठेवण्यासाठी हा SQL कोड Supabase Dashboard → SQL Editor मध्ये पेस्ट करून Run करा.
+                  </p>
+                  <pre
+                    style={{
+                      margin: 0,
+                      padding: '12px',
+                      borderRadius: '8px',
+                      background: 'rgba(0,0,0,0.4)',
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-main)',
+                      fontSize: '0.7rem',
+                      fontFamily: 'var(--font-mono)',
+                      overflowX: 'auto',
+                      maxHeight: '320px',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {rlsMigrationSql}
+                  </pre>
                 </div>
               </div>
             )}
