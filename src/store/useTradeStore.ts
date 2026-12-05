@@ -11,6 +11,7 @@ import { getFinancialYear } from '../utils/fyHelper';
 import { toast } from '../utils/toast';
 import { getYahooCandidateTickers } from '../utils/yahooSymbolMap';
 import { computeRiskReward } from '../utils/riskReward';
+import { getExpiryKind } from '../utils/expiryHelper';
 
 const getCurrentLiveFY = () => {
   const today = new Date().toISOString().split('T')[0];
@@ -186,36 +187,6 @@ const DEFAULT_SUBSCRIPTION_EXPENSES: SubscriptionExpense[] = [
   { id: 'sub-2', name: 'Sensibull Options Pro', amount: 800, date: '2026-06-05', paymentSource: 'Broker', brokerAccountId: 'acc-1', notes: 'Options analysis subscription', frequency: 'Monthly' },
 ];
 
-// Helper to determine index-specific option/future expiry days based on NSE/BSE rules
-const checkIfExpiryDay = (symbol: string, dateStr: string): boolean => {
-  const sym = symbol.toUpperCase().trim();
-  const parts = dateStr.split('-');
-  if (parts.length < 3) return false;
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1;
-  const day = parseInt(parts[2], 10);
-  const d = new Date(year, month, day);
-  const dayOfWeek = d.getDay(); // 0 = Sunday, 1 = Monday, 2 = Tuesday, 3 = Wednesday, 4 = Thursday, 5 = Friday
-
-  // 1. NSE indices (Nifty, Bank Nifty, Finnifty, Midcap Nifty) expire on Thursday (or Tuesday for historical)
-  if (sym.includes('NIFTY') || sym.includes('BANKNIFTY') || sym.includes('FINNIFTY') || sym.includes('MIDCPNIFTY')) {
-    return dayOfWeek === 4 || dayOfWeek === 2;
-  }
-
-  // 2. BSE indices (Sensex, Bankex) expire on Thursday or Friday
-  if (sym.includes('SENSEX') || sym.includes('BANKEX')) {
-    return dayOfWeek === 4 || dayOfWeek === 5;
-  }
-
-  // 3. Stock options expire on the last Thursday of the month
-  if (dayOfWeek === 4) {
-    const nextWeek = new Date(year, month, day + 7);
-    return nextWeek.getMonth() !== month;
-  }
-
-  return false;
-};
-
 // Helper to compute calculated fields for a trade
 const computeTradeCalculations = (
   trade: Omit<Trade, 'id' | 'grossPnL' | 'brokerage' | 'taxes' | 'netPnL' | 'roi' | 'actualRR' | 'isExpiryDay' | 'durationMinutes'> & {
@@ -234,8 +205,8 @@ const computeTradeCalculations = (
 ) => {
   const { date, entryTime, exitTime, exitDate, action, qty, entryPrice, exitPrice, stopLoss } = trade;
 
-  // 1. Expiry Day Detection based on symbol and index trading calendar rules
-  const isExpiryDay = checkIfExpiryDay(trade.symbol, date);
+  // 1. Expiry Day Detection based on official NSE/BSE expiry calendar
+  const isExpiryDay = getExpiryKind(trade.symbol, date) !== 'none';
 
   // 2. Holding Duration Calculation in Minutes
   let durationMinutes = 0;

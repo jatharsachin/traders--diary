@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getTradeTaxCategory } from '../taxCategory';
 import { computeRiskReward } from '../riskReward';
 import { groupHedgedTrades } from '../tradeGrouping';
+import { getExpiryKind } from '../expiryHelper';
 import type { Trade } from '../../types';
 
 describe('BUG-05: Holding period uses parseLocalYYYYMMDD & excludes short trades from LTCG', () => {
@@ -92,5 +93,19 @@ describe('BUG-09: Group spreads strictly by groupId', () => {
     const grouped = groupHedgedTrades([t1, t2]);
     expect(grouped).toHaveLength(1);
     expect(grouped[0].isHedgedSpread).toBe(true);
+  });
+});
+
+describe('BUG-07: Official expiry calendar & longest-key match', () => {
+  it('distinguishes BANKNIFTY (monthly-only Tuesday) from NIFTY (weekly + monthly Tuesday)', () => {
+    // 2026-12-08 is a non-last Tuesday; 2026-12-29 is the last Tuesday of Dec 2026
+    expect(getExpiryKind('NIFTY 24000 CE', '2026-12-08')).toBe('weekly');
+    expect(getExpiryKind('NIFTY 24000 CE', '2026-12-29')).toBe('monthly');
+    expect(getExpiryKind('BANKNIFTY 52000 CE', '2026-12-08')).toBe('none');
+    expect(getExpiryKind('BANKNIFTY 52000 CE', '2026-12-29')).toBe('monthly');
+    // Thursday is NOT an NSE expiry anymore, it is BSE SENSEX weekly/monthly
+    expect(getExpiryKind('NIFTY 24000 CE', '2026-12-10')).toBe('none');
+    expect(getExpiryKind('SENSEX 80000 CE', '2026-12-10')).toBe('weekly');
+    expect(getExpiryKind('SENSEX 80000 CE', '2026-12-31')).toBe('monthly');
   });
 });

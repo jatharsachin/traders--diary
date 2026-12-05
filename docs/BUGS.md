@@ -77,7 +77,7 @@
 ---
 
 ## BUG-07 — `checkIfExpiryDay` marks 2 weekdays per index, ignores holidays, and `includes('NIFTY')` matches `BANKNIFTY`/`FINNIFTY`
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `medium`
 - **Location**: `src/store/useTradeStore.ts:199-216`
 - **What we saw**:
