@@ -87,7 +87,7 @@
 - [x] V6: Keyboard shortcuts (`N`, `/`, `?` shortcut modal, `Esc`), disabled in inputs
 - [x] V7: Command palette global search (symbol, strategy, mistake tags, notes -> date, symbol, net P&L -> Enter opens detail)
 - [x] V8: Tables column chooser (per-table `localStorage` UI key) & visible-rows/columns Export CSV
-- [ ] V9: Header sync indicator (`Synced / Pending / Offline / Error`) with last sync tooltip
+- [x] V9: Header sync indicator (`Synced / Pending / Offline / Error`) with last sync tooltip
 - [ ] V10: Undo for single-trade delete (5-second toast with Undo)
 - [ ] V11: Mistakes panel horizontal bar chart (count & net loss) + click filter
 - [ ] V12: Print stylesheet + "Print / Save as PDF" button for Taxation & FY summary

@@ -15,7 +15,7 @@ import { AuthScreen } from './components/AuthScreen';
 
 import { useTradeStore } from './store/useTradeStore';
 import { AccountFilterDropdown } from './components/AccountFilterDropdown';
-import { ThemeToggle, Modal } from './components/ui';
+import { ThemeToggle, Modal, SyncStatusBadge } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
@@ -1803,6 +1803,9 @@ export default function App() {
               >
                 <LiveClock />
               </div>
+
+              {/* V9: Header Sync Indicator */}
+              <SyncStatusBadge />
 
 
               {/* Theme Toggle */}

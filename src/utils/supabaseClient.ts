@@ -174,6 +174,31 @@ export function parseTradeFromCloud(dbRow: any): Trade {
   };
 }
 
+export type CloudSyncState = 'synced' | 'pending' | 'error';
+export interface CloudSyncSnapshot {
+  state: CloudSyncState;
+  lastSyncAt: string | null;
+}
+
+let syncSnapshot: CloudSyncSnapshot = { state: 'synced', lastSyncAt: null };
+const syncListeners = new Set<(snap: CloudSyncSnapshot) => void>();
+
+function emitSyncStatus(state: CloudSyncState, updateTime = false) {
+  syncSnapshot = {
+    state,
+    lastSyncAt: updateTime ? new Date().toISOString() : syncSnapshot.lastSyncAt,
+  };
+  syncListeners.forEach((cb) => cb(syncSnapshot));
+}
+
+export function subscribeSyncStatus(cb: (snap: CloudSyncSnapshot) => void): () => void {
+  syncListeners.add(cb);
+  cb(syncSnapshot);
+  return () => {
+    syncListeners.delete(cb);
+  };
+}
+
 export function isCloudWriteAllowed(): boolean {
   if (import.meta.env.DEV && import.meta.env.VITE_ALLOW_CLOUD_WRITE !== 'true') {
     return false;
@@ -209,14 +234,23 @@ export async function syncTradeToCloud(action: 'insert' | 'update' | 'delete', t
   if (!client) return;
 
   const table = 'trades';
+  emitSyncStatus('pending');
   try {
     const { data: { user } } = await client.auth.getUser();
-    if (!user) return;
+    if (!user) {
+      emitSyncStatus('synced');
+      return;
+    }
 
     if (action === 'insert') {
       const dbRow = prepareTradeForCloud(trade, user.id);
       const { error } = await client.from(table).insert([dbRow]);
-      if (error) console.error('Supabase Cloud Sync Insert Error:', error);
+      if (error) {
+        console.error('Supabase Cloud Sync Insert Error:', error);
+        emitSyncStatus('error');
+        return;
+      }
+      emitSyncStatus('synced', true);
     } else if (action === 'update') {
       const dbRow = prepareTradeForCloud(trade, user.id);
       const { error } = await client.from(table).update(dbRow).eq('id', trade.id).eq('user_id', user.id);
@@ -301,14 +335,24 @@ export async function syncMetaToCloud(key: string, value: any) {
   if (!client) return;
 
   const table = 'traders_diary_meta';
+  emitSyncStatus('pending');
   try {
     const { data: { user } } = await client.auth.getUser();
-    if (!user) return;
+    if (!user) {
+      emitSyncStatus('synced');
+      return;
+    }
 
     const { error } = await client.from(table).upsert({ user_id: user.id, key, value });
-    if (error) console.error(`Supabase Sync Meta Error (${key}):`, error);
+    if (error) {
+      console.error(`Supabase Sync Meta Error (${key}):`, error);
+      emitSyncStatus('error');
+    } else {
+      emitSyncStatus('synced', true);
+    }
   } catch (e) {
     console.error(`Network error during Supabase sync of ${key}:`, e);
+    emitSyncStatus('error');
   }
 }
 
