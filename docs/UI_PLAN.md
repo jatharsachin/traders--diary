@@ -26,7 +26,7 @@
 ### Phase 4: Remaining Screens (One Commit Each)
 - [x] Trade Logger (`src/components/TradeLogger.tsx`)
 - [x] Calendar (`src/components/TradingCalendar.tsx`)
-- [ ] DayBook (`src/components/DayBook.tsx`)
+- [x] DayBook (`src/components/DayBook.tsx`)
 - [ ] Ledger (`src/components/Ledger.tsx`)
 - [ ] Taxation (`src/components/Taxation.tsx`)
 - [ ] Strategy Manager (`src/components/StrategyManager.tsx`)
@@ -62,7 +62,7 @@
 | Dashboard | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Trade Logger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Calendar | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| DayBook | Pending | Pending | Pending |
+| DayBook | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Ledger | Pending | Pending | Pending |
 | Taxation | Pending | Pending | Pending |
 | Strategy Manager | Pending | Pending | Pending |
