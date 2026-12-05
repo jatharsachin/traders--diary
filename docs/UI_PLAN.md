@@ -8,11 +8,11 @@
 ## Phase Checklist
 
 ### Phase 1: Design System Foundation
-- [ ] Create `src/styles/tokens.css` (colours for dark/light, `#6B4FE7` accent, semantic `--bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent`, `--profit`, `--loss`, `--warning`, 8px spacing scale, radius, shadows, typography, z-index, `prefers-reduced-motion`)
-- [ ] Create `src/utils/uiTheme.ts` (`dark` / `light` / `system` persisted under NEW key `tdp_ui_theme`, default `dark`)
-- [ ] Update `src/index.css` & `src/main.tsx` (import `tokens.css`, tabular-nums base layer, clean reset, remove heavy aurora/bouncy animations)
-- [ ] Create reusable UI primitives in `src/components/ui/`: `Button`, `IconButton`, `Card`, `Badge`, `Input`, `Select`, `Modal`, `Tooltip`, `Tabs`, `Table`, `EmptyState`, `Skeleton`, `ThemeToggle` + restyle `ToastContainer.tsx`
-- [ ] Verify 4 checks + commit Phase 1
+- [x] Create `src/styles/tokens.css` (colours for dark/light, `#6B4FE7` accent, semantic `--bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent`, `--profit`, `--loss`, `--warning`, 8px spacing scale, radius, shadows, typography, z-index, `prefers-reduced-motion`)
+- [x] Create `src/utils/uiTheme.ts` (`dark` / `light` / `system` persisted under NEW key `tdp_ui_theme`, default `dark`)
+- [x] Update `src/index.css` & `src/main.tsx` (import `tokens.css`, tabular-nums base layer, clean reset, remove heavy aurora/bouncy animations)
+- [x] Create reusable UI primitives in `src/components/ui/`: `Button`, `IconButton`, `Card`, `Badge`, `Input`, `Select`, `Modal`, `Tooltip`, `Tabs`, `Table`, `EmptyState`, `Skeleton`, `ThemeToggle` + restyle `ToastContainer.tsx`
+- [x] Verify 4 checks + commit Phase 1
 
 ### Phase 2: App Shell
 - [ ] Redesign global layout in `src/App.tsx` & `src/index.css`: clean top header (logo, primary nav/tab bar, theme toggle, account/FY selector, command-palette trigger) + slim collapsible desktop sidebar / mobile bottom nav or drawer (360px–1440px, zero horizontal overflow)

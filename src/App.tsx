@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { applyUiTheme, getStoredUiTheme, subscribeSystemThemeChange } from './utils/uiTheme';
 
 
 
@@ -454,14 +455,14 @@ export default function App() {
     }
   }, [allInvestments, syncAllInvestmentPrices]);
 
-  // Enforce permanent Dark Theme
+  // Apply persisted UI theme (dark/light/system) via tdp_ui_theme
   useEffect(() => {
-    document.documentElement.classList.remove('light');
-    document.documentElement.classList.add('dark');
-    document.documentElement.setAttribute('data-theme', 'dark');
-    try {
-      localStorage.removeItem('traders_diary_theme');
-    } catch {}
+    applyUiTheme(getStoredUiTheme());
+    return subscribeSystemThemeChange(() => {
+      if (getStoredUiTheme() === 'system') {
+        applyUiTheme('system');
+      }
+    });
   }, []);
 
 

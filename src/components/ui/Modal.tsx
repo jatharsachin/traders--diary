@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { IconButton } from './Button';
 
-interface ModalProps {
+export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: React.ReactNode;
@@ -11,8 +12,8 @@ interface ModalProps {
   headerActions?: React.ReactNode;
   footer?: React.ReactNode;
   children: React.ReactNode;
-  maxWidth?: string;
-  maxHeight?: string;
+  maxWidth?: string | number;
+  maxHeight?: string | number;
   zIndex?: number;
   closeOnBackdropClick?: boolean;
   confirmOnEscape?: boolean;
@@ -57,37 +58,41 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className="modal-overlay"
+      className="tdp-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
       style={{ zIndex }}
       onClick={closeOnBackdropClick ? onClose : undefined}
     >
       <div
-        className="modal-content glass-card animate-fade-in"
-        style={{
-          padding: 0,
-          width: '95vw',
-          maxWidth,
-          maxHeight,
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
+        className="tdp-modal"
+        style={{ width: '95vw', maxWidth, maxHeight }}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || icon || headerActions) && (
-          <div className="modal-header">
+          <div className="tdp-modal-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
               {icon}
               <div style={{ minWidth: 0 }}>
                 {typeof title === 'string' ? (
-                  <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <h2
+                    style={{
+                      margin: 0,
+                      fontSize: 'var(--text-md)',
+                      fontWeight: 700,
+                      color: 'var(--text)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     {title}
                   </h2>
                 ) : (
                   title
                 )}
                 {subtitle && (
-                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted)', marginTop: '2px' }}>
                     {subtitle}
                   </div>
                 )}
@@ -96,24 +101,18 @@ export const Modal: React.FC<ModalProps> = ({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               {headerActions}
-              <button
-                type="button"
-                className="btn-secondary modal-close-icon"
-                style={{ padding: '6px', borderRadius: '50%', border: 'none', background: 'transparent', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                onClick={onClose}
-                aria-label="Close modal"
-              >
-                <X size={18} />
-              </button>
+              <IconButton label="Close modal" size="sm" onClick={onClose}>
+                <X size={16} />
+              </IconButton>
             </div>
           </div>
         )}
 
-        <div className="modal-body" style={{ overflowY: 'auto', flexGrow: 1, padding: '20px' }}>
+        <div className="tdp-modal-body" style={{ flexGrow: 1 }}>
           {children}
         </div>
 
-        {footer && <div className="modal-footer">{footer}</div>}
+        {footer && <div className="tdp-modal-footer">{footer}</div>}
       </div>
     </div>,
     document.body
