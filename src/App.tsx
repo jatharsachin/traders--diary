@@ -1642,35 +1642,63 @@ export default function App() {
 
             {/* Right controls: Wealth, Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              {/* Total Wealth pill (visible >= 640px; also in Status popover < 1280px) */}
+              {/* Capital & Total Wealth pills (visible >= 640px; also in Status popover < 1280px) */}
               {(() => {
+                const capCard = formatIndianCard(currentCapital);
                 const wealthCard = formatIndianCard(combinedWealth);
                 return (
-                  <div
-                    onClick={() => setIsCapitalModalOpen(true)}
-                    className="header-cardlet hover-card hide-below-640"
-                    style={{
-                      fontSize: '0.73rem',
-                      color: 'var(--text-muted)',
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '9999px',
-                      padding: '4px 12px',
-                      height: '30px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      cursor: 'pointer',
-                    }}
-                    title={isPnlVisible ? `Total Wealth: ${wealthCard.full}` : 'Total Wealth (Hidden)'}
-                  >
-                    <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: 'var(--muted)' }}>
-                      Total Wealth
-                    </span>
-                    <strong style={{ color: 'var(--color-win)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
-                      {isPnlVisible ? wealthCard.short : '••••'}
-                    </strong>
-                  </div>
+                  <>
+                    <div
+                      onClick={() => setIsCapitalModalOpen(true)}
+                      className="header-cardlet hover-card hide-below-640"
+                      style={{
+                        fontSize: '0.73rem',
+                        color: 'var(--text-muted)',
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '9999px',
+                        padding: '4px 12px',
+                        height: '30px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        cursor: 'pointer',
+                      }}
+                      title={isPnlVisible ? `Capital: ${capCard.full} (Click for breakdown)` : 'Capital (Hidden)'}
+                    >
+                      <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: 'var(--muted)' }}>
+                        Capital
+                      </span>
+                      <strong style={{ color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
+                        {isPnlVisible ? capCard.short : '••••'}
+                      </strong>
+                    </div>
+                    <div
+                      onClick={() => setIsCapitalModalOpen(true)}
+                      className="header-cardlet hover-card hide-below-640"
+                      style={{
+                        fontSize: '0.73rem',
+                        color: 'var(--text-muted)',
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '9999px',
+                        padding: '4px 12px',
+                        height: '30px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        cursor: 'pointer',
+                      }}
+                      title={isPnlVisible ? `Total Wealth: ${wealthCard.full}` : 'Total Wealth (Hidden)'}
+                    >
+                      <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: 'var(--muted)' }}>
+                        Total Wealth
+                      </span>
+                      <strong style={{ color: 'var(--color-win)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
+                        {isPnlVisible ? wealthCard.short : '••••'}
+                      </strong>
+                    </div>
+                  </>
                 );
               })()}
 
@@ -1767,6 +1795,18 @@ export default function App() {
                       boxShadow: 'var(--shadow-lg)',
                     }}
                   >
+                    <div
+                      onClick={() => {
+                        setIsStatusPopoverOpen(false);
+                        setIsCapitalModalOpen(true);
+                      }}
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', cursor: 'pointer' }}
+                    >
+                      <span style={{ color: 'var(--text-dim)', fontWeight: 700 }}>Capital</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                        {isPnlVisible ? formatIndianCard(currentCapital).full : '••••'}
+                      </span>
+                    </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem' }}>
                       <span style={{ color: 'var(--text-dim)', fontWeight: 700 }}>Total Wealth</span>
                       <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--color-win)' }}>
