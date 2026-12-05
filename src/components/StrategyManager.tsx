@@ -248,7 +248,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
         </div>
 
         {!selectedStrategyName && (
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', background: 'rgba(255,255,255,0.01)', padding: '6px 12px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', background: 'var(--surface-subtle)', padding: '6px 12px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
             💡 Click on any strategy row in the list below to select it, then use the toolbar to Edit or Delete.
           </div>
         )}
@@ -409,7 +409,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
             
             {/* Chart 1: Net P&L per Strategy */}
-            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--surface-subtle)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <h4 style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '16px', fontWeight: 600 }}>
                 Net P&L comparison per Strategy
               </h4>
@@ -434,7 +434,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                       }}
                     />
                     <Tooltip
-                      cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                      cursor={{ fill: 'var(--surface-subtle)' }}
                       contentStyle={{ background: 'var(--bg-tooltip-opaque)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '0.78rem' }}
                       labelStyle={{ color: 'var(--text-main)', fontWeight: 'bold' }}
                       formatter={(value) => [formatCurrency(Number(value)), 'Net P&L']}
@@ -453,7 +453,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
             </div>
 
             {/* Chart 2: Trade Distribution */}
-            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'var(--surface-subtle)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <h4 style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '16px', fontWeight: 600 }}>
                 Trade Volume Share per Setup
               </h4>

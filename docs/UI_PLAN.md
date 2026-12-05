@@ -29,7 +29,7 @@
 - [x] DayBook (`src/components/DayBook.tsx`)
 - [x] Ledger (`src/components/Ledger.tsx`)
 - [x] Taxation (`src/components/Taxation.tsx`)
-- [ ] Strategy Manager (`src/components/StrategyManager.tsx`)
+- [x] Strategy Manager (`src/components/StrategyManager.tsx`)
 - [ ] Settings (`src/components/ProfileSettingsModal.tsx` — including Security & Reference-data tabs)
 - [ ] Command Palette (`src/components/CommandPalette.tsx`)
 - [ ] Empty states, loading skeletons, and toasts across the app
@@ -65,7 +65,7 @@
 | DayBook | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Ledger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Taxation | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Strategy Manager | Pending | Pending | Pending |
+| Strategy Manager | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Settings | Pending | Pending | Pending |
 | Command Palette | Pending | Pending | Pending |
 
