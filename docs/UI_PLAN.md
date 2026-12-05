@@ -28,7 +28,7 @@
 - [x] Calendar (`src/components/TradingCalendar.tsx`)
 - [x] DayBook (`src/components/DayBook.tsx`)
 - [x] Ledger (`src/components/Ledger.tsx`)
-- [ ] Taxation (`src/components/Taxation.tsx`)
+- [x] Taxation (`src/components/Taxation.tsx`)
 - [ ] Strategy Manager (`src/components/StrategyManager.tsx`)
 - [ ] Settings (`src/components/ProfileSettingsModal.tsx` — including Security & Reference-data tabs)
 - [ ] Command Palette (`src/components/CommandPalette.tsx`)
@@ -64,7 +64,7 @@
 | Calendar | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | DayBook | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Ledger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Taxation | Pending | Pending | Pending |
+| Taxation | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Strategy Manager | Pending | Pending | Pending |
 | Settings | Pending | Pending | Pending |
 | Command Palette | Pending | Pending | Pending |
