@@ -19,6 +19,8 @@ import { toast } from '../utils/toast';
 import { NetPnLPrimaryCard } from './dashboard/NetPnLPrimaryCard';
 import { EquityCurveChart } from './dashboard/EquityCurveChart';
 import { BrokerPerformanceSection } from './dashboard/BrokerPerformanceSection';
+import { PageFilterBar } from './ui/PageFilterBar';
+import { formatIndianCard } from '../utils/indianCurrency';
 
 
 const parseLocalDate = (dateStr: string) => {
@@ -1281,45 +1283,61 @@ export function Dashboard({
 
   return (
     <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      
+      <PageFilterBar
+        fy={selectedFY}
+        accountLabel={activeAccountId}
+        segment={selectedSegment}
+        onSegmentChange={setSelectedSegment}
+      />
+
       {/* Compact 6-Value Executive Strip */}
       <div className="dashboard-exec-strip">
-        <div className="glass-card" style={{ padding: '10px 14px' }}>
-          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Net P&amp;L</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
-            {isPnlVisible ? formatCurrency(displayNetPnL) : '••••'}
-          </div>
-        </div>
-        <div className="glass-card" style={{ padding: '10px 14px' }}>
-          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Today P&amp;L</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
-            {todayPnL === null ? 'No Trades' : (isPnlVisible ? formatCurrency(todayPnL) : '••••')}
-          </div>
-        </div>
-        <div className="glass-card" style={{ padding: '10px 14px' }}>
-          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
-            {winRate.toFixed(1)}%
-          </div>
-        </div>
-        <div className="glass-card" style={{ padding: '10px 14px' }}>
-          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Charges</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
-            {isPnlVisible ? formatCurrency(totalBrokerage + totalTaxes) : '••••'}
-          </div>
-        </div>
-        <div className="glass-card" style={{ padding: '10px 14px' }}>
-          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '2px' }}>
-            {isPnlVisible ? formatCurrency(maxDrawdown) : '••••'}
-          </div>
-        </div>
-        <div className="glass-card" style={{ padding: '10px 14px' }}>
-          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>FY</div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', marginTop: '2px' }}>
-            {selectedFY}
-          </div>
-        </div>
+        {(() => {
+          const netCard = formatIndianCard(displayNetPnL);
+          const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
+          const chargesCard = formatIndianCard(totalBrokerage + totalTaxes);
+          const ddCard = formatIndianCard(maxDrawdown);
+          return (
+            <>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? netCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Net P&amp;L</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
+                  {isPnlVisible ? netCard.short : '••••'}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible && todayCard ? todayCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Today P&amp;L</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
+                  {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
+                  {winRate.toFixed(1)}%
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? chargesCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Charges</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
+                  {isPnlVisible ? chargesCard.short : '••••'}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? ddCard.full : undefined}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '2px' }}>
+                  {isPnlVisible ? ddCard.short : '••••'}
+                </div>
+              </div>
+              <div className="glass-card" style={{ padding: '10px 14px' }}>
+                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>FY</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', marginTop: '2px' }}>
+                  {selectedFY}
+                </div>
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       {/* 12. Weekend/Holiday-Aware Coach Reminder (1-line collapsible strip) */}

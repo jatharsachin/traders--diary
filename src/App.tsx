@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { applyUiTheme } from './utils/uiTheme';
+import { applyUiDensity, getStoredUiDensity } from './utils/uiDensity';
 
 
 
@@ -473,9 +474,10 @@ export default function App() {
     }
   }, [allInvestments, syncAllInvestmentPrices]);
 
-  // App is dark-only
+  // App is dark-only; apply persisted UI density
   useEffect(() => {
     applyUiTheme('dark');
+    applyUiDensity(getStoredUiDensity());
   }, []);
 
 

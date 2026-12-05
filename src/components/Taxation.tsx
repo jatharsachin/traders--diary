@@ -11,6 +11,7 @@ import {
 import { TAX_RULES_BY_FY, getTaxRuleForFY } from '../data/taxRules';
 import { Modal } from './ui/Modal';
 import { Badge } from './ui/Badge';
+import { PageFilterBar } from './ui/PageFilterBar';
 import {
   Coins, Percent, Briefcase, Scale,
   HelpCircle, Info, Sparkles, Receipt,
@@ -307,6 +308,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
       `}</style>
 
       {/* HEADER BAR */}
+      <PageFilterBar fy={selectedFY} accountLabel={activeAccountId} />
       <div
         className="glass-card"
         style={{
