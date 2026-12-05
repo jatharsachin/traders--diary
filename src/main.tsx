@@ -1,7 +1,12 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
+import { createStartupSafetySnapshot } from './utils/safetySnapshot'
+
+// Capture daily localStorage safety snapshot before any cloud sync runs
+createStartupSafetySnapshot();
 
 interface Props {
   children: ReactNode;
@@ -100,7 +105,9 @@ class ErrorBoundary extends Component<Props, State> {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,
 )

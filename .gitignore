@@ -28,7 +28,12 @@ temp_leveldb_read/
 
 # Environment variables
 .env
+.env.local
 .env.*
+
+# User contract notes & CSV exports
+contract-notes/
+*.csv
 
 .vercel
 

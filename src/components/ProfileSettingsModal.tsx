@@ -8,8 +8,12 @@ import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, pa
 import {
   X, User, ShieldAlert, Save, Download, Upload,
   Database, Trash2, IndianRupee, Settings, Plus,
-  Percent, HelpCircle, Cloud, ExternalLink, Calendar
+  Percent, HelpCircle, Cloud, ExternalLink, Calendar, Lock, Copy, BookOpen
 } from 'lucide-react';
+import { STATUTORY_RATES, OFFICIAL_BROKER_SCHEDULES } from '../data/chargeRates';
+import { OFFICIAL_LOT_SIZES } from '../data/lotSizes';
+import { OFFICIAL_EXPIRY_RULES } from '../data/expiryCalendar';
+import rlsMigrationSql from '../../supabase/migrations/20261205_fix_rls.sql?raw';
 import {
   getWeeklyBackupState,
   saveWeeklyBackupState,
@@ -18,6 +22,11 @@ import {
   uploadTradeLogsToGoogleDrive,
   type WeeklyBackupState,
 } from '../utils/googleDriveBackup';
+import {
+  listSafetySnapshots,
+  restoreFromSafetySnapshot,
+  type SafetySnapshotSummary,
+} from '../utils/safetySnapshot';
 import { toast } from '../utils/toast';
 
 function BankLogoBadge({ bankName }: { bankName: string }) {
@@ -69,7 +78,7 @@ interface ProfileSettingsModalProps {
   onClose: () => void;
   useTwoRowHeader: boolean;
   setUseTwoRowHeader: (val: boolean) => void;
-  initialTab?: 'profile' | 'charges' | 'backup' | 'danger';
+  initialTab?: 'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger';
   autoOpenImport?: boolean;
 }
 
@@ -115,7 +124,7 @@ export function ProfileSettingsModal({
     noTradeDays
   } = useTradeStore();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'danger'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
 
   // Profile forms
   const [profileNameInput, setProfileNameInput] = useState(userName);
@@ -166,6 +175,7 @@ export function ProfileSettingsModal({
   const [weeklyBackup, setWeeklyBackup] = useState<WeeklyBackupState>(() => getWeeklyBackupState());
   const [isUploadingDrive, setIsUploadingDrive] = useState(false);
   const [showDriveSetup, setShowDriveSetup] = useState(false);
+  const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshotSummary[]>(() => listSafetySnapshots());
 
   // Sync inputs on open only (avoid resetting tab while editing charges/profile)
   useEffect(() => {
@@ -179,6 +189,7 @@ export function ProfileSettingsModal({
       setProfileAvatarInput(userAvatar);
       setResetConfirmInput('');
       setWeeklyBackup(getWeeklyBackupState());
+      setSafetySnapshots(listSafetySnapshots());
 
       const firstActive = brokerCharges.find(c => c.broker === selectedChargesBroker) || brokerCharges[0];
       if (firstActive) {
@@ -469,7 +480,12 @@ export function ProfileSettingsModal({
                 if (userId) syncMetaToCloud('notradedays', parsed.noTradeDays);
               }
 
-              bulkImportTrades(parsed.trades, true);
+              const phrase = window.prompt('Type DELETE MY DATA to overwrite existing trades with this JSON backup:');
+              if (phrase !== 'DELETE MY DATA') {
+                toast.warning('Restore cancelled. Confirmation phrase did not match.');
+                return;
+              }
+              bulkImportTrades(parsed.trades, true, { confirmPhrase: phrase });
               toast.success("System database successfully restored!");
               window.location.reload();
             }
@@ -518,7 +534,16 @@ export function ProfileSettingsModal({
   const handleConfirmImport = () => {
     if (parsedImportTrades.length === 0) return;
     const overwrite = csvImportMode === 'overwrite';
-    bulkImportTrades(parsedImportTrades, overwrite);
+    if (overwrite) {
+      const phrase = window.prompt('Overwrite mode replaces all existing trades. Type DELETE MY DATA to confirm:');
+      if (phrase !== 'DELETE MY DATA') {
+        toast.warning('Overwrite import cancelled.');
+        return;
+      }
+      bulkImportTrades(parsedImportTrades, true, { confirmPhrase: phrase });
+    } else {
+      bulkImportTrades(parsedImportTrades, false);
+    }
     toast.success(`Successfully imported ${parsedImportTrades.length} trades into your diary!`);
     setIsImportModalOpen(false);
     setIsReviewingImport(false);
@@ -621,6 +646,33 @@ export function ProfileSettingsModal({
             >
               <Database size={14} color="#eab308" />
               <span>Backup & Spreadsheet</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('security')} 
+              className={`btn ${activeTab === 'security' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+            >
+              <Lock size={14} color="#10b981" />
+              <span>Security</span>
+            </button>
+            <button 
+              type="button"
+              onClick={() => setActiveTab('data')} 
+              className={`btn ${activeTab === 'data' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+            >
+              <Database size={14} />
+              <span>Data</span>
+            </button>
+            <button 
+              type="button"
+              onClick={() => setActiveTab('reference')} 
+              className={`btn ${activeTab === 'reference' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+            >
+              <BookOpen size={14} />
+              <span>Reference data</span>
             </button>
 
             <div style={{ flexGrow: 1 }} />
@@ -1344,6 +1396,272 @@ export function ProfileSettingsModal({
                     </button>
                   </div>
                 </div>
+
+                {/* Restore from safety snapshot */}
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <ShieldAlert size={16} color="#10b981" />
+                    Restore from safety snapshot
+                  </h3>
+                  <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', lineHeight: '1.4' }}>
+                    Automatic daily snapshots captured on app startup (last 7 days kept). Restoring replaces local storage keys after confirmation.
+                  </p>
+                  {safetySnapshots.length === 0 ? (
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', padding: '10px', borderRadius: '6px', background: 'rgba(0,0,0,0.2)' }}>
+                      No safety snapshots found yet.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {safetySnapshots.map((snap) => (
+                        <div
+                          key={snap.key}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            background: 'rgba(0,0,0,0.22)',
+                            border: '1px solid var(--border-color)',
+                          }}
+                        >
+                          <div style={{ fontSize: '0.72rem' }}>
+                            <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{snap.date}</div>
+                            <div style={{ color: 'var(--text-dim)', fontSize: '0.68rem' }}>
+                              Trades: {snap.counts.trades} | Bank: {snap.counts.bankTransactions} | Subs: {snap.counts.subscriptions} | Accounts: {snap.counts.brokerAccounts}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            style={{ fontSize: '0.72rem', height: '28px', padding: '0 10px' }}
+                            onClick={() => {
+                              const phrase = window.prompt(`Restore snapshot ${snap.date}? Type DELETE MY DATA to confirm:`);
+                              if (phrase !== 'DELETE MY DATA') {
+                                toast.warning('Snapshot restore cancelled.');
+                                return;
+                              }
+                              try {
+                                restoreFromSafetySnapshot(snap.key, { confirmPhrase: phrase });
+                                toast.success(`Restored safety snapshot (${snap.date}). Reloading...`);
+                                window.location.reload();
+                              } catch (err: any) {
+                                toast.error(err?.message || 'Failed to restore snapshot.');
+                              }
+                            }}
+                          >
+                            Restore
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: Security (RLS SQL) */}
+            {activeTab === 'security' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '20px', border: '1px solid rgba(16, 185, 129, 0.28)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                    <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Lock size={16} color="#10b981" />
+                      Supabase Row-Level Security (RLS) Migration
+                    </h3>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ fontSize: '0.75rem', height: '32px' }}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(rlsMigrationSql);
+                          toast.success('RLS SQL copied to clipboard!');
+                        } catch {
+                          toast.error('Failed to copy SQL.');
+                        }
+                      }}
+                    >
+                      <Copy size={13} />
+                      <span>Copy SQL</span>
+                    </button>
+                  </div>
+                  <p style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 600, marginBottom: '12px' }}>
+                    तुमचा डेटा सुरक्षित ठेवण्यासाठी हा SQL कोड Supabase Dashboard → SQL Editor मध्ये पेस्ट करून Run करा.
+                  </p>
+                  <pre
+                    style={{
+                      margin: 0,
+                      padding: '12px',
+                      borderRadius: '8px',
+                      background: 'rgba(0,0,0,0.4)',
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-main)',
+                      fontSize: '0.7rem',
+                      fontFamily: 'var(--font-mono)',
+                      overflowX: 'auto',
+                      maxHeight: '320px',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {rlsMigrationSql}
+                  </pre>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: Data (1-Click Export + Latest Safety Snapshot) */}
+            {activeTab === 'data' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '20px', border: '1px solid rgba(56, 189, 248, 0.28)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                    <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Database size={16} color="#38bdf8" />
+                      Export All Local Data (JSON)
+                    </h3>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleExportBackup}
+                      style={{ fontSize: '0.78rem', height: '34px' }}
+                    >
+                      <Download size={14} />
+                      <span>Download Full JSON</span>
+                    </button>
+                  </div>
+                  <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
+                    Downloads a complete, portable JSON backup of your trades, bank ledger, broker accounts, strategies, notes, and settings from this browser.
+                  </p>
+                </div>
+
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Latest Automatic Safety Snapshot
+                  </h3>
+                  {safetySnapshots.length === 0 ? (
+                    <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', margin: 0 }}>
+                      No daily safety snapshots recorded yet. A snapshot is automatically saved once per day on app load.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.78rem' }}>
+                      <div style={{ color: 'var(--text-main)', fontWeight: 600 }}>
+                        Latest Snapshot: {safetySnapshots[0].date} ({new Date(safetySnapshots[0].createdAt).toLocaleString()})
+                      </div>
+                      <div style={{ color: 'var(--text-muted)', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <span>Trades: <strong>{safetySnapshots[0].counts.trades}</strong></span>
+                        <span>Bank Entries: <strong>{safetySnapshots[0].counts.bankTransactions}</strong></span>
+                        <span>Subscriptions: <strong>{safetySnapshots[0].counts.subscriptions}</strong></span>
+                        <span>Accounts: <strong>{safetySnapshots[0].counts.brokerAccounts}</strong></span>
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        Total daily snapshots stored: {safetySnapshots.length} (restore available in Backup &amp; Spreadsheet tab).
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: Reference Data (Official Sourced Rates, Lots, Expiries) */}
+            {activeTab === 'reference' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '14px 18px', border: '1px solid rgba(245, 158, 11, 0.35)', background: 'rgba(245, 158, 11, 0.06)' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600 }}>
+                    टिप: कर (Tax) भरण्यापूर्वी किंवा मोठ्या ट्रेडपूर्वी अधिकृत NSE/BSE/Broker संकेतस्थळावर दर तपासून घ्या. जिथे &quot;Needs verification&quot; लिहिले आहे, ते दर अद्याप अधिकृत पानावरून घेतलेले नाहीत.
+                  </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Official Statutory Tax &amp; Exchange Rates
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '0.75rem' }}>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Options STT (Sell)</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foOptions.sttSellRate.value * 100).toFixed(3)}%</div>
+                      <a href={STATUTORY_RATES.foOptions.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.foOptions.sttSellRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Futures STT (Sell)</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foFutures.sttSellRate.value * 100).toFixed(3)}%</div>
+                      <a href={STATUTORY_RATES.foFutures.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.foFutures.sttSellRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>Equity Intraday STT (Sell)</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.equityIntraday.sttSellRate.value * 100).toFixed(4)}%</div>
+                      <a href={STATUTORY_RATES.equityIntraday.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.equityIntraday.sttSellRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>SEBI Fee &amp; GST</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>₹10/Cr + {(STATUTORY_RATES.gstRate.value * 100).toFixed(0)}% GST</div>
+                      <a href={STATUTORY_RATES.gstRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.gstRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Broker Schedules &amp; Verification Status
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.75rem' }}>
+                    {Object.entries(OFFICIAL_BROKER_SCHEDULES).map(([broker, sched]) => (
+                      <div key={broker} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+                        <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{broker}</span>
+                        {sched.sourceUrl ? (
+                          <a href={sched.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            Options ₹{sched.optionsFlatFee ?? '—'} · Verified ({sched.fetchedAt}) <ExternalLink size={11} />
+                          </a>
+                        ) : (
+                          <span style={{ color: '#f59e0b' }}>Needs verification / Not fetched</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Index Lot Sizes &amp; Expiry Rules
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '8px', fontSize: '0.74rem', marginBottom: '12px' }}>
+                    {OFFICIAL_LOT_SIZES.map((entry) => (
+                      <div key={entry.symbolRoot} style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{entry.symbolRoot}</div>
+                        {entry.lotSize !== null ? (
+                          <div style={{ color: '#38bdf8' }}>Lot: {entry.lotSize} (from {entry.effectiveFrom})</div>
+                        ) : (
+                          <div style={{ color: '#f59e0b' }}>Needs verification / Not fetched</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.72rem' }}>
+                    {OFFICIAL_EXPIRY_RULES.map((rule) => {
+                      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                      return (
+                        <a
+                          key={rule.symbolRoot}
+                          href={rule.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ padding: '5px 9px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textDecoration: 'none' }}
+                        >
+                          <strong style={{ color: 'var(--text-main)' }}>{rule.symbolRoot}</strong> ({rule.exchange}): {days[rule.expiryDayOfWeek]} ({rule.hasWeekly ? 'Weekly + Monthly' : 'Monthly'})
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1465,26 +1783,26 @@ export function ProfileSettingsModal({
                         type="text" 
                         value={resetConfirmInput} 
                         onChange={(e) => setResetConfirmInput(e.target.value)} 
-                        placeholder="Type RESET"
+                        placeholder="Type DELETE MY DATA"
                         className="form-input" 
-                        style={{ maxWidth: '100px', height: '28px', fontSize: '0.78rem', borderColor: resetConfirmInput === 'RESET' ? 'var(--color-loss)' : 'var(--border-color)' }}
+                        style={{ maxWidth: '170px', height: '28px', fontSize: '0.78rem', borderColor: resetConfirmInput === 'DELETE MY DATA' ? 'var(--color-loss)' : 'var(--border-color)' }}
                       />
                       <button 
                         type="button" 
                         className="btn btn-danger" 
-                        disabled={resetConfirmInput !== 'RESET'}
+                        disabled={!import.meta.env.DEV || resetConfirmInput !== 'DELETE MY DATA'}
                         onClick={() => {
-                          if (window.confirm('Wipe database and restore mock trading data?')) {
-                            resetToMockData();
+                          if (window.confirm('Wipe local DEV storage and restore mock data?')) {
+                            resetToMockData({ confirmPhrase: resetConfirmInput });
                             setResetConfirmInput('');
                             toast.info('System reset successfully completed.');
                             onClose();
                           }
                         }}
-                        style={{ opacity: resetConfirmInput === 'RESET' ? 1 : 0.5, cursor: resetConfirmInput === 'RESET' ? 'pointer' : 'not-allowed', height: '28px', fontSize: '0.75rem' }}
+                        style={{ opacity: import.meta.env.DEV && resetConfirmInput === 'DELETE MY DATA' ? 1 : 0.5, cursor: import.meta.env.DEV && resetConfirmInput === 'DELETE MY DATA' ? 'pointer' : 'not-allowed', height: '28px', fontSize: '0.75rem' }}
                       >
                         <Trash2 size={12} />
-                        <span>Confirm Reset Database</span>
+                        <span>{import.meta.env.DEV ? 'Confirm Reset Database' : 'Disabled in Production'}</span>
                       </button>
                     </div>
                   </div>

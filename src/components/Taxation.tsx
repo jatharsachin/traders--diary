@@ -4,6 +4,7 @@ import { useTradeStore } from '../store/useTradeStore';
 import type { Trade } from '../types';
 import { filterTradesByFY } from '../utils/fyHelper';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
+import { getTradeTaxCategory } from '../utils/taxCategory';
 import { Modal } from './ui/Modal';
 import {
   Coins, Percent, Briefcase, Scale,
@@ -11,24 +12,6 @@ import {
   Calendar, Printer, SlidersHorizontal,
   Layers, Wallet, FileText, Users, Building2
 } from 'lucide-react';
-
-type TaxCategory = 'STCG' | 'LTCG' | 'SPECULATIVE' | 'NON_SPECULATIVE';
-
-const getTradeTaxCategory = (t: Trade): TaxCategory => {
-  if (t.segment === 'Equity' && t.product === 'Delivery') {
-    if (t.holdingType === 'Long Term') return 'LTCG';
-    if (!t.holdingType && t.exitDate && t.date) {
-      const days =
-        (new Date(t.exitDate).getTime() - new Date(t.date).getTime()) / (1000 * 60 * 60 * 24);
-      if (days >= 365) return 'LTCG';
-    }
-    return 'STCG';
-  }
-  if (t.segment === 'Equity' && t.product === 'Intraday') {
-    return 'SPECULATIVE';
-  }
-  return 'NON_SPECULATIVE';
-};
 
 interface SlabTier {
   label: string;

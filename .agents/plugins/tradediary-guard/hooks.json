@@ -1,0 +1,16 @@
+{
+  "tradediary-data-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|call_mcp_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./check-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

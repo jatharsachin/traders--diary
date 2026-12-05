@@ -34,7 +34,7 @@ export function clearSupabaseClientInstance() {
   supabaseClientInstance = null;
 }
 
-function prepareTradeForCloud(trade: any, userId: string) {
+export function prepareTradeForCloud(trade: any, userId: string) {
   const metadata = {
     broker: trade.broker,
     brokerAccountId: trade.brokerAccountId,
@@ -48,7 +48,8 @@ function prepareTradeForCloud(trade: any, userId: string) {
     holdingType: trade.holdingType || undefined,
     mistakes: Array.isArray(trade.mistakes) ? trade.mistakes : undefined,
     partialExits: Array.isArray(trade.partialExits) ? trade.partialExits : undefined,
-    chartUrl: trade.chartUrl || undefined
+    chartUrl: trade.chartUrl || undefined,
+    groupId: trade.groupId || undefined
   };
 
   let cleanNotes = trade.notes || '';
@@ -86,12 +87,12 @@ function prepareTradeForCloud(trade: any, userId: string) {
     taxes: trade.taxes,
     netpnl: trade.netPnL,
     roi: trade.roi,
-    actualrr: trade.actualRR,
+    actualrr: trade.actualRR ?? 0,
     tags: trade.tags || []
   };
 }
 
-function parseTradeFromCloud(dbRow: any): Trade {
+export function parseTradeFromCloud(dbRow: any): Trade {
   let notes = dbRow.notes || '';
   let metadata: any = {};
 
@@ -168,11 +169,42 @@ function parseTradeFromCloud(dbRow: any): Trade {
     brokerAccountId: metadata.brokerAccountId || '',
     useManualCharges: !!metadata.useManualCharges,
     manualBrokerage: metadata.manualBrokerage !== undefined ? Number(metadata.manualBrokerage) : 0,
-    manualTaxes: metadata.manualTaxes !== undefined ? Number(metadata.manualTaxes) : 0
+    manualTaxes: metadata.manualTaxes !== undefined ? Number(metadata.manualTaxes) : 0,
+    groupId: metadata.groupId || undefined
   };
 }
 
+export function isCloudWriteAllowed(): boolean {
+  if (import.meta.env.DEV && import.meta.env.VITE_ALLOW_CLOUD_WRITE !== 'true') {
+    return false;
+  }
+  return true;
+}
+
+function getLocalTradesCountForUser(userId?: string): number {
+  try {
+    const keys = userId
+      ? [`traders_diary_trades_${userId}`, 'traders_diary_trades']
+      : ['traders_diary_trades'];
+    for (const k of keys) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.length;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 0;
+}
+
 export async function syncTradeToCloud(action: 'insert' | 'update' | 'delete', trade: any) {
+  if (!isCloudWriteAllowed()) {
+    console.info(`[DEV WRITE GUARD] Skipped Supabase ${action} on trades`, trade?.id || '');
+    return;
+  }
+
   const client = getSupabaseClient();
   if (!client) return;
 
@@ -190,6 +222,21 @@ export async function syncTradeToCloud(action: 'insert' | 'update' | 'delete', t
       const { error } = await client.from(table).update(dbRow).eq('id', trade.id).eq('user_id', user.id);
       if (error) console.error('Supabase Cloud Sync Update Error:', error);
     } else if (action === 'delete') {
+      const localCount = getLocalTradesCountForUser(user.id);
+      if (localCount === 0) {
+        console.warn('[CLOUD DELETE GUARD] Skipped delete because local trade storage is empty.');
+        return;
+      }
+      const { count: cloudCount, error: countErr } = await client
+        .from(table)
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+      if (!countErr && typeof cloudCount === 'number' && cloudCount > 0 && localCount < cloudCount * 0.5) {
+        console.warn(
+          `[CLOUD DELETE GUARD] Skipped delete: local trades (${localCount}) < 50% of cloud trades (${cloudCount}).`
+        );
+        return;
+      }
       const { error } = await client.from(table).delete().eq('id', trade.id).eq('user_id', user.id);
       if (error) console.error('Supabase Cloud Sync Delete Error:', error);
     }
@@ -245,6 +292,11 @@ export async function fetchTradesFromCloud(): Promise<Trade[] | null> {
 }
 
 export async function syncMetaToCloud(key: string, value: any) {
+  if (!isCloudWriteAllowed()) {
+    console.info(`[DEV WRITE GUARD] Skipped Supabase upsert on traders_diary_meta (${key})`);
+    return;
+  }
+
   const client = getSupabaseClient();
   if (!client) return;
 
@@ -319,6 +371,11 @@ export async function fetchMetaFromCloud(key: string): Promise<any | null> {
 }
 
 export async function submitContactQuery(category: string, message: string) {
+  if (!isCloudWriteAllowed()) {
+    console.info('[DEV WRITE GUARD] Skipped Supabase insert on contact_submissions');
+    return { error: null };
+  }
+
   const client = getSupabaseClient();
   if (!client) return { error: new Error('Supabase client not configured') };
 

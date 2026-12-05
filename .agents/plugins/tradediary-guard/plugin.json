@@ -1,0 +1,4 @@
+{
+  "name": "tradediary-guard",
+  "description": "PreToolUse safety guard blocking destructive SQL, storage, and git operations in TradeDiary Pro."
+}

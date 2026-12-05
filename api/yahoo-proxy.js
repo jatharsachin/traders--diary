@@ -1,3 +1,17 @@
+const ALLOWED_YAHOO_HOSTS = new Set([
+  'query1.finance.yahoo.com',
+  'query2.finance.yahoo.com',
+]);
+
+export function isAllowedYahooUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' && ALLOWED_YAHOO_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export default async function handler(request, response) {
   const { url } = request.query;
   if (!url) {
@@ -6,7 +20,10 @@ export default async function handler(request, response) {
 
   try {
     const decodedUrl = decodeURIComponent(url);
-    
+    if (!isAllowedYahooUrl(decodedUrl)) {
+      return response.status(403).json({ error: 'Host not allowed' });
+    }
+
     // Mimic real browser headers to avoid getting blocked by Yahoo Finance
     const headers = {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

@@ -10,6 +10,8 @@ import {
 import { getFinancialYear } from '../utils/fyHelper';
 import { toast } from '../utils/toast';
 import { getYahooCandidateTickers } from '../utils/yahooSymbolMap';
+import { computeRiskReward } from '../utils/riskReward';
+import { getExpiryKind } from '../utils/expiryHelper';
 
 const getCurrentLiveFY = () => {
   const today = new Date().toISOString().split('T')[0];
@@ -51,7 +53,7 @@ interface TradeStore {
   addCapitalAdjustment: (adj: Omit<CapitalAdjustment, 'id'>) => void;
   deleteCapitalAdjustment: (id: string) => void;
   editCapitalAdjustment: (id: string, notes: string) => void;
-  resetToMockData: () => void;
+  resetToMockData: (confirmation?: { confirmPhrase?: string }) => void;
   pullTradesFromCloud: () => Promise<boolean>;
 
   // Investments
@@ -96,13 +98,14 @@ interface TradeStore {
   setSelectedFY: (fy: string) => void;
   lockedFYs: string[];
   toggleLockFY: (fy: string) => void;
-  clearFYData: (fy: string) => void;
+  clearFYData: (fy: string, confirmation?: { confirmPhrase?: string }) => void;
   noTradeDays: string[];
   toggleNoTradeDay: (date: string) => void;
 
   bulkImportTrades: (
     imported: Omit<Trade, 'id' | 'grossPnL' | 'brokerage' | 'taxes' | 'netPnL' | 'roi' | 'actualRR' | 'isExpiryDay' | 'durationMinutes'>[],
-    overwrite: boolean
+    overwrite: boolean,
+    confirmation?: { confirmPhrase?: string }
   ) => void;
 
   // Profile and Broker settings
@@ -184,36 +187,6 @@ const DEFAULT_SUBSCRIPTION_EXPENSES: SubscriptionExpense[] = [
   { id: 'sub-2', name: 'Sensibull Options Pro', amount: 800, date: '2026-06-05', paymentSource: 'Broker', brokerAccountId: 'acc-1', notes: 'Options analysis subscription', frequency: 'Monthly' },
 ];
 
-// Helper to determine index-specific option/future expiry days based on NSE/BSE rules
-const checkIfExpiryDay = (symbol: string, dateStr: string): boolean => {
-  const sym = symbol.toUpperCase().trim();
-  const parts = dateStr.split('-');
-  if (parts.length < 3) return false;
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1;
-  const day = parseInt(parts[2], 10);
-  const d = new Date(year, month, day);
-  const dayOfWeek = d.getDay(); // 0 = Sunday, 1 = Monday, 2 = Tuesday, 3 = Wednesday, 4 = Thursday, 5 = Friday
-
-  // 1. NSE indices (Nifty, Bank Nifty, Finnifty, Midcap Nifty) expire on Thursday (or Tuesday for historical)
-  if (sym.includes('NIFTY') || sym.includes('BANKNIFTY') || sym.includes('FINNIFTY') || sym.includes('MIDCPNIFTY')) {
-    return dayOfWeek === 4 || dayOfWeek === 2;
-  }
-
-  // 2. BSE indices (Sensex, Bankex) expire on Thursday or Friday
-  if (sym.includes('SENSEX') || sym.includes('BANKEX')) {
-    return dayOfWeek === 4 || dayOfWeek === 5;
-  }
-
-  // 3. Stock options expire on the last Thursday of the month
-  if (dayOfWeek === 4) {
-    const nextWeek = new Date(year, month, day + 7);
-    return nextWeek.getMonth() !== month;
-  }
-
-  return false;
-};
-
 // Helper to compute calculated fields for a trade
 const computeTradeCalculations = (
   trade: Omit<Trade, 'id' | 'grossPnL' | 'brokerage' | 'taxes' | 'netPnL' | 'roi' | 'actualRR' | 'isExpiryDay' | 'durationMinutes'> & {
@@ -232,8 +205,8 @@ const computeTradeCalculations = (
 ) => {
   const { date, entryTime, exitTime, exitDate, action, qty, entryPrice, exitPrice, stopLoss } = trade;
 
-  // 1. Expiry Day Detection based on symbol and index trading calendar rules
-  const isExpiryDay = checkIfExpiryDay(trade.symbol, date);
+  // 1. Expiry Day Detection based on official NSE/BSE expiry calendar
+  const isExpiryDay = getExpiryKind(trade.symbol, date) !== 'none';
 
   // 2. Holding Duration Calculation in Minutes
   let durationMinutes = 0;
@@ -295,19 +268,22 @@ const computeTradeCalculations = (
     }
   } 
 
-  // Gross PnL (accounting for partial exit legs if present)
-  let effectiveExitPrice = exitPrice;
-  if (trade.partialExits && trade.partialExits.length > 0) {
-    const totalPartialQty = trade.partialExits.reduce((sum, leg) => sum + leg.qty, 0);
-    const totalPartialVal = trade.partialExits.reduce((sum, leg) => sum + (leg.qty * leg.price), 0);
-    if (totalPartialQty > 0) {
-      effectiveExitPrice = totalPartialVal / totalPartialQty;
-    }
-  }
+  // Gross PnL (exact sum over valid partial exit legs where qty > 0 && price > 0)
+  const validExitLegs = (trade.partialExits || []).filter(
+    (leg) => leg && leg.qty > 0 && leg.price > 0
+  );
+  const totalPartialQty = validExitLegs.reduce((sum, leg) => sum + leg.qty, 0);
+  const totalPartialVal = validExitLegs.reduce((sum, leg) => sum + leg.qty * leg.price, 0);
+  const effectiveExitPrice = totalPartialQty > 0 ? totalPartialVal / totalPartialQty : exitPrice;
 
-  const grossPnL = action === 'BUY' 
-    ? (effectiveExitPrice - entryPrice) * qty 
-    : (entryPrice - effectiveExitPrice) * qty;
+  const grossPnL =
+    totalPartialQty > 0 && totalPartialQty === qty
+      ? action === 'BUY'
+        ? totalPartialVal - entryPrice * qty
+        : entryPrice * qty - totalPartialVal
+      : action === 'BUY'
+      ? (effectiveExitPrice - entryPrice) * qty
+      : (entryPrice - effectiveExitPrice) * qty;
 
   // Taxes & Brokerage: NEVER auto-calculate!
   // Brokerage and taxes are only recorded when manually entered or updated by the user (e.g. via Contract Notes / Calendar).
@@ -336,10 +312,14 @@ const computeTradeCalculations = (
   const capital = entryPrice * qty;
   const roi = capital > 0 ? (netPnL / capital) * 100 : 0;
 
-  // Risk-to-Reward Ratio (calculated only if a valid stopLoss > 0 is provided)
-  const riskPoints = (stopLoss && stopLoss > 0) ? Math.abs(entryPrice - stopLoss) : 0;
-  const rewardPoints = action === 'BUY' ? (effectiveExitPrice - entryPrice) : (entryPrice - effectiveExitPrice);
-  const actualRR = riskPoints > 0 ? rewardPoints / riskPoints : 0;
+  // Risk-to-Reward Ratio (directional; null when stopLoss is missing or risk is 0)
+  const { actualRR, plannedRR } = computeRiskReward(
+    action,
+    entryPrice,
+    effectiveExitPrice,
+    stopLoss,
+    trade.target
+  );
 
   return {
     isExpiryDay,
@@ -349,7 +329,8 @@ const computeTradeCalculations = (
     taxes: Math.round(taxes * 100) / 100,
     netPnL: Math.round(netPnL * 100) / 100,
     roi: Math.round(roi * 100) / 100,
-    actualRR: Math.round(actualRR * 100) / 100,
+    actualRR,
+    plannedRR,
   };
 };
 
@@ -375,36 +356,30 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }
   };
 
-  // Load initial data from LocalStorage with Migrations
+  // Load initial data from LocalStorage (strictly read-only; never mutates or writes on load)
   const loadBrokerAccounts = (): BrokerAccount[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_broker_accounts'));
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          let changed = false;
-          const updated = parsed.map(a => {
-            if (a && a.accountName === 'Wife') {
-              a.accountName = 'Rupali';
-              changed = true;
-            }
-            if (a && (a.id === 'acc-3' || a.accountName === 'Rupali') && !a.startDate) {
-              a.startDate = '2026-11-12';
-              changed = true;
-            }
-            return a;
-          }).filter(Boolean) as BrokerAccount[];
-          if (changed) {
-            localStorage.setItem(getScopedKey('traders_diary_broker_accounts'), JSON.stringify(updated));
-          }
-          return updated;
+        if (Array.isArray(parsed)) {
+          return parsed.filter(Boolean) as BrokerAccount[];
         }
       } catch (e) {
         console.error('Failed to parse broker accounts', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_broker_accounts'), JSON.stringify(DEFAULT_BROKER_ACCOUNTS));
-    return DEFAULT_BROKER_ACCOUNTS;
+    // A6: Only return DEFAULT_BROKER_ACCOUNTS for a brand-new empty user.
+    const hasExistingData = [
+      'traders_diary_trades',
+      'traders_diary_bank_transactions',
+      'traders_diary_subscription_expenses',
+      'traders_diary_strategies',
+    ].some((k) => {
+      const val = localStorage.getItem(getScopedKey(k));
+      return Boolean(val && val !== '[]');
+    });
+    return hasExistingData ? [] : DEFAULT_BROKER_ACCOUNTS;
   };
 
   const loadBankAccounts = (): BankAccount[] => {
@@ -413,24 +388,12 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          let changed = false;
-          const updated = parsed.map(b => {
-            if (b && b.accountHolderName === 'Wife') {
-              b.accountHolderName = 'Rupali';
-              changed = true;
-            }
-            return b;
-          }).filter(Boolean) as BankAccount[];
-          if (changed) {
-            localStorage.setItem(getScopedKey('traders_diary_bank_accounts'), JSON.stringify(updated));
-          }
-          return updated;
+          return parsed.filter(Boolean) as BankAccount[];
         }
       } catch (e) {
         console.error('Failed to parse bank accounts', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_bank_accounts'), JSON.stringify(DEFAULT_BANK_ACCOUNTS));
     return DEFAULT_BANK_ACCOUNTS;
   };
 
@@ -444,7 +407,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse broker charges', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_broker_charges'), JSON.stringify(DEFAULT_BROKER_CHARGES));
     return DEFAULT_BROKER_CHARGES;
   };
 
@@ -458,7 +420,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse subscription expenses', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_subscription_expenses'), JSON.stringify(DEFAULT_SUBSCRIPTION_EXPENSES));
     return DEFAULT_SUBSCRIPTION_EXPENSES;
   };
 
@@ -472,84 +433,22 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse bank transactions', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_bank_transactions'), JSON.stringify([]));
     return [];
   };
 
-  const loadTrades = (accountsList: BrokerAccount[]): Trade[] => {
+  const loadTrades = (_accountsList: BrokerAccount[]): Trade[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_trades'));
-    let tradesList: Trade[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          tradesList = parsed;
+          return parsed.filter(Boolean) as Trade[];
         }
       } catch (e) {
         console.error('Failed to parse trades', e);
-        tradesList = [];
       }
     }
-
-    let migrated = false;
-    const safeAccounts = Array.isArray(accountsList) && accountsList.length > 0 ? accountsList : DEFAULT_BROKER_ACCOUNTS;
-    const updated = (tradesList || []).map((t) => {
-      if (!t) return null;
-      let changed = false;
-      const currentAccount = safeAccounts.find(a => a.id === t.brokerAccountId);
-      if (!t.brokerAccountId || !currentAccount || currentAccount.broker !== t.broker) {
-        const matched = safeAccounts.find(a => a.broker === t.broker && a.active);
-        if (matched) {
-          t.brokerAccountId = matched.id;
-          changed = true;
-        } else if (!t.brokerAccountId) {
-          t.brokerAccountId = safeAccounts[0]?.id || 'acc-1';
-          changed = true;
-        }
-      }
-      
-      if (t.segment === 'F&O') {
-        const symUpper = (t.symbol || '').toUpperCase();
-        const symMatch = symUpper.match(/\b(\d{4,6})\s*(CE|PE)\b/);
-        if (symMatch) {
-          if (!t.strikePrice || t.strikePrice === 0) {
-            t.strikePrice = parseFloat(symMatch[1]);
-            changed = true;
-          }
-          if (!t.optionType || t.optionType === 'None') {
-            t.optionType = symMatch[2] as 'CE' | 'PE';
-            changed = true;
-          }
-        } else if (!t.optionType || t.optionType === 'None') {
-          if (symUpper.includes(' CE') || symUpper.endsWith('CE') || symUpper.includes('CALL')) {
-            t.optionType = 'CE';
-            changed = true;
-          } else if (symUpper.includes(' PE') || symUpper.endsWith('PE') || symUpper.includes('PUT')) {
-            t.optionType = 'PE';
-            changed = true;
-          }
-        }
-      }
-      
-      const config = t.brokerAccountId ? DEFAULT_BROKER_CHARGES.find(c => c.broker === safeAccounts.find(a => a.id === t.brokerAccountId)?.broker) : undefined;
-      const computed = computeTradeCalculations(t, config);
-
-      if (t.durationMinutes !== computed.durationMinutes || isNaN(t.durationMinutes) || t.isExpiryDay !== computed.isExpiryDay) {
-        t.durationMinutes = computed.durationMinutes;
-        t.isExpiryDay = computed.isExpiryDay;
-        changed = true;
-      }
-      
-      if (changed) {
-        migrated = true;
-      }
-      return t;
-    }).filter(Boolean) as Trade[];
-
-    if (migrated || !saved) {
-      localStorage.setItem(getScopedKey('traders_diary_trades'), JSON.stringify(updated));
-    }
-    return updated;
+    return [];
   };
 
   const loadBaseCapital = (accountsList: BrokerAccount[]): number => {
@@ -557,9 +456,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
   };
 
   const loadTheme = (): 'dark' => {
-    try {
-      localStorage.removeItem('traders_diary_theme');
-    } catch {}
     return 'dark';
   };
 
@@ -568,76 +464,19 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     return saved || getCurrentLiveFY();
   };
 
-  const loadAdjustments = (accountsList: BrokerAccount[], banksList: BankAccount[]): CapitalAdjustment[] => {
+  const loadAdjustments = (_accountsList: BrokerAccount[], _banksList: BankAccount[]): CapitalAdjustment[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_adjustments'));
-    let adjList: CapitalAdjustment[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          adjList = parsed;
+          return parsed.filter(Boolean) as CapitalAdjustment[];
         }
       } catch (e) {
         console.error('Failed to parse adjustments', e);
       }
     }
-
-    let migrated = false;
-    const safeAccounts = Array.isArray(accountsList) && accountsList.length > 0 ? accountsList : DEFAULT_BROKER_ACCOUNTS;
-    const safeBanks = Array.isArray(banksList) && banksList.length > 0 ? banksList : DEFAULT_BANK_ACCOUNTS;
-
-    const updated = (adjList || []).map((a) => {
-      if (!a) return null;
-      if (!a.brokerAccountId) {
-        const matched = safeAccounts.find(acc => acc.broker === a.broker);
-        a.brokerAccountId = matched ? matched.id : (safeAccounts[0]?.id || 'acc-1');
-        migrated = true;
-      }
-      if (!a.bankAccountId) {
-        a.bankAccountId = safeBanks[0]?.id || 'bank-1';
-        migrated = true;
-      }
-      return a;
-    }).filter(Boolean) as CapitalAdjustment[];
-
-    const bankTxSaved = localStorage.getItem(getScopedKey('traders_diary_bank_transactions'));
-    if (bankTxSaved) {
-      try {
-        const bankTxs = JSON.parse(bankTxSaved);
-        if (Array.isArray(bankTxs)) {
-          bankTxs.forEach(tx => {
-            if (tx && (tx.category === 'Broker Pay-in' || tx.category === 'Broker Pay-out') && tx.brokerAccountId) {
-              const normalizedId = tx.id.replace(/^btx-/, '');
-              const exists = updated.some(a => a.id === normalizedId || a.id === `adj-${tx.id}` || a.id === `adj-${normalizedId}`);
-              if (!exists) {
-                const matchedAcc = safeAccounts.find(a => a.id === tx.brokerAccountId);
-                const adjType = (tx.type === 'DEPOSIT' ? 'WITHDRAWAL' : 'DEPOSIT') as 'DEPOSIT' | 'WITHDRAWAL';
-                const newAdj: CapitalAdjustment = {
-                  id: `adj-${tx.id}`,
-                  date: tx.date,
-                  time: tx.time,
-                  type: adjType,
-                  amount: tx.amount,
-                  notes: tx.notes || 'Auto-generated transfer entry',
-                  broker: matchedAcc ? matchedAcc.broker : 'Other',
-                  brokerAccountId: tx.brokerAccountId,
-                  bankAccountId: tx.bankAccountId
-                };
-                updated.push(newAdj);
-                migrated = true;
-              }
-            }
-          });
-        }
-      } catch (e) {
-        console.error('Failed to parse bank transactions for auto-heal', e);
-      }
-    }
-
-    if (migrated || !saved) {
-      localStorage.setItem(getScopedKey('traders_diary_adjustments'), JSON.stringify(updated));
-    }
-    return updated;
+    return [];
   };
 
   const loadInvestments = (): Investment[] => {
@@ -650,7 +489,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse investments', e);
       }
     }
-    return getMockInvestments();
+    return import.meta.env.DEV ? getMockInvestments() : [];
   };
 
   const loadContractNotes = (): DailyContractNote[] => {
@@ -825,7 +664,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       localStorage.setItem(getScopedKey('traders_diary_locked_fys'), JSON.stringify(nextLocked));
       return { lockedFYs: nextLocked };
     }),
-    clearFYData: (fy) => set((state) => {
+    clearFYData: (fy, confirmation) => {
+      if (confirmation?.confirmPhrase !== 'DELETE MY DATA') {
+        throw new Error('clearFYData requires confirmation phrase "DELETE MY DATA".');
+      }
+      set((state) => {
       const match = fy.match(/FY (\d{4})/);
       if (!match) return {};
       const startYear = parseInt(match[1], 10);
@@ -852,7 +695,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         trades: remainingTrades,
         capitalAdjustments: remainingAdjustments
       };
-    }),
+      });
+    },
 
     setBaseCapital: (capital) => set(() => {
       // Legacy compatibility
@@ -1138,7 +982,14 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       return {};
     }),
 
-    resetToMockData: () => set((state) => {
+    resetToMockData: (confirmation) => {
+      if (!import.meta.env.DEV) {
+        throw new Error('resetToMockData is strictly disabled outside DEV.');
+      }
+      if (confirmation?.confirmPhrase !== 'DELETE MY DATA') {
+        throw new Error('resetToMockData requires confirmation phrase "DELETE MY DATA".');
+      }
+      set((state) => {
       const isUserLoggedIn = !!state.sessionUser?.id;
       const mock: Trade[] = []; // Clear trades by default or reset
       const mockInv: Investment[] = [];
@@ -1186,7 +1037,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         noTradeDays: [],
         baseCapital: updateBaseCapital(DEFAULT_BROKER_ACCOUNTS)
       };
-    }),
+      });
+    },
 
     pullTradesFromCloud: async (): Promise<boolean> => {
       const userId = get().sessionUser?.id;
@@ -1615,7 +1467,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       return { weeklyRetrospectives: updated };
     }),
 
-    bulkImportTrades: (imported, overwrite) => set((state) => {
+    bulkImportTrades: (imported, overwrite, confirmation) => {
+      if (overwrite && confirmation?.confirmPhrase !== 'DELETE MY DATA') {
+        throw new Error('Overwriting bulkImportTrades requires confirmation phrase "DELETE MY DATA".');
+      }
+      set((state) => {
       const parsedTrades = imported.map((t, idx) => {
         const chargesConfig = state.brokerCharges.find((c) => c.broker === t.broker);
         const calculated = computeTradeCalculations(t, chargesConfig);
@@ -1640,7 +1496,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       }
 
       return { trades: updatedTrades };
-    }),
+      });
+    },
 
     setProfile: (name, avatar) => {
       try {

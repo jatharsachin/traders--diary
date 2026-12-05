@@ -1,4 +1,5 @@
 import type { Segment, Product, TradeAction, BrokerChargesConfig } from '../types';
+import { STATUTORY_RATES } from '../data/chargeRates';
 
 interface TaxResult {
   brokerage: number;
@@ -10,9 +11,19 @@ interface TaxResult {
   totalCharges: number;
 }
 
+export function isOptionContract(
+  optionType?: 'CE' | 'PE' | 'None',
+  symbol?: string
+): boolean {
+  if (optionType === 'CE' || optionType === 'PE') return true;
+  if (optionType === 'None') return false;
+  if (!symbol) return false;
+  return /\b\d+(?:\.\d+)?\s*(CE|PE)$/i.test(symbol.trim());
+}
+
 /**
  * Calculates Indian Stock Market brokerage, taxes, and other charges.
- * Accurately aligns with Dhan, Zerodha, Groww, Angel One and SEBI/Exchange revised rates (effective Oct 2024).
+ * Uses official rates from src/data/chargeRates.ts.
  */
 export function calculateIndianTaxesAndBrokerage(
   segment: Segment,
@@ -24,8 +35,9 @@ export function calculateIndianTaxesAndBrokerage(
   chargesConfig?: BrokerChargesConfig,
   isOption?: boolean,
   partialExits?: { qty: number; price: number }[],
-  strategy?: string,
-  symbol?: string
+  _strategy?: string,
+  symbol?: string,
+  optionType?: 'CE' | 'PE' | 'None'
 ): TaxResult {
   if (!qty || qty <= 0 || isNaN(qty) || isNaN(entryPrice) || isNaN(exitPrice)) {
     return {
@@ -40,12 +52,25 @@ export function calculateIndianTaxesAndBrokerage(
   }
 
   // Determine buy and sell prices/values based on trade action (BUY = Long, SELL = Short)
-  const isLong = action === 'BUY';
-  const buyPrice = isLong ? entryPrice : exitPrice;
-  const sellPrice = isLong ? exitPrice : entryPrice;
+  const validPartialExits = (partialExits || []).filter(
+    (leg) => leg && leg.qty > 0 && leg.price > 0
+  );
+  const partialExitsValue = validPartialExits.reduce(
+    (sum, leg) => sum + leg.qty * leg.price,
+    0
+  );
 
-  const buyValue = qty * (buyPrice || 0);
-  const sellValue = qty * (sellPrice || 0);
+  const isLong = action === 'BUY';
+  const buyValue = isLong
+    ? qty * (entryPrice || 0)
+    : validPartialExits.length > 0
+    ? partialExitsValue
+    : qty * (exitPrice || 0);
+  const sellValue = isLong
+    ? validPartialExits.length > 0
+      ? partialExitsValue
+      : qty * (exitPrice || 0)
+    : qty * (entryPrice || 0);
   const totalTurnover = buyValue + sellValue;
 
   let brokerage = 0;
@@ -55,12 +80,12 @@ export function calculateIndianTaxesAndBrokerage(
   let stampDuty = 0;
   let gst = 0;
 
-  const exitLegsCount = partialExits && partialExits.length > 0 ? partialExits.length : 1;
+  const exitLegsCount = validPartialExits.length > 0 ? validPartialExits.length : 1;
 
   // Helper for percentage brokerage exit legs calculation
   const calcExitBrokerage = (ratePct: number, maxFee: number) => {
-    if (partialExits && partialExits.length > 0) {
-      return partialExits.reduce((sum, leg) => {
+    if (validPartialExits.length > 0) {
+      return validPartialExits.reduce((sum, leg) => {
         const legValue = leg.qty * leg.price;
         return sum + Math.min(maxFee, legValue * (ratePct / 100));
       }, 0);
@@ -71,16 +96,10 @@ export function calculateIndianTaxesAndBrokerage(
   const symUpper = (symbol || '').toUpperCase();
   const isBSE = symUpper.includes('SENSEX') || symUpper.includes('BANKEX') || symUpper.includes('BSE');
 
-  // Smart Options detection for F&O
-  const isOptionCalculated = isOption !== undefined 
-    ? isOption 
-    : (
-        symUpper.includes('CE') || 
-        symUpper.includes('PE') || 
-        symUpper.includes('CALL') || 
-        symUpper.includes('PUT') ||
-        (!symUpper.includes('FUT') && entryPrice < 3000)
-      );
+  // Options detection: optionType first, then strict strike+CE/PE suffix regex (never by price or substring)
+  const isOptionCalculated = isOption !== undefined
+    ? isOption
+    : isOptionContract(optionType, symbol);
 
   // 1. Brokerage & Exchange Tx Charges
   if (segment === 'Equity') {
@@ -93,9 +112,9 @@ export function calculateIndianTaxesAndBrokerage(
       } else {
         brokerage = 0; // Default Dhan / Zerodha Delivery is ₹0
       }
-      exchangeTx = totalTurnover * (isBSE ? 0.0000375 : 0.0000297); // NSE: 0.00297%, BSE: 0.00375%
-      stt = totalTurnover * 0.001; // 0.1% on both Buy & Sell side for Delivery
-      stampDuty = buyValue * 0.00015; // 0.015% on buy side only
+      exchangeTx = totalTurnover * (isBSE ? STATUTORY_RATES.equityDelivery.bseExchangeTxRate.value : STATUTORY_RATES.equityDelivery.nseExchangeTxRate.value);
+      stt = totalTurnover * STATUTORY_RATES.equityDelivery.sttBuyRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.equityDelivery.stampDutyBuyRate.value;
     } else {
       // Equity Intraday (MIS)
       if (chargesConfig) {
@@ -107,9 +126,9 @@ export function calculateIndianTaxesAndBrokerage(
         const sellBroker = calcExitBrokerage(0.03, 20);
         brokerage = buyBroker + sellBroker;
       }
-      exchangeTx = totalTurnover * (isBSE ? 0.0000375 : 0.0000297); // NSE: 0.00297%, BSE: 0.00375%
-      stt = sellValue * 0.00025; // 0.025% on sell side for Intraday
-      stampDuty = buyValue * 0.00003; // 0.003% on buy side only
+      exchangeTx = totalTurnover * (isBSE ? STATUTORY_RATES.equityIntraday.bseExchangeTxRate.value : STATUTORY_RATES.equityIntraday.nseExchangeTxRate.value);
+      stt = sellValue * STATUTORY_RATES.equityIntraday.sttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.equityIntraday.stampDutyBuyRate.value;
     }
   } else if (segment === 'F&O') {
     if (isOptionCalculated) {
@@ -122,10 +141,9 @@ export function calculateIndianTaxesAndBrokerage(
       } else {
         brokerage = 20 * (1 + exitLegsCount); // Default ₹20 per order
       }
-      // Exchange Tx: NSE revised 0.03503% + IPFT 0.0005% = 0.03553% on premium. BSE SENSEX/BANKEX = 0.0325%
-      exchangeTx = totalTurnover * (isBSE ? 0.000325 : 0.0003553);
-      stt = sellValue * 0.001; // 0.1% on sell side premium (Revised Oct 2024 Budget)
-      stampDuty = buyValue * 0.00003; // 0.003% on buy side
+      exchangeTx = totalTurnover * (isBSE ? STATUTORY_RATES.foOptions.bseExchangeTxRate.value : STATUTORY_RATES.foOptions.nseExchangeTxRate.value);
+      stt = sellValue * STATUTORY_RATES.foOptions.sttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.foOptions.stampDutyBuyRate.value;
     } else {
       // Equity & Index Futures
       if (chargesConfig) {
@@ -137,11 +155,9 @@ export function calculateIndianTaxesAndBrokerage(
         const sellBroker = calcExitBrokerage(0.03, 20);
         brokerage = buyBroker + sellBroker;
       }
-      // Exchange Tx: NSE revised 0.00173% + IPFT 0.0001% = 0.00183%
-      exchangeTx = totalTurnover * 0.0000183; 
-      // STT: 0.02% on sell side (Revised Oct 2024 Budget)
-      stt = sellValue * 0.0002; 
-      stampDuty = buyValue * 0.00002; // 0.002% on buy side
+      exchangeTx = totalTurnover * STATUTORY_RATES.foFutures.nseExchangeTxRate.value;
+      stt = sellValue * STATUTORY_RATES.foFutures.sttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.foFutures.stampDutyBuyRate.value;
     }
   } else if (segment === 'Commodity') {
     // MCX Commodity Charges
@@ -153,9 +169,9 @@ export function calculateIndianTaxesAndBrokerage(
       } else {
         brokerage = 20 * (1 + exitLegsCount);
       }
-      exchangeTx = totalTurnover * 0.0005; // 0.05% on premium
-      stt = sellValue * 0.0005; // CTT 0.05% on sell side
-      stampDuty = buyValue * 0.00003; // 0.003% buy side
+      exchangeTx = totalTurnover * STATUTORY_RATES.commodityOptions.mcxExchangeTxRate.value;
+      stt = sellValue * STATUTORY_RATES.commodityOptions.cttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.commodityOptions.stampDutyBuyRate.value;
     } else {
       // Commodity Futures
       if (chargesConfig) {
@@ -167,9 +183,9 @@ export function calculateIndianTaxesAndBrokerage(
         const sellBroker = calcExitBrokerage(0.02, 20);
         brokerage = buyBroker + sellBroker;
       }
-      exchangeTx = totalTurnover * 0.000021; // 0.0021%
-      stt = sellValue * 0.0001; // CTT 0.01% on sell side
-      stampDuty = buyValue * 0.00002; // 0.002% buy side
+      exchangeTx = totalTurnover * STATUTORY_RATES.commodityFutures.mcxExchangeTxRate.value;
+      stt = sellValue * STATUTORY_RATES.commodityFutures.cttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.commodityFutures.stampDutyBuyRate.value;
     }
   } else if (segment === 'Currency') {
     // CDS charges (No STT)
@@ -180,9 +196,9 @@ export function calculateIndianTaxesAndBrokerage(
       } else {
         brokerage = 20 * (1 + exitLegsCount);
       }
-      exchangeTx = totalTurnover * 0.00035; // 0.035% on premium
-      stt = 0; 
-      stampDuty = buyValue * 0.00003; // 0.003% buy side
+      exchangeTx = totalTurnover * STATUTORY_RATES.currencyOptions.nseExchangeTxRate.value;
+      stt = STATUTORY_RATES.currencyOptions.sttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.currencyOptions.stampDutyBuyRate.value;
     } else {
       if (chargesConfig) {
         const buyBroker = Math.min(chargesConfig.futuresMaxFee || Infinity, buyValue * (chargesConfig.futuresRatePct / 100));
@@ -193,22 +209,17 @@ export function calculateIndianTaxesAndBrokerage(
         const sellBroker = calcExitBrokerage(0.03, 20);
         brokerage = buyBroker + sellBroker;
       }
-      exchangeTx = totalTurnover * 0.0000035; // 0.00035%
-      stt = 0; 
-      stampDuty = buyValue * 0.000001; // 0.0001% buy side
+      exchangeTx = totalTurnover * STATUTORY_RATES.currencyFutures.nseExchangeTxRate.value;
+      stt = STATUTORY_RATES.currencyFutures.sttSellRate.value;
+      stampDuty = buyValue * STATUTORY_RATES.currencyFutures.stampDutyBuyRate.value;
     }
   }
 
-  const isVaccumGrid = strategy?.toLowerCase().trim() === 'vaccum grid';
-  if (isVaccumGrid) {
-    brokerage = 20 * (1 + exitLegsCount);
-  }
-
   // 3. SEBI Turnover Fee (Rs 10 / Crore = 0.000001 of total turnover)
-  sebiFee = totalTurnover * 0.000001;
+  sebiFee = totalTurnover * STATUTORY_RATES.sebiTurnoverFeeRate.value;
 
   // 4. GST (18% on Brokerage + Exchange Tx + SEBI Fee)
-  gst = (brokerage + exchangeTx + sebiFee) * 0.18;
+  gst = (brokerage + exchangeTx + sebiFee) * STATUTORY_RATES.gstRate.value;
 
   // Round values to 2 decimal places
   brokerage = Math.round(brokerage * 100) / 100;

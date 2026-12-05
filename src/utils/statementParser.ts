@@ -13,6 +13,12 @@ interface RawExecution {
   product: Product;
 }
 
+export function isFoDerivativeSymbol(symbol: string): boolean {
+  const symUpper = (symbol || '').toUpperCase().trim();
+  if (!symUpper) return false;
+  return /\bFUT\b|FUTURES|\d+(?:\.\d+)?\s*(CE|PE)$|\d{2}[A-Z]{3}\d{2}/.test(symUpper);
+}
+
 export function parseKotakNeoText(text: string): RawExecution[] {
   const lines = text.split(/\r?\n/);
   const executions: RawExecution[] = [];
@@ -62,8 +68,7 @@ export function parseKotakNeoText(text: string): RawExecution[] {
 
       // Detect Segment
       let segment: Segment = 'Equity';
-      const symUpper = rawSymbol.toUpperCase();
-      if (symUpper.includes('FUT') || symUpper.includes('CE') || symUpper.includes('PE') || /\d{2}[A-Z]{3}\d{2}/.test(symUpper)) {
+      if (isFoDerivativeSymbol(rawSymbol)) {
         segment = 'F&O';
       }
 
@@ -398,11 +403,10 @@ export function parseZerodhaTradebook(csvText: string): RawExecution[] {
       if (matchTime) timeStr = `${matchTime[1]}:${matchTime[2]}`;
     }
 
-    const symUpper = rawSymbol.toUpperCase();
     let segment: Segment = 'Equity';
     if (segIdx !== -1 && row[segIdx]?.toUpperCase().includes('FO')) {
       segment = 'F&O';
-    } else if (symUpper.includes('FUT') || symUpper.includes('CE') || symUpper.includes('PE') || /\d{2}[A-Z]{3}/.test(symUpper)) {
+    } else if (isFoDerivativeSymbol(rawSymbol)) {
       segment = 'F&O';
     }
 
@@ -481,11 +485,10 @@ export function parseDhanTradebook(csvText: string): RawExecution[] {
       if (matchTime) timeStr = `${matchTime[1]}:${matchTime[2]}`;
     }
 
-    const symUpper = rawSymbol.toUpperCase();
     let segment: Segment = 'Equity';
     if (segIdx !== -1 && (row[segIdx]?.toUpperCase().includes('F&O') || row[segIdx]?.toUpperCase().includes('OPTION') || row[segIdx]?.toUpperCase().includes('FUT'))) {
       segment = 'F&O';
-    } else if (symUpper.includes('FUT') || symUpper.includes('CE') || symUpper.includes('PE') || /\d{2}[A-Z]{3}/.test(symUpper)) {
+    } else if (isFoDerivativeSymbol(rawSymbol)) {
       segment = 'F&O';
     }
 
