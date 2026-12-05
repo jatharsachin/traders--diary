@@ -809,7 +809,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: 'rgba(255,255,255,0.02)'
+                background: 'var(--surface-subtle)'
               }}
             >
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
@@ -840,7 +840,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              background: 'rgba(255,255,255,0.02)'
+              background: 'var(--surface-subtle)'
             }}
           >
             <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
@@ -867,7 +867,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              background: 'rgba(255,255,255,0.02)'
+              background: 'var(--surface-subtle)'
             }}
           >
             <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
@@ -1067,7 +1067,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           <div className="glass-card" style={{ padding: '14px 16px', overflowX: 'auto' }}>
             {viewType === 'detailed' ? (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', background: 'rgba(255,255,255,0.01)', padding: '8px 12px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', background: 'var(--surface-subtle)', padding: '8px 12px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
                   <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                     {selectedRowId ? (() => {
                       const selectedItem = detailedLedger.find(item => item.id === selectedRowId);
@@ -1117,7 +1117,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                   </thead>
                   <tbody>
                     {/* Month Carry Forward line */}
-                    <tr style={{ background: 'rgba(255,255,255,0.01)', borderBottom: '1px solid var(--border-color)' }}>
+                    <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{selectedMonthStr}-01</td>
                       <td style={{ padding: '8px', fontWeight: 650, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
                       <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
@@ -1183,12 +1183,12 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                                     style={{ 
                                       fontSize: '0.62rem', 
                                       padding: '1px 5px',
-                                      background: 'rgba(255, 255, 255, 0.06)',
+                                      background: 'var(--surface-hover)',
                                       color: 'var(--text-dim)',
                                       fontWeight: 650
                                     }}
                                   >
-                                    📊 Trade
+                                    Trade
                                   </span>
                                 )}
                                 <span style={{ color: item.isAdjustment ? 'var(--primary)' : 'var(--text-main)', fontWeight: item.isAdjustment ? 600 : 450 }}>
@@ -1555,7 +1555,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
             <table className="custom-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
               <thead className="sticky-table-header">
-                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.01)' }}>
+                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-color)', background: 'var(--surface-subtle)' }}>
                   <th style={{ padding: '8px' }}>Date</th>
                   <th style={{ padding: '8px' }}>Bank Account</th>
                   <th style={{ padding: '8px' }}>Category</th>
@@ -1785,7 +1785,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
             <table className="custom-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
               <thead className="sticky-table-header">
-                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.02)', userSelect: 'none' }}>
+                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-color)', background: 'var(--surface-subtle)', userSelect: 'none' }}>
                   <th 
                     onClick={() => handleSubSort('date')} 
                     style={{ padding: '8px 10px', cursor: 'pointer', color: subSortField === 'date' ? 'var(--primary)' : 'var(--text-main)' }}
@@ -1892,7 +1892,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               </tbody>
               {activeSubscriptionExpenses.length > 0 && (
                 <tfoot>
-                  <tr style={{ borderTop: '2px solid var(--border-color)', background: 'rgba(255,255,255,0.03)', fontWeight: 700 }}>
+                  <tr style={{ borderTop: '2px solid var(--border-color)', background: 'var(--surface-subtle)', fontWeight: 700 }}>
                     <td colSpan={4} style={{ padding: '10px 8px', textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                       Total Subscription Charges ({selectedFY})
                     </td>

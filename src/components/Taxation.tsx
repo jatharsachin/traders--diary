@@ -707,7 +707,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               gap: '5px',
               padding: '7px 11px',
               borderRadius: '8px',
-              background: 'rgba(255,255,255,0.04)',
+              background: 'var(--surface-hover)',
               border: '1px solid var(--border-color)',
               color: 'var(--text-main)',
               fontSize: '0.72rem',
@@ -747,7 +747,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               gap: '5px',
               padding: '7px 11px',
               borderRadius: '8px',
-              background: 'rgba(255,255,255,0.04)',
+              background: 'var(--surface-hover)',
               border: '1px solid var(--border-color)',
               color: 'var(--text-main)',
               fontSize: '0.72rem',
@@ -773,7 +773,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
             gap: '10px',
             padding: '10px 14px',
             borderRadius: '10px',
-            background: 'rgba(255,255,255,0.02)',
+            background: 'var(--surface-subtle)',
             border: '1px solid var(--border-color)',
           }}
         >
@@ -954,7 +954,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                 padding: '8px 14px',
                 borderRadius: '8px',
                 border: active ? '1px solid var(--primary)' : '1px solid transparent',
-                background: active ? 'rgba(99, 102, 241, 0.14)' : 'rgba(255,255,255,0.03)',
+                background: active ? 'var(--accent-subtle)' : 'var(--surface-subtle)',
                 color: active ? 'var(--primary)' : 'var(--text-muted)',
                 fontSize: '0.76rem',
                 fontWeight: 700,
@@ -1142,7 +1142,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <thead>
-                    <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid var(--border-color)' }}>
+                    <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Slab</th>
                       <th style={{ padding: '8px 10px', textAlign: 'right', color: 'var(--text-muted)' }}>Taxable Chunk</th>
                       <th style={{ padding: '8px 10px', textAlign: 'center', color: 'var(--text-muted)' }}>Rate</th>
@@ -1151,7 +1151,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </thead>
                   <tbody>
                     {calc.businessTaxCalc.tiers.map((t, i) => (
-                      <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                      <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
                         <td style={{ padding: '8px 10px', fontWeight: 600 }}>{t.label}</td>
                         <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{formatCurrency(t.chunk)}</td>
                         <td style={{ padding: '8px 10px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>{t.ratePct}%</td>
@@ -1271,7 +1271,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <thead>
-                    <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid var(--border-color)' }}>
+                    <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Taxpayer (PAN)</th>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Brokers</th>
                       <th style={{ padding: '8px 10px', textAlign: 'right', color: 'var(--text-muted)' }}>Net P&amp;L</th>
@@ -1288,7 +1288,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                           setSelectedTaxpayer(p.person);
                           setSubTab('overview');
                         }}
-                        style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', cursor: 'pointer' }}
+                        style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                         title={`Click to inspect ${p.person}'s full tax breakdown`}
                       >
                         <td style={{ padding: '9px 10px', fontWeight: 700, color: 'var(--primary)' }}>
@@ -1332,7 +1332,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <thead>
-                    <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid var(--border-color)' }}>
+                    <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Broker Account</th>
                       <th style={{ padding: '8px 10px', textAlign: 'center', color: 'var(--text-muted)' }}>Trades</th>
                       <th style={{ padding: '8px 10px', textAlign: 'right', color: 'var(--text-muted)' }}>Net P&amp;L</th>
@@ -1342,7 +1342,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </thead>
                   <tbody>
                     {accountSummaryList.map((row) => (
-                      <tr key={row.label} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                      <tr key={row.label} style={{ borderBottom: '1px solid var(--border)' }}>
                         <td style={{ padding: '9px 10px', fontWeight: 700 }}>{row.label}</td>
                         <td style={{ padding: '9px 10px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>{row.tradesCount}</td>
                         <td style={{ padding: '9px 10px', textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: row.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
@@ -1373,7 +1373,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
         style={{
           padding: '12px 14px',
           borderRadius: '10px',
-          background: 'rgba(255,255,255,0.02)',
+          background: 'var(--surface-subtle)',
           border: '1px solid var(--border-color)',
           display: 'flex',
           alignItems: 'center',

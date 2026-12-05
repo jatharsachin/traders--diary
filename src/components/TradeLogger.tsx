@@ -1159,7 +1159,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
         <div className="modal-header">
           <h2>
             {duplicateTradeId 
-              ? '⚡ Quick Re-Entry / Duplicate Trade' 
+              ? 'Quick Re-Entry / Duplicate Trade' 
               : editTradeId 
                 ? (isMultiLeg ? 'Edit Hedged Spread (2 Legs)' : 'Edit Options/Equity Log') 
                 : (isMultiLeg ? 'Log Hedged Spread (2 Legs)' : 'Log Options/Equity Trade')
@@ -1209,7 +1209,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
               >
                 <Copy size={16} />
                 <span>
-                  <strong>⚡ Quick Re-Entry Mode:</strong> Pre-filled setup from <strong>{formData.symbol}</strong>. Your original trade is 100% safe. Adjust prices or time, and save as a brand new trade.
+                  <strong>Quick Re-Entry Mode:</strong> Pre-filled setup from <strong>{formData.symbol}</strong>. Your original trade is 100% safe. Adjust prices or time, and save as a brand new trade.
                 </span>
               </div>
             )}
@@ -1274,7 +1274,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       value={formData.exitTime}
                       onChange={handleChange}
                       className="form-input"
-                      style={usePartialExits ? { background: 'rgba(255,255,255,0.02)', color: 'var(--text-muted)', cursor: 'not-allowed' } : {}}
+                      style={usePartialExits ? { background: 'var(--surface-subtle)', color: 'var(--text-muted)', cursor: 'not-allowed' } : {}}
                       required
                       disabled={usePartialExits}
                     />
@@ -1478,7 +1478,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                               onChange={(e) => handleLotsChange(e.target.value)}
                               placeholder="e.g. 2"
                               className="form-input"
-                              style={{ borderColor: 'rgba(191, 87, 242, 0.2)' }}
+                              style={{ borderColor: 'var(--border-strong)' }}
                               required
                             />
                           </div>
@@ -1490,7 +1490,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                               value={formData.qty}
                               onChange={handleChange}
                               className="form-input"
-                              style={{ borderColor: 'rgba(191, 87, 242, 0.2)' }}
+                              style={{ borderColor: 'var(--border-strong)' }}
                               required
                             />
                           </div>
@@ -1949,7 +1949,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     onChange={(e) => handleLotsChange(e.target.value)}
                     placeholder="e.g. 2"
                     className="form-input"
-                    style={{ borderColor: 'rgba(191, 87, 242, 0.2)' }}
+                    style={{ borderColor: 'var(--border-strong)' }}
                   />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1960,7 +1960,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     onChange={(e) => handleLotSizeChange(e.target.value)}
                     placeholder="e.g. 75"
                     className="form-input"
-                    style={{ borderColor: 'rgba(191, 87, 242, 0.2)' }}
+                    style={{ borderColor: 'var(--border-strong)' }}
                   />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1971,7 +1971,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     value={formData.qty}
                     onChange={handleChange}
                     className="form-input"
-                    style={{ borderColor: 'rgba(191, 87, 242, 0.2)', ...(usePartialExits ? { background: 'rgba(255,255,255,0.02)', color: 'var(--text-muted)', cursor: 'not-allowed' } : {}) }}
+                    style={{ borderColor: 'var(--border-strong)', ...(usePartialExits ? { background: 'var(--surface-subtle)', color: 'var(--text-muted)', cursor: 'not-allowed' } : {}) }}
                     required
                     disabled={usePartialExits}
                   />
@@ -1999,7 +1999,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       onChange={handleChange}
                       min="1"
                       className="form-input"
-                      style={usePartialExits ? { background: 'rgba(255,255,255,0.02)', color: 'var(--text-muted)', cursor: 'not-allowed' } : {}}
+                      style={usePartialExits ? { background: 'var(--surface-subtle)', color: 'var(--text-muted)', cursor: 'not-allowed' } : {}}
                       required
                       disabled={usePartialExits}
                     />
@@ -2074,7 +2074,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   padding: '12px 16px', 
                   marginBottom: '16px', 
                   border: '1px dashed var(--border-color)', 
-                  background: 'rgba(255,255,255,0.01)',
+                  background: 'var(--surface-subtle)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '10px'
@@ -2170,7 +2170,6 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
               gap: '12px'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1rem' }}>⚡</span>
                 <div>
                   <span style={{ fontSize: '0.78rem', fontWeight: 650, color: 'var(--text-main)', display: 'block' }}>
                     Streamlined Trade Logging
@@ -2503,7 +2502,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   title="Save this trade and keep window open with the same setup for faster consecutive trade entries"
                 >
                   <Zap size={15} />
-                  <span>⚡ Save & Add Another (Keep Open)</span>
+                  <span>Save &amp; Add Another (Keep Open)</span>
                 </button>
               )}
               <button
@@ -2513,7 +2512,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 650 }}
               >
                 <Save size={16} />
-                <span>{duplicateTradeId ? '⚡ Save & Close' : editTradeId ? 'Update Log' : 'Save & Close'}</span>
+                <span>{duplicateTradeId ? 'Save & Close' : editTradeId ? 'Update Log' : 'Save & Close'}</span>
               </button>
             </div>
           </div>

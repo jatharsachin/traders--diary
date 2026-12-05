@@ -587,7 +587,7 @@ export function ProfileSettingsModal({
             display: 'flex', 
             justifyContent: 'space-between', 
             alignItems: 'center',
-            background: 'rgba(255,255,255,0.015)' 
+            background: 'var(--surface-subtle)' 
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -599,7 +599,7 @@ export function ProfileSettingsModal({
           <button 
             onClick={onClose} 
             className="btn btn-secondary" 
-            style={{ width: '28px', height: '28px', padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.04)', border: 'none' }}
+            style={{ width: '28px', height: '28px', padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-hover)', border: 'none' }}
           >
             <X size={15} />
           </button>
@@ -613,7 +613,7 @@ export function ProfileSettingsModal({
             style={{ 
               width: '210px', 
               borderRight: '1px solid var(--border-color)', 
-              background: 'rgba(255, 255, 255, 0.01)', 
+              background: 'var(--surface-subtle)', 
               display: 'flex', 
               flexDirection: 'column', 
               gap: '6px', 
@@ -702,7 +702,7 @@ export function ProfileSettingsModal({
                   </h3>
                   
                   <form onSubmit={handleProfileSave} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-<div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '16px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '16px', width: '100%' }}>
+<div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '16px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '16px', width: '100%' }}>
                       {/* Profile Photo Preview */}
                       <div style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--primary)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.1)' }}>
                         {profileAvatarInput && profileAvatarInput.startsWith('data:image/') ? (
@@ -819,7 +819,7 @@ export function ProfileSettingsModal({
                   <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'rgba(0,0,0,0.1)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'left' }}>
                       <thead>
-                        <tr style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--border-color)' }}>
+                        <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                           <th style={{ padding: '8px' }}>User/Account Name</th>
                           <th style={{ padding: '8px' }}>Broker</th>
                           <th style={{ padding: '8px' }}>Starting Capital</th>
@@ -876,7 +876,7 @@ export function ProfileSettingsModal({
                     </table>
                   </div>
 
-                  <form onSubmit={handleAddAccountSubmit} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end', background: 'rgba(255,255,255,0.01)', padding: '10px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
+                  <form onSubmit={handleAddAccountSubmit} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end', background: 'var(--surface-subtle)', padding: '10px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
                     <div className="form-group" style={{ marginBottom: 0, flex: 1, minWidth: '100px' }}>
                       <label style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Broker</label>
                       <select value={newAccBroker} onChange={(e) => setNewAccBroker(e.target.value as Broker)} className="form-select" style={{ height: '28px', fontSize: '0.72rem', padding: '2px 8px' }}>
@@ -884,7 +884,7 @@ export function ProfileSettingsModal({
                         <option value="Groww">🌿 Groww</option>
                         <option value="Angel One">😇 Angel One</option>
                         <option value="Upstox">📈 Upstox</option>
-                        <option value="Fyers">🔥 Fyers</option>
+                        <option value="Fyers">Fyers</option>
                         <option value="Dhan">🎯 Dhan</option>
                         <option value="Kotak Neo">🦁 Kotak Neo</option>
                         <option value="Other">💼 Other</option>
@@ -922,7 +922,7 @@ export function ProfileSettingsModal({
                   <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'rgba(0,0,0,0.1)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'left' }}>
                       <thead>
-                        <tr style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--border-color)' }}>
+                        <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                           <th style={{ padding: '8px' }}>Bank Name</th>
                           <th style={{ padding: '8px' }}>Holder Name</th>
                           <th style={{ padding: '8px' }}>Starting Balance</th>
@@ -969,7 +969,7 @@ export function ProfileSettingsModal({
                     </table>
                   </div>
 
-                  <form onSubmit={handleAddBankSubmit} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end', background: 'rgba(255,255,255,0.01)', padding: '10px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
+                  <form onSubmit={handleAddBankSubmit} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end', background: 'var(--surface-subtle)', padding: '10px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
                     <div className="form-group" style={{ marginBottom: 0, flex: 1.5, minWidth: '100px' }}>
                       <label style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Bank Name (e.g. SBI, HDFC)</label>
                       <input type="text" value={newBankName} onChange={(e) => setNewBankName(e.target.value)} placeholder="e.g. SBI" className="form-input" style={{ height: '28px', fontSize: '0.72rem', padding: '2px 8px' }} required />
@@ -1010,7 +1010,7 @@ export function ProfileSettingsModal({
                             justifyContent: 'space-between', 
                             alignItems: 'center', 
                             padding: '8px 12px', 
-                            background: 'rgba(255,255,255,0.02)', 
+                            background: 'var(--surface-subtle)', 
                             border: '1px solid var(--border-color)', 
                             borderRadius: '8px' 
                           }}
@@ -1094,7 +1094,7 @@ export function ProfileSettingsModal({
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         
                         {/* Equity Delivery */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
+                        <div style={{ background: 'var(--surface-subtle)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
                           <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-main)', display: 'block', marginBottom: '8px' }}>Equity Delivery</span>
                           <div style={{ display: 'flex', gap: '8px' }}>
                             <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
@@ -1109,7 +1109,7 @@ export function ProfileSettingsModal({
                         </div>
 
                         {/* Equity Intraday */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
+                        <div style={{ background: 'var(--surface-subtle)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
                           <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-main)', display: 'block', marginBottom: '8px' }}>Equity Intraday</span>
                           <div style={{ display: 'flex', gap: '8px' }}>
                             <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
@@ -1124,7 +1124,7 @@ export function ProfileSettingsModal({
                         </div>
 
                         {/* Options Flat Fee */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
+                        <div style={{ background: 'var(--surface-subtle)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
                           <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-main)', display: 'block', marginBottom: '8px' }}>F&O Options</span>
                           <div className="form-group" style={{ marginBottom: 0 }}>
                             <label style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>Flat Fee per order (₹)</label>
@@ -1133,7 +1133,7 @@ export function ProfileSettingsModal({
                         </div>
 
                         {/* Futures Rates */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
+                        <div style={{ background: 'var(--surface-subtle)', padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px' }}>
                           <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-main)', display: 'block', marginBottom: '8px' }}>F&O Futures / General</span>
                           <div style={{ display: 'flex', gap: '8px' }}>
                             <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
@@ -1158,7 +1158,7 @@ export function ProfileSettingsModal({
                 </div>
 
                 {/* Indian Tax Engine Info card */}
-                <div className="glass-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'flex-start', gap: '8px', background: 'rgba(255,255,255,0.01)' }}>
+                <div className="glass-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'flex-start', gap: '8px', background: 'var(--surface-subtle)' }}>
                   <HelpCircle size={15} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-main)', display: 'block', marginBottom: '2px' }}>Regulatory Calculations</span>
@@ -1373,7 +1373,7 @@ export function ProfileSettingsModal({
                     Bulk import trade logs from CSV spreadsheets. Download our template first to align column names.
                   </p>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '0.75rem', padding: '10px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-color)', borderRadius: '6px', width: 'fit-content', marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '0.75rem', padding: '10px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)', borderRadius: '6px', width: 'fit-content', marginBottom: '14px' }}>
                     <span style={{ color: 'var(--text-dim)', fontWeight: 650 }}>Import Mode:</span>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                       <input type="radio" name="modalCsvMode" checked={csvImportMode === 'append'} onChange={() => setCsvImportMode('append')} style={{ accentColor: 'var(--primary)' }} />
@@ -1496,7 +1496,7 @@ export function ProfileSettingsModal({
                       margin: 0,
                       padding: '12px',
                       borderRadius: '8px',
-                      background: 'rgba(0,0,0,0.4)',
+                      background: 'var(--bg)',
                       border: '1px solid var(--border-color)',
                       color: 'var(--text-main)',
                       fontSize: '0.7rem',
@@ -1578,28 +1578,28 @@ export function ProfileSettingsModal({
                     Official Statutory Tax &amp; Exchange Rates
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '0.75rem' }}>
-                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Options STT (Sell)</div>
                       <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foOptions.sttSellRate.value * 100).toFixed(3)}%</div>
                       <a href={STATUTORY_RATES.foOptions.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.foOptions.sttSellRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
                     </div>
-                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Futures STT (Sell)</div>
                       <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foFutures.sttSellRate.value * 100).toFixed(3)}%</div>
                       <a href={STATUTORY_RATES.foFutures.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.foFutures.sttSellRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
                     </div>
-                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>Equity Intraday STT (Sell)</div>
                       <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.equityIntraday.sttSellRate.value * 100).toFixed(4)}%</div>
                       <a href={STATUTORY_RATES.equityIntraday.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.equityIntraday.sttSellRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
                     </div>
-                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>SEBI Fee &amp; GST</div>
                       <div style={{ color: '#38bdf8', fontWeight: 600 }}>₹10/Cr + {(STATUTORY_RATES.gstRate.value * 100).toFixed(0)}% GST</div>
                       <a href={STATUTORY_RATES.gstRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
@@ -1615,7 +1615,7 @@ export function ProfileSettingsModal({
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.75rem' }}>
                     {Object.entries(OFFICIAL_BROKER_SCHEDULES).map(([broker, sched]) => (
-                      <div key={broker} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+                      <div key={broker} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                         <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{broker}</span>
                         {sched.sourceUrl ? (
                           <a href={sched.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1635,7 +1635,7 @@ export function ProfileSettingsModal({
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '8px', fontSize: '0.74rem', marginBottom: '12px' }}>
                     {OFFICIAL_LOT_SIZES.map((entry) => (
-                      <div key={entry.symbolRoot} style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+                      <div key={entry.symbolRoot} style={{ padding: '8px 10px', borderRadius: '6px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                         <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{entry.symbolRoot}</div>
                         {entry.lotSize !== null ? (
                           <div style={{ color: '#38bdf8' }}>Lot: {entry.lotSize} (from {entry.effectiveFrom})</div>
@@ -1654,7 +1654,7 @@ export function ProfileSettingsModal({
                           href={rule.sourceUrl}
                           target="_blank"
                           rel="noreferrer"
-                          style={{ padding: '5px 9px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textDecoration: 'none' }}
+                          style={{ padding: '5px 9px', borderRadius: '6px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textDecoration: 'none' }}
                         >
                           <strong style={{ color: 'var(--text-main)' }}>{rule.symbolRoot}</strong> ({rule.exchange}): {days[rule.expiryDayOfWeek]} ({rule.hasWeekly ? 'Weekly + Monthly' : 'Monthly'})
                         </a>
@@ -1922,7 +1922,7 @@ export function ProfileSettingsModal({
                   <div style={{ flex: 1, border: '1px solid var(--border-color)', borderRadius: '8px', overflow: 'auto', background: 'rgba(0,0,0,0.1)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.72rem', textAlign: 'left' }}>
                       <thead>
-                        <tr style={{ background: 'rgba(255,255,255,0.02)', color: 'var(--text-dim)', borderBottom: '1px solid var(--border-color)' }}>
+                        <tr style={{ background: 'var(--surface-subtle)', color: 'var(--text-dim)', borderBottom: '1px solid var(--border-color)' }}>
                           <th style={{ padding: '8px' }}>Date</th>
                           <th style={{ padding: '8px' }}>Symbol</th>
                           <th style={{ padding: '8px' }}>Type</th>
@@ -1938,7 +1938,7 @@ export function ProfileSettingsModal({
                             ? (t.exitPrice - t.entryPrice) * t.qty - t.manualBrokerage - t.manualTaxes
                             : (t.entryPrice - t.exitPrice) * t.qty - t.manualBrokerage - t.manualTaxes;
                           return (
-                            <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
+                            <tr key={idx} style={{ borderBottom: '1px solid var(--border)' }}>
                               <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{t.date}</td>
                               <td style={{ padding: '8px', fontWeight: 600, color: 'var(--text-main)' }}>{t.symbol}</td>
                               <td style={{ padding: '8px' }}>

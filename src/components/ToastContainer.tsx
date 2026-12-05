@@ -18,31 +18,31 @@ export const ToastContainer: React.FC = () => {
     switch (type) {
       case 'success':
         return {
-          icon: <CheckCircle2 size={16} color="#34d399" />,
-          borderColor: 'rgba(52, 211, 153, 0.4)',
-          bg: 'rgba(16, 185, 129, 0.14)',
-          textColor: '#34d399'
+          icon: <CheckCircle2 size={16} color="var(--profit)" />,
+          borderColor: 'var(--profit-border)',
+          bg: 'var(--profit-bg)',
+          textColor: 'var(--profit)'
         };
       case 'error':
         return {
-          icon: <AlertCircle size={16} color="#f87171" />,
-          borderColor: 'rgba(248, 113, 113, 0.4)',
-          bg: 'rgba(239, 68, 68, 0.14)',
-          textColor: '#f87171'
+          icon: <AlertCircle size={16} color="var(--loss)" />,
+          borderColor: 'var(--loss-border)',
+          bg: 'var(--loss-bg)',
+          textColor: 'var(--loss)'
         };
       case 'warning':
         return {
-          icon: <AlertTriangle size={16} color="#fbbf24" />,
-          borderColor: 'rgba(251, 191, 36, 0.4)',
-          bg: 'rgba(245, 158, 11, 0.14)',
-          textColor: '#fbbf24'
+          icon: <AlertTriangle size={16} color="var(--warning)" />,
+          borderColor: 'var(--warning-border)',
+          bg: 'var(--warning-bg)',
+          textColor: 'var(--warning)'
         };
       default:
         return {
-          icon: <Info size={16} color="#60a5fa" />,
-          borderColor: 'rgba(96, 165, 250, 0.4)',
-          bg: 'rgba(59, 130, 246, 0.14)',
-          textColor: '#60a5fa'
+          icon: <Info size={16} color="var(--accent)" />,
+          borderColor: 'var(--border-strong)',
+          bg: 'var(--accent-subtle)',
+          textColor: 'var(--accent)'
         };
     }
   };
@@ -74,14 +74,12 @@ export const ToastContainer: React.FC = () => {
               justifyContent: 'space-between',
               gap: '10px',
               padding: '10px 14px',
-              borderRadius: '10px',
-              background: 'rgba(18, 20, 29, 0.94)',
-              border: `1.5px solid ${config.borderColor}`,
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0,0,0,0.2)',
-              animation: 'toastSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
-              transition: 'all 0.2s ease'
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--surface-elevated)',
+              border: `1px solid ${config.borderColor}`,
+              boxShadow: 'var(--shadow-md)',
+              animation: 'tdpFadeIn var(--duration-fast) var(--ease-standard)',
+              transition: 'all var(--duration-fast) var(--ease-standard)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>

@@ -110,7 +110,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             group: 'Recent Trades' as const,
             label: `${t.symbol} (${t.action})`,
             sublabel: `${t.exitDate || t.date} • Qty ${t.qty} • ${isPnlVisible ? `${t.netPnL >= 0 ? '+' : ''}₹${t.netPnL.toFixed(0)}` : '••••'}`,
-            icon: <ScrollText size={15} color={t.netPnL >= 0 ? '#30d158' : '#ff453a'} />,
+            icon: <ScrollText size={15} color={t.netPnL >= 0 ? 'var(--profit)' : 'var(--loss)'} />,
             onSelect: () => { onClose(); onEditTrade(t.id); },
           }))
       : [];
@@ -232,8 +232,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                       width: '28px',
                       height: '28px',
                       borderRadius: '8px',
-                      background: 'rgba(255,255,255,0.04)',
-                      border: '1px solid rgba(255,255,255,0.08)',
+                      background: 'var(--surface-hover)',
+                      border: '1px solid var(--border)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -253,7 +253,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', padding: '2px 7px', borderRadius: '9999px', background: 'rgba(255,255,255,0.04)' }}>
+                    <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', padding: '2px 7px', borderRadius: '9999px', background: 'var(--surface-hover)' }}>
                       {item.group}
                     </span>
                     {isSelected && <CornerDownLeft size={13} color="var(--primary)" />}
@@ -264,7 +264,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 14px', borderTop: '1px solid var(--border-color)', fontSize: '0.68rem', color: 'var(--text-dim)', background: 'rgba(255,255,255,0.015)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 14px', borderTop: '1px solid var(--border-color)', fontSize: '0.68rem', color: 'var(--text-dim)', background: 'var(--surface-subtle)' }}>
           <span>↑↓ Navigate • ↵ Select</span>
           <span>ESC Close</span>
         </div>

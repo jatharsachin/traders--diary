@@ -593,7 +593,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
               display: 'inline-flex', 
               alignItems: 'center', 
               gap: '6px', 
-              background: 'rgba(255, 255, 255, 0.025)', 
+              background: 'var(--surface-subtle)', 
               padding: '2px 8px', 
               borderRadius: '8px', 
               border: '1px solid var(--border-color)',
@@ -770,7 +770,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
           marginBottom: '14px' 
         }}
       >
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.015)', position: 'relative', overflow: 'hidden' }}>
+        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
           <Coins size={48} color="var(--text-main)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.05, pointerEvents: 'none' }} />
           <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Opening Balance
@@ -783,7 +783,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
           </span>
         </div>
 
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.015)', position: 'relative', overflow: 'hidden' }}>
+        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
           <TrendingUp size={48} color={netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)'} style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.06, pointerEvents: 'none' }} />
           <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Trading P&L
@@ -803,7 +803,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
           </span>
         </div>
 
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.015)', position: 'relative', overflow: 'hidden' }}>
+        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
           <ArrowDownUp size={48} color="var(--primary)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.05, pointerEvents: 'none' }} />
           <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Capital Flows
@@ -823,7 +823,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
           </span>
         </div>
 
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.015)', position: 'relative', overflow: 'hidden' }}>
+        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
           <Receipt size={48} color="var(--color-loss)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.05, pointerEvents: 'none' }} />
           <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Paid Charges
@@ -872,7 +872,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
           <tbody>
             {/* Opening Balance Line (Render at top if ASC) */}
             {sortOrder === 'ASC' && (
-              <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.015)' }}>
+              <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--surface-subtle)' }}>
                 <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{startDate}</td>
                 <td style={{ padding: '8px', fontWeight: 600, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
                 <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
@@ -976,7 +976,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
                                       fontWeight: 700 
                                     }}>{item.label}</span>
                                     <strong style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>{item.symbol}</strong>
-                                    <span style={{ background: 'rgba(255,255,255,0.03)', color: 'var(--text-dim)', border: '1px solid var(--border-color)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem' }}>{item.typeLabel}</span>
+                                    <span style={{ background: 'var(--surface-subtle)', color: 'var(--text-dim)', border: '1px solid var(--border-color)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem' }}>{item.typeLabel}</span>
                                     
                                     <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
                                     
@@ -1001,14 +1001,14 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
                                   <>
                                     <span style={{ 
                                       background: item.type === 'DEPOSIT' ? 'rgba(10, 132, 255, 0.12)' : 'rgba(255, 159, 10, 0.12)', 
-                                      color: item.type === 'DEPOSIT' ? '#0a84ff' : '#ff9f0a', 
+                                      color: item.type === 'DEPOSIT' ? 'var(--accent)' : 'var(--warning)', 
                                       padding: '2px 6px', 
                                       borderRadius: '4px', 
                                       fontSize: '0.65rem', 
                                       fontWeight: 700 
                                     }}>{item.label}</span>
                                     <strong style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>Capital {item.flowLabel === 'Deposit' ? 'Inflow' : 'Outflow'}</strong>
-                                    <span style={{ background: 'rgba(255,255,255,0.03)', color: 'var(--text-dim)', border: '1px solid var(--border-color)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem' }}>{item.sourceLabel}</span>
+                                    <span style={{ background: 'var(--surface-subtle)', color: 'var(--text-dim)', border: '1px solid var(--border-color)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem' }}>{item.sourceLabel}</span>
                                     <span style={{ color: 'var(--text-muted)', fontSize: '0.65rem', marginLeft: 'auto' }}>via {item.broker}</span>
                                   </>
                                 )}
@@ -1020,7 +1020,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
                                   style={{ 
                                     fontSize: '0.72rem', 
                                     color: 'var(--text-dim)', 
-                                    background: 'rgba(255,255,255,0.015)', 
+                                    background: 'var(--surface-subtle)', 
                                     padding: '4px 8px', 
                                     borderRadius: '6px', 
                                     borderLeft: '2.5px solid var(--primary)', 
@@ -1117,7 +1117,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
 
             {/* Opening Balance Line (Render at bottom if DESC) */}
             {sortOrder === 'DESC' && (
-              <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.015)' }}>
+              <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--surface-subtle)' }}>
                 <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{startDate}</td>
                 <td style={{ padding: '8px', fontWeight: 600, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
                 <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
@@ -1129,7 +1129,7 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
             )}
           </tbody>
           <tfoot>
-            <tr style={{ borderTop: '2px solid var(--border-color)', background: 'rgba(255,255,255,0.02)', fontWeight: 700 }}>
+            <tr style={{ borderTop: '2px solid var(--border-color)', background: 'var(--surface-subtle)', fontWeight: 700 }}>
               <td style={{ padding: '10px 8px', color: 'var(--text-main)' }}>Summary ({startDate} to {endDate})</td>
               <td style={{ padding: '10px 8px', color: 'var(--text-muted)' }}>
                 <div>Opening: <span style={{ fontFamily: 'var(--font-mono)' }}>{isPnlVisible ? formatCurrency(openingBalance) : '••••'}</span></div>

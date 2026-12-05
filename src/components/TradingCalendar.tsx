@@ -1868,7 +1868,7 @@ export function TradingCalendar({
             color: 'var(--text-muted)', 
             border: '1px dashed var(--border-color)', 
             borderRadius: '12px',
-            background: 'rgba(255, 255, 255, 0.01)'
+            background: 'var(--surface-subtle)'
           }}
         >
           No trading activity recorded for this period.
@@ -1935,7 +1935,7 @@ export function TradingCalendar({
             <tr 
               style={{ 
                 borderTop: '2px solid var(--border-color)', 
-                background: 'rgba(255, 255, 255, 0.04)', 
+                background: 'var(--surface-hover)', 
                 fontWeight: 700 
               }}
             >
@@ -2087,7 +2087,7 @@ export function TradingCalendar({
               style={{
                 fontSize: '0.72rem',
                 fontWeight: 650,
-                backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                backgroundColor: 'var(--surface-hover)',
                 color: 'var(--text-main)',
                 border: '1px solid var(--border-color)',
                 padding: '3px 10px',
@@ -2219,7 +2219,7 @@ export function TradingCalendar({
           marginBottom: '20px', 
           flexWrap: 'wrap', 
           gap: '16px',
-          background: 'rgba(255, 255, 255, 0.015)',
+          background: 'var(--surface-subtle)',
           border: '1px solid var(--border-color)',
           padding: '10px 18px',
           borderRadius: '12px'
@@ -2230,7 +2230,7 @@ export function TradingCalendar({
           <div 
             style={{ 
               display: 'flex', 
-              background: 'rgba(255,255,255,0.06)', 
+              background: 'var(--surface-hover)', 
               borderRadius: '9999px', 
               padding: '3px', 
               border: '1px solid var(--border-color)' 
@@ -2265,7 +2265,7 @@ export function TradingCalendar({
           <div 
             style={{ 
               display: 'flex', 
-              background: 'rgba(255,255,255,0.06)', 
+              background: 'var(--surface-hover)', 
               borderRadius: '9999px', 
               padding: '3px', 
               border: '1px solid var(--border-color)',
@@ -2395,7 +2395,7 @@ export function TradingCalendar({
                   fontWeight: 800,
                   fontFamily: 'var(--font-mono)',
                   color: stat.color,
-                  background: 'rgba(255, 255, 255, 0.02)',
+                  background: 'var(--surface-subtle)',
                   boxShadow: `0 2px 6px rgba(0, 0, 0, 0.1)`,
                   transition: 'transform 0.2s var(--transition-ios-spring)'
                 }}
@@ -2597,7 +2597,7 @@ export function TradingCalendar({
                     title="Clone setup for quick re-entry with today's date & time"
                   >
                     <Copy size={13} />
-                    <span>⚡ Duplicate / Re-Entry</span>
+                    <span>Duplicate / Re-Entry</span>
                   </button>
                 )}
 
@@ -2743,12 +2743,12 @@ export function TradingCalendar({
                                   padding: '1px 5px', 
                                   fontSize: '0.60rem',
                                   fontWeight: 650,
-                                  background: t.emotion === 'Calm' ? 'rgba(48, 209, 88, 0.12)' : (t.emotion === 'Fearful' ? 'rgba(255, 69, 58, 0.12)' : 'rgba(255,255,255,0.05)'),
+                                  background: t.emotion === 'Calm' ? 'var(--profit-bg)' : (t.emotion === 'Fearful' ? 'var(--loss-bg)' : 'var(--surface-subtle)'),
                                   color: t.emotion === 'Calm' ? '#34d399' : (t.emotion === 'Fearful' ? '#f87171' : 'var(--text-main)'),
                                   border: `1px solid ${t.emotion === 'Calm' ? 'rgba(48, 209, 88, 0.3)' : (t.emotion === 'Fearful' ? 'rgba(255, 69, 58, 0.3)' : 'var(--border-color)')}`
                                 }}
                               >
-                                {t.emotion === 'Calm' ? '🧘 Calm' : (t.emotion === 'Fearful' ? '⚡ Fear' : t.emotion)}
+                                {t.emotion === 'Calm' ? 'Calm' : (t.emotion === 'Fearful' ? 'Fear' : t.emotion)}
                               </span>
                             )}
                             {getTradeMistakes(t as any).length > 0 && (
@@ -2796,7 +2796,7 @@ export function TradingCalendar({
                                 fontSize: '0.60rem', 
                                 fontWeight: 600, 
                                 color: 'var(--text-muted)', 
-                                background: 'rgba(255, 255, 255, 0.04)', 
+                                background: 'var(--surface-hover)', 
                                 border: '1px solid var(--border-color)', 
                                 padding: '0 4px', 
                                 borderRadius: '4px', 
@@ -3226,7 +3226,7 @@ export function TradingCalendar({
               maxWidth: '480px',
               padding: '24px',
               borderRadius: '16px',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              boxShadow: 'var(--shadow-lg)',
               border: '1px solid var(--border-color)',
               background: 'var(--bg-card)'
             }}
@@ -3306,7 +3306,7 @@ export function TradingCalendar({
                         fontWeight: 650,
                         cursor: 'pointer',
                         border: isSelected ? '1.5px solid var(--primary)' : '1px solid var(--border-color)',
-                        background: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                        background: isSelected ? 'var(--accent-subtle)' : 'var(--surface-subtle)',
                         color: isSelected ? 'var(--primary)' : 'var(--text-main)',
                         transition: 'all 0.15s ease'
                       }}
@@ -3334,7 +3334,7 @@ export function TradingCalendar({
 
             {/* Live Day Summary Box */}
             <div style={{ 
-              backgroundColor: 'rgba(255, 255, 255, 0.03)', 
+              backgroundColor: 'var(--surface-subtle)', 
               border: '1px solid var(--border-color)', 
               borderRadius: '10px', 
               padding: '12px 16px', 
