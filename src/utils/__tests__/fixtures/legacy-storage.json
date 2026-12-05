@@ -1,0 +1,113 @@
+{
+  "trades": [
+    {
+      "id": "old-trade-1",
+      "date": "2024-07-15",
+      "entryTime": "09:25",
+      "exitTime": "10:05",
+      "segment": "F&O",
+      "product": "Intraday",
+      "action": "BUY",
+      "symbol": "NIFTY 24500 CE",
+      "qty": 50,
+      "entryPrice": 110,
+      "exitPrice": 135,
+      "slippagePoints": 0,
+      "stopLoss": 90,
+      "target": 150,
+      "strategy": "Breakout",
+      "rulesFollowed": ["System Executed"],
+      "emotion": "Calm",
+      "mistake": "None",
+      "notes": "Legacy trade 1",
+      "isExpiryDay": false,
+      "durationMinutes": 40,
+      "grossPnL": 1250,
+      "brokerage": 40,
+      "taxes": 22.5,
+      "netPnL": 1187.5,
+      "roi": 21.59,
+      "actualRR": 1.25,
+      "broker": "Zerodha",
+      "brokerAccountId": "acc-old-1"
+    },
+    {
+      "id": "old-trade-2",
+      "date": "2024-08-02",
+      "entryTime": "11:10",
+      "exitTime": "14:20",
+      "segment": "Equity",
+      "product": "Delivery",
+      "action": "BUY",
+      "symbol": "RELIANCE",
+      "qty": 10,
+      "entryPrice": 2950,
+      "exitPrice": 3020,
+      "slippagePoints": 0,
+      "stopLoss": 2900,
+      "target": 3050,
+      "strategy": "Swing",
+      "rulesFollowed": ["Risk Limit OK"],
+      "emotion": "Calm",
+      "mistake": "None",
+      "notes": "Legacy equity delivery trade",
+      "isExpiryDay": false,
+      "durationMinutes": 190,
+      "grossPnL": 700,
+      "brokerage": 0,
+      "taxes": 65,
+      "netPnL": 635,
+      "roi": 2.15,
+      "actualRR": 1.4,
+      "broker": "Dhan",
+      "brokerAccountId": "acc-old-2"
+    }
+  ],
+  "bankTransactions": [
+    {
+      "id": "old-bank-1",
+      "date": "2024-07-01",
+      "time": "10:00",
+      "bankAccountId": "bank-old-1",
+      "type": "DEPOSIT",
+      "amount": 100000,
+      "notes": "Initial capital"
+    },
+    {
+      "id": "old-bank-2",
+      "date": "2024-08-10",
+      "time": "16:30",
+      "bankAccountId": "bank-old-1",
+      "type": "WITHDRAWAL",
+      "amount": 15000,
+      "notes": "Profit payout"
+    }
+  ],
+  "subscriptionExpenses": [
+    {
+      "id": "old-sub-1",
+      "date": "2024-07-05",
+      "name": "TradingView Pro",
+      "amount": 1495,
+      "frequency": "Monthly",
+      "paymentSource": "HDFC",
+      "notes": "Charting"
+    }
+  ],
+  "brokerAccounts": [
+    {
+      "id": "acc-old-1",
+      "broker": "Zerodha",
+      "accountName": "Primary",
+      "startingCapital": 100000,
+      "active": true
+    },
+    {
+      "id": "acc-old-2",
+      "broker": "Dhan",
+      "accountName": "Swing",
+      "startingCapital": 50000,
+      "active": true
+    }
+  ]
+}

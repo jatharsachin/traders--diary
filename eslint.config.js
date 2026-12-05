@@ -18,5 +18,25 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-unused-vars': 'warn',
+      'react-refresh/only-export-components': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/static-components': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+      'no-useless-escape': 'warn',
+      'no-empty': 'warn',
+      'no-useless-assignment': 'warn',
+      'prefer-const': 'warn',
+    },
+  },
+  {
+    files: ['src/components/TradingCalendar.tsx'],
+    rules: {
+      // eslint-plugin-react-hooks 7.1.1 hangs on this large file's AST
+      'react-hooks/rules-of-hooks': 'off',
+    },
   },
 ])

@@ -18,6 +18,11 @@ import {
   uploadTradeLogsToGoogleDrive,
   type WeeklyBackupState,
 } from '../utils/googleDriveBackup';
+import {
+  listSafetySnapshots,
+  restoreFromSafetySnapshot,
+  type SafetySnapshotSummary,
+} from '../utils/safetySnapshot';
 import { toast } from '../utils/toast';
 
 function BankLogoBadge({ bankName }: { bankName: string }) {
@@ -166,6 +171,7 @@ export function ProfileSettingsModal({
   const [weeklyBackup, setWeeklyBackup] = useState<WeeklyBackupState>(() => getWeeklyBackupState());
   const [isUploadingDrive, setIsUploadingDrive] = useState(false);
   const [showDriveSetup, setShowDriveSetup] = useState(false);
+  const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshotSummary[]>(() => listSafetySnapshots());
 
   // Sync inputs on open only (avoid resetting tab while editing charges/profile)
   useEffect(() => {
@@ -179,6 +185,7 @@ export function ProfileSettingsModal({
       setProfileAvatarInput(userAvatar);
       setResetConfirmInput('');
       setWeeklyBackup(getWeeklyBackupState());
+      setSafetySnapshots(listSafetySnapshots());
 
       const firstActive = brokerCharges.find(c => c.broker === selectedChargesBroker) || brokerCharges[0];
       if (firstActive) {
@@ -469,7 +476,12 @@ export function ProfileSettingsModal({
                 if (userId) syncMetaToCloud('notradedays', parsed.noTradeDays);
               }
 
-              bulkImportTrades(parsed.trades, true);
+              const phrase = window.prompt('Type DELETE MY DATA to overwrite existing trades with this JSON backup:');
+              if (phrase !== 'DELETE MY DATA') {
+                toast.warning('Restore cancelled. Confirmation phrase did not match.');
+                return;
+              }
+              bulkImportTrades(parsed.trades, true, { confirmPhrase: phrase });
               toast.success("System database successfully restored!");
               window.location.reload();
             }
@@ -518,7 +530,16 @@ export function ProfileSettingsModal({
   const handleConfirmImport = () => {
     if (parsedImportTrades.length === 0) return;
     const overwrite = csvImportMode === 'overwrite';
-    bulkImportTrades(parsedImportTrades, overwrite);
+    if (overwrite) {
+      const phrase = window.prompt('Overwrite mode replaces all existing trades. Type DELETE MY DATA to confirm:');
+      if (phrase !== 'DELETE MY DATA') {
+        toast.warning('Overwrite import cancelled.');
+        return;
+      }
+      bulkImportTrades(parsedImportTrades, true, { confirmPhrase: phrase });
+    } else {
+      bulkImportTrades(parsedImportTrades, false);
+    }
     toast.success(`Successfully imported ${parsedImportTrades.length} trades into your diary!`);
     setIsImportModalOpen(false);
     setIsReviewingImport(false);
@@ -1344,6 +1365,69 @@ export function ProfileSettingsModal({
                     </button>
                   </div>
                 </div>
+
+                {/* Restore from safety snapshot */}
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <ShieldAlert size={16} color="#10b981" />
+                    Restore from safety snapshot
+                  </h3>
+                  <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', lineHeight: '1.4' }}>
+                    Automatic daily snapshots captured on app startup (last 7 days kept). Restoring replaces local storage keys after confirmation.
+                  </p>
+                  {safetySnapshots.length === 0 ? (
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', padding: '10px', borderRadius: '6px', background: 'rgba(0,0,0,0.2)' }}>
+                      No safety snapshots found yet.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {safetySnapshots.map((snap) => (
+                        <div
+                          key={snap.key}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            background: 'rgba(0,0,0,0.22)',
+                            border: '1px solid var(--border-color)',
+                          }}
+                        >
+                          <div style={{ fontSize: '0.72rem' }}>
+                            <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{snap.date}</div>
+                            <div style={{ color: 'var(--text-dim)', fontSize: '0.68rem' }}>
+                              Trades: {snap.counts.trades} | Bank: {snap.counts.bankTransactions} | Subs: {snap.counts.subscriptions} | Accounts: {snap.counts.brokerAccounts}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            style={{ fontSize: '0.72rem', height: '28px', padding: '0 10px' }}
+                            onClick={() => {
+                              const phrase = window.prompt(`Restore snapshot ${snap.date}? Type DELETE MY DATA to confirm:`);
+                              if (phrase !== 'DELETE MY DATA') {
+                                toast.warning('Snapshot restore cancelled.');
+                                return;
+                              }
+                              try {
+                                restoreFromSafetySnapshot(snap.key, { confirmPhrase: phrase });
+                                toast.success(`Restored safety snapshot (${snap.date}). Reloading...`);
+                                window.location.reload();
+                              } catch (err: any) {
+                                toast.error(err?.message || 'Failed to restore snapshot.');
+                              }
+                            }}
+                          >
+                            Restore
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1465,26 +1549,26 @@ export function ProfileSettingsModal({
                         type="text" 
                         value={resetConfirmInput} 
                         onChange={(e) => setResetConfirmInput(e.target.value)} 
-                        placeholder="Type RESET"
+                        placeholder="Type DELETE MY DATA"
                         className="form-input" 
-                        style={{ maxWidth: '100px', height: '28px', fontSize: '0.78rem', borderColor: resetConfirmInput === 'RESET' ? 'var(--color-loss)' : 'var(--border-color)' }}
+                        style={{ maxWidth: '170px', height: '28px', fontSize: '0.78rem', borderColor: resetConfirmInput === 'DELETE MY DATA' ? 'var(--color-loss)' : 'var(--border-color)' }}
                       />
                       <button 
                         type="button" 
                         className="btn btn-danger" 
-                        disabled={resetConfirmInput !== 'RESET'}
+                        disabled={!import.meta.env.DEV || resetConfirmInput !== 'DELETE MY DATA'}
                         onClick={() => {
-                          if (window.confirm('Wipe database and restore mock trading data?')) {
-                            resetToMockData();
+                          if (window.confirm('Wipe local DEV storage and restore mock data?')) {
+                            resetToMockData({ confirmPhrase: resetConfirmInput });
                             setResetConfirmInput('');
                             toast.info('System reset successfully completed.');
                             onClose();
                           }
                         }}
-                        style={{ opacity: resetConfirmInput === 'RESET' ? 1 : 0.5, cursor: resetConfirmInput === 'RESET' ? 'pointer' : 'not-allowed', height: '28px', fontSize: '0.75rem' }}
+                        style={{ opacity: import.meta.env.DEV && resetConfirmInput === 'DELETE MY DATA' ? 1 : 0.5, cursor: import.meta.env.DEV && resetConfirmInput === 'DELETE MY DATA' ? 'pointer' : 'not-allowed', height: '28px', fontSize: '0.75rem' }}
                       >
                         <Trash2 size={12} />
-                        <span>Confirm Reset Database</span>
+                        <span>{import.meta.env.DEV ? 'Confirm Reset Database' : 'Disabled in Production'}</span>
                       </button>
                     </div>
                   </div>

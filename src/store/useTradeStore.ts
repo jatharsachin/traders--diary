@@ -51,7 +51,7 @@ interface TradeStore {
   addCapitalAdjustment: (adj: Omit<CapitalAdjustment, 'id'>) => void;
   deleteCapitalAdjustment: (id: string) => void;
   editCapitalAdjustment: (id: string, notes: string) => void;
-  resetToMockData: () => void;
+  resetToMockData: (confirmation?: { confirmPhrase?: string }) => void;
   pullTradesFromCloud: () => Promise<boolean>;
 
   // Investments
@@ -96,13 +96,14 @@ interface TradeStore {
   setSelectedFY: (fy: string) => void;
   lockedFYs: string[];
   toggleLockFY: (fy: string) => void;
-  clearFYData: (fy: string) => void;
+  clearFYData: (fy: string, confirmation?: { confirmPhrase?: string }) => void;
   noTradeDays: string[];
   toggleNoTradeDay: (date: string) => void;
 
   bulkImportTrades: (
     imported: Omit<Trade, 'id' | 'grossPnL' | 'brokerage' | 'taxes' | 'netPnL' | 'roi' | 'actualRR' | 'isExpiryDay' | 'durationMinutes'>[],
-    overwrite: boolean
+    overwrite: boolean,
+    confirmation?: { confirmPhrase?: string }
   ) => void;
 
   // Profile and Broker settings
@@ -375,35 +376,19 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }
   };
 
-  // Load initial data from LocalStorage with Migrations
+  // Load initial data from LocalStorage (strictly read-only; never mutates or writes on load)
   const loadBrokerAccounts = (): BrokerAccount[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_broker_accounts'));
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          let changed = false;
-          const updated = parsed.map(a => {
-            if (a && a.accountName === 'Wife') {
-              a.accountName = 'Rupali';
-              changed = true;
-            }
-            if (a && (a.id === 'acc-3' || a.accountName === 'Rupali') && !a.startDate) {
-              a.startDate = '2026-11-12';
-              changed = true;
-            }
-            return a;
-          }).filter(Boolean) as BrokerAccount[];
-          if (changed) {
-            localStorage.setItem(getScopedKey('traders_diary_broker_accounts'), JSON.stringify(updated));
-          }
-          return updated;
+          return parsed.filter(Boolean) as BrokerAccount[];
         }
       } catch (e) {
         console.error('Failed to parse broker accounts', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_broker_accounts'), JSON.stringify(DEFAULT_BROKER_ACCOUNTS));
     return DEFAULT_BROKER_ACCOUNTS;
   };
 
@@ -413,24 +398,12 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          let changed = false;
-          const updated = parsed.map(b => {
-            if (b && b.accountHolderName === 'Wife') {
-              b.accountHolderName = 'Rupali';
-              changed = true;
-            }
-            return b;
-          }).filter(Boolean) as BankAccount[];
-          if (changed) {
-            localStorage.setItem(getScopedKey('traders_diary_bank_accounts'), JSON.stringify(updated));
-          }
-          return updated;
+          return parsed.filter(Boolean) as BankAccount[];
         }
       } catch (e) {
         console.error('Failed to parse bank accounts', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_bank_accounts'), JSON.stringify(DEFAULT_BANK_ACCOUNTS));
     return DEFAULT_BANK_ACCOUNTS;
   };
 
@@ -444,7 +417,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse broker charges', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_broker_charges'), JSON.stringify(DEFAULT_BROKER_CHARGES));
     return DEFAULT_BROKER_CHARGES;
   };
 
@@ -458,7 +430,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse subscription expenses', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_subscription_expenses'), JSON.stringify(DEFAULT_SUBSCRIPTION_EXPENSES));
     return DEFAULT_SUBSCRIPTION_EXPENSES;
   };
 
@@ -472,84 +443,22 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse bank transactions', e);
       }
     }
-    localStorage.setItem(getScopedKey('traders_diary_bank_transactions'), JSON.stringify([]));
     return [];
   };
 
-  const loadTrades = (accountsList: BrokerAccount[]): Trade[] => {
+  const loadTrades = (_accountsList: BrokerAccount[]): Trade[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_trades'));
-    let tradesList: Trade[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          tradesList = parsed;
+          return parsed.filter(Boolean) as Trade[];
         }
       } catch (e) {
         console.error('Failed to parse trades', e);
-        tradesList = [];
       }
     }
-
-    let migrated = false;
-    const safeAccounts = Array.isArray(accountsList) && accountsList.length > 0 ? accountsList : DEFAULT_BROKER_ACCOUNTS;
-    const updated = (tradesList || []).map((t) => {
-      if (!t) return null;
-      let changed = false;
-      const currentAccount = safeAccounts.find(a => a.id === t.brokerAccountId);
-      if (!t.brokerAccountId || !currentAccount || currentAccount.broker !== t.broker) {
-        const matched = safeAccounts.find(a => a.broker === t.broker && a.active);
-        if (matched) {
-          t.brokerAccountId = matched.id;
-          changed = true;
-        } else if (!t.brokerAccountId) {
-          t.brokerAccountId = safeAccounts[0]?.id || 'acc-1';
-          changed = true;
-        }
-      }
-      
-      if (t.segment === 'F&O') {
-        const symUpper = (t.symbol || '').toUpperCase();
-        const symMatch = symUpper.match(/\b(\d{4,6})\s*(CE|PE)\b/);
-        if (symMatch) {
-          if (!t.strikePrice || t.strikePrice === 0) {
-            t.strikePrice = parseFloat(symMatch[1]);
-            changed = true;
-          }
-          if (!t.optionType || t.optionType === 'None') {
-            t.optionType = symMatch[2] as 'CE' | 'PE';
-            changed = true;
-          }
-        } else if (!t.optionType || t.optionType === 'None') {
-          if (symUpper.includes(' CE') || symUpper.endsWith('CE') || symUpper.includes('CALL')) {
-            t.optionType = 'CE';
-            changed = true;
-          } else if (symUpper.includes(' PE') || symUpper.endsWith('PE') || symUpper.includes('PUT')) {
-            t.optionType = 'PE';
-            changed = true;
-          }
-        }
-      }
-      
-      const config = t.brokerAccountId ? DEFAULT_BROKER_CHARGES.find(c => c.broker === safeAccounts.find(a => a.id === t.brokerAccountId)?.broker) : undefined;
-      const computed = computeTradeCalculations(t, config);
-
-      if (t.durationMinutes !== computed.durationMinutes || isNaN(t.durationMinutes) || t.isExpiryDay !== computed.isExpiryDay) {
-        t.durationMinutes = computed.durationMinutes;
-        t.isExpiryDay = computed.isExpiryDay;
-        changed = true;
-      }
-      
-      if (changed) {
-        migrated = true;
-      }
-      return t;
-    }).filter(Boolean) as Trade[];
-
-    if (migrated || !saved) {
-      localStorage.setItem(getScopedKey('traders_diary_trades'), JSON.stringify(updated));
-    }
-    return updated;
+    return [];
   };
 
   const loadBaseCapital = (accountsList: BrokerAccount[]): number => {
@@ -557,9 +466,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
   };
 
   const loadTheme = (): 'dark' => {
-    try {
-      localStorage.removeItem('traders_diary_theme');
-    } catch {}
     return 'dark';
   };
 
@@ -568,76 +474,19 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     return saved || getCurrentLiveFY();
   };
 
-  const loadAdjustments = (accountsList: BrokerAccount[], banksList: BankAccount[]): CapitalAdjustment[] => {
+  const loadAdjustments = (_accountsList: BrokerAccount[], _banksList: BankAccount[]): CapitalAdjustment[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_adjustments'));
-    let adjList: CapitalAdjustment[] = [];
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          adjList = parsed;
+          return parsed.filter(Boolean) as CapitalAdjustment[];
         }
       } catch (e) {
         console.error('Failed to parse adjustments', e);
       }
     }
-
-    let migrated = false;
-    const safeAccounts = Array.isArray(accountsList) && accountsList.length > 0 ? accountsList : DEFAULT_BROKER_ACCOUNTS;
-    const safeBanks = Array.isArray(banksList) && banksList.length > 0 ? banksList : DEFAULT_BANK_ACCOUNTS;
-
-    const updated = (adjList || []).map((a) => {
-      if (!a) return null;
-      if (!a.brokerAccountId) {
-        const matched = safeAccounts.find(acc => acc.broker === a.broker);
-        a.brokerAccountId = matched ? matched.id : (safeAccounts[0]?.id || 'acc-1');
-        migrated = true;
-      }
-      if (!a.bankAccountId) {
-        a.bankAccountId = safeBanks[0]?.id || 'bank-1';
-        migrated = true;
-      }
-      return a;
-    }).filter(Boolean) as CapitalAdjustment[];
-
-    const bankTxSaved = localStorage.getItem(getScopedKey('traders_diary_bank_transactions'));
-    if (bankTxSaved) {
-      try {
-        const bankTxs = JSON.parse(bankTxSaved);
-        if (Array.isArray(bankTxs)) {
-          bankTxs.forEach(tx => {
-            if (tx && (tx.category === 'Broker Pay-in' || tx.category === 'Broker Pay-out') && tx.brokerAccountId) {
-              const normalizedId = tx.id.replace(/^btx-/, '');
-              const exists = updated.some(a => a.id === normalizedId || a.id === `adj-${tx.id}` || a.id === `adj-${normalizedId}`);
-              if (!exists) {
-                const matchedAcc = safeAccounts.find(a => a.id === tx.brokerAccountId);
-                const adjType = (tx.type === 'DEPOSIT' ? 'WITHDRAWAL' : 'DEPOSIT') as 'DEPOSIT' | 'WITHDRAWAL';
-                const newAdj: CapitalAdjustment = {
-                  id: `adj-${tx.id}`,
-                  date: tx.date,
-                  time: tx.time,
-                  type: adjType,
-                  amount: tx.amount,
-                  notes: tx.notes || 'Auto-generated transfer entry',
-                  broker: matchedAcc ? matchedAcc.broker : 'Other',
-                  brokerAccountId: tx.brokerAccountId,
-                  bankAccountId: tx.bankAccountId
-                };
-                updated.push(newAdj);
-                migrated = true;
-              }
-            }
-          });
-        }
-      } catch (e) {
-        console.error('Failed to parse bank transactions for auto-heal', e);
-      }
-    }
-
-    if (migrated || !saved) {
-      localStorage.setItem(getScopedKey('traders_diary_adjustments'), JSON.stringify(updated));
-    }
-    return updated;
+    return [];
   };
 
   const loadInvestments = (): Investment[] => {
@@ -650,7 +499,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         console.error('Failed to parse investments', e);
       }
     }
-    return getMockInvestments();
+    return import.meta.env.DEV ? getMockInvestments() : [];
   };
 
   const loadContractNotes = (): DailyContractNote[] => {
@@ -825,7 +674,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       localStorage.setItem(getScopedKey('traders_diary_locked_fys'), JSON.stringify(nextLocked));
       return { lockedFYs: nextLocked };
     }),
-    clearFYData: (fy) => set((state) => {
+    clearFYData: (fy, confirmation) => {
+      if (confirmation?.confirmPhrase !== 'DELETE MY DATA') {
+        throw new Error('clearFYData requires confirmation phrase "DELETE MY DATA".');
+      }
+      set((state) => {
       const match = fy.match(/FY (\d{4})/);
       if (!match) return {};
       const startYear = parseInt(match[1], 10);
@@ -852,7 +705,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         trades: remainingTrades,
         capitalAdjustments: remainingAdjustments
       };
-    }),
+      });
+    },
 
     setBaseCapital: (capital) => set(() => {
       // Legacy compatibility
@@ -1138,7 +992,14 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       return {};
     }),
 
-    resetToMockData: () => set((state) => {
+    resetToMockData: (confirmation) => {
+      if (!import.meta.env.DEV) {
+        throw new Error('resetToMockData is strictly disabled outside DEV.');
+      }
+      if (confirmation?.confirmPhrase !== 'DELETE MY DATA') {
+        throw new Error('resetToMockData requires confirmation phrase "DELETE MY DATA".');
+      }
+      set((state) => {
       const isUserLoggedIn = !!state.sessionUser?.id;
       const mock: Trade[] = []; // Clear trades by default or reset
       const mockInv: Investment[] = [];
@@ -1186,7 +1047,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         noTradeDays: [],
         baseCapital: updateBaseCapital(DEFAULT_BROKER_ACCOUNTS)
       };
-    }),
+      });
+    },
 
     pullTradesFromCloud: async (): Promise<boolean> => {
       const userId = get().sessionUser?.id;
@@ -1615,7 +1477,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       return { weeklyRetrospectives: updated };
     }),
 
-    bulkImportTrades: (imported, overwrite) => set((state) => {
+    bulkImportTrades: (imported, overwrite, confirmation) => {
+      if (overwrite && confirmation?.confirmPhrase !== 'DELETE MY DATA') {
+        throw new Error('Overwriting bulkImportTrades requires confirmation phrase "DELETE MY DATA".');
+      }
+      set((state) => {
       const parsedTrades = imported.map((t, idx) => {
         const chargesConfig = state.brokerCharges.find((c) => c.broker === t.broker);
         const calculated = computeTradeCalculations(t, chargesConfig);
@@ -1640,7 +1506,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       }
 
       return { trades: updatedTrades };
-    }),
+      });
+    },
 
     setProfile: (name, avatar) => {
       try {

@@ -2,6 +2,10 @@ import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { createStartupSafetySnapshot } from './utils/safetySnapshot'
+
+// Capture daily localStorage safety snapshot before any cloud sync runs
+createStartupSafetySnapshot();
 
 interface Props {
   children: ReactNode;
