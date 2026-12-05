@@ -12,7 +12,6 @@ import { AuthScreen } from './components/AuthScreen';
 
 
 import { useTradeStore } from './store/useTradeStore';
-import { getTradeMistakes } from './types';
 import { AccountFilterDropdown } from './components/AccountFilterDropdown';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
@@ -25,14 +24,9 @@ import logoImg from './assets/tradediary_logo.webp';
 import { FINANCIAL_YEARS } from './utils/fyHelper';
 import { ToastContainer } from './components/ToastContainer';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
-import {
-  isWeeklyBackupDue,
-  snoozeWeeklyBackup,
-  getWeeklyBackupState,
-  downloadPortableTradeLogCSV,
-  uploadTradeLogsToGoogleDrive,
-} from './utils/googleDriveBackup';
-import { toast } from './utils/toast';
+import { useNiftyTicker, isMarketOpen } from './hooks/useNiftyTicker';
+import { useNotifications } from './hooks/useNotifications';
+import { useBackupPrompt } from './hooks/useBackupPrompt';
 
 type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help';
 
@@ -121,30 +115,11 @@ export default function App() {
     setDailyNotesDate(date || new Date().toISOString().split('T')[0]);
     setIsDailyNotesOpen(true);
   };
-  const [isNotifOpen, setIsNotifOpen] = useState(false);
-  const [seenNotificationIds, setSeenNotificationIds] = useState<string[]>(() => {
-    try {
-      const userKey = localStorage.getItem('traders_diary_last_auth_user') || 'guest';
-      const saved = localStorage.getItem(`traders_diary_seen_notifs_${userKey}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>(() => {
-    try {
-      const userKey = localStorage.getItem('traders_diary_last_auth_user') || 'guest';
-      const saved = localStorage.getItem(`traders_diary_dismissed_notifs_${userKey}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
   const [isRecoveryActive, setIsRecoveryActive] = useState(false);
 
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [profileInitialTab, setProfileInitialTab] = useState<'profile' | 'charges' | 'backup' | 'danger'>('profile');
+  const [profileInitialTab, setProfileInitialTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
   const [profileAutoOpenImport, setProfileAutoOpenImport] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>(() => {
@@ -187,112 +162,10 @@ export default function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const hasAutoSyncedInvestments = useRef(false);
 
-  // Nifty live index ticker (Clock is isolated in LiveClock to avoid 1s full-app re-renders)
-  const [niftyPrice, setNiftyPrice] = useState<number>(24056.00);
-  const [niftyChange, setNiftyChange] = useState<number>(34.35);
-  const [niftyFlash, setNiftyFlash] = useState<'up' | 'down' | null>(null);
+  // Nifty live index ticker via /api/yahoo-proxy (starts as null -> "--")
+  const { niftyPrice, niftyChange, niftyFlash } = useNiftyTicker();
 
-  const isMarketOpen = (): boolean => {
-    const now = new Date();
-    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const istTime = new Date(utc + (3600000 * 5.5));
-    const day = istTime.getDay();
-    if (day === 0 || day === 6) return false;
-    const hours = istTime.getHours();
-    const minutes = istTime.getMinutes();
-    const currentMinutes = hours * 60 + minutes;
-    const startMinutes = 9 * 60 + 15;
-    const endMinutes = 15 * 60 + 30;
-    return currentMinutes >= startMinutes && currentMinutes < endMinutes;
-  };
-
-  useEffect(() => {
-    let isMounted = true;
-    let flashTimer: ReturnType<typeof setTimeout> | null = null;
-    let pollTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const fetchLiveNiftyPrice = async (signal?: AbortSignal) => {
-      const ticker = '^NSEI';
-      const urls = [
-        `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${ticker}`,
-        `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1m&range=1d`
-      ];
-      const proxies = [
-        (targetUrl: string) => `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-        (targetUrl: string) => `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`
-      ];
-
-      for (const url of urls) {
-        for (const getProxyUrl of proxies) {
-          if (signal?.aborted) return null;
-          try {
-            const proxyUrl = getProxyUrl(url);
-            const response = await fetch(proxyUrl, { signal });
-            if (!response.ok) continue;
-            const json = await response.json();
-            const data = json && json.contents ? JSON.parse(json.contents) : json;
-
-            const quoteResult = data?.quoteResponse?.result?.[0];
-            const quotePrice = quoteResult?.regularMarketPrice;
-            const quoteChange = quoteResult?.regularMarketChange;
-            if (quotePrice && typeof quotePrice === 'number') {
-              return { price: quotePrice, change: quoteChange || 0 };
-            }
-
-            const meta = data?.chart?.result?.[0]?.meta;
-            const chartPrice = meta?.regularMarketPrice;
-            const chartChange = meta ? (meta.regularMarketPrice - meta.previousClose) : 0;
-            if (chartPrice && typeof chartPrice === 'number') {
-              return { price: chartPrice, change: chartChange };
-            }
-          } catch {
-            // Silent fallback and try next proxy/url
-          }
-        }
-      }
-      return null;
-    };
-
-    const controller = new AbortController();
-
-    const updateNiftyPrice = async () => {
-      const live = await fetchLiveNiftyPrice(controller.signal);
-      if (!isMounted || !live) return;
-      setNiftyPrice(prev => {
-        if (prev !== live.price) {
-          setNiftyFlash(live.price > prev ? 'up' : 'down');
-          if (flashTimer) clearTimeout(flashTimer);
-          flashTimer = setTimeout(() => {
-            if (isMounted) setNiftyFlash(null);
-          }, 800);
-        }
-        return live.price;
-      });
-      setNiftyChange(live.change);
-    };
-
-    const scheduleNext = () => {
-      pollTimer = setTimeout(async () => {
-        await updateNiftyPrice();
-        if (isMounted) scheduleNext();
-      }, isMarketOpen() ? 15000 : 120000);
-    };
-
-    updateNiftyPrice();
-    scheduleNext();
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-      if (flashTimer) clearTimeout(flashTimer);
-      if (pollTimer) clearTimeout(pollTimer);
-    };
-  }, []);
-
-
-
-
-  const { 
+  const {
     trades: allTrades, 
     baseCapital, 
     capitalAdjustments: allAdjustments,
@@ -314,12 +187,13 @@ export default function App() {
 
   const activeAccountIds = brokerAccounts.filter(a => a.active).map(a => a.id);
 
-  const [weeklyBackupDue, setWeeklyBackupDue] = useState(false);
-  const [isBackingUpDrive, setIsBackingUpDrive] = useState(false);
-
-  useEffect(() => {
-    setWeeklyBackupDue(isWeeklyBackupDue(allTrades.length));
-  }, [allTrades.length]);
+  const {
+    weeklyBackupDue,
+    isBackingUpDrive,
+    handleGoogleDriveBackup,
+    handleDownloadCsvBackup,
+    handleSnoozeBackup,
+  } = useBackupPrompt(allTrades, brokerAccounts);
 
   // Sync selectedAccountIds on initial load or when brokerAccounts/auth user change
   useEffect(() => {
@@ -452,166 +326,15 @@ export default function App() {
   const todayTradesCount = filteredTrades.filter(t => (t.exitDate || t.date) === currentTodayDateStr).length;
 
 
-  // Dynamic Alert / Notification Center calculations
-  const getDynamicNotifications = () => {
-    const alertsList = [];
-    
-    // 1. Overtrading Warning (today trades count > 5)
-    const todayStr = new Date().toISOString().split('T')[0];
-    const tradesToday = trades.filter(t => t.date === todayStr);
-    if (tradesToday.length > 5) {
-      alertsList.push({
-        id: `overtrading-${todayStr}`,
-        type: 'danger' as const,
-        title: 'Overtrading Alert',
-        message: `You have taken ${tradesToday.length} trades today. Trading >5 times increases emotional error risk.`,
-        timestamp: 'Today'
-      });
-    }
-
-    // 2. Revenge Trading Warning (consecutive loss streak >= 3)
-    const sortedNewest = [...trades].sort((a, b) => {
-      const dateA = new Date(`${a.date}T${a.entryTime}`);
-      const dateB = new Date(`${b.date}T${b.entryTime}`);
-      return dateB.getTime() - dateA.getTime();
-    });
-    
-    let consecutiveLosses = 0;
-    for (const t of sortedNewest) {
-      if (t.netPnL < 0) {
-        consecutiveLosses++;
-      } else if (t.netPnL > 0) {
-        break;
-      }
-    }
-    
-    if (consecutiveLosses >= 3) {
-      alertsList.push({
-        id: `revenge-trading-${consecutiveLosses}-${sortedNewest[0]?.id || ''}`,
-        type: 'danger' as const,
-        title: 'Revenge Trading Warning',
-        message: `Active streak of ${consecutiveLosses} consecutive losing trades. Take a step back to reset your mindset.`,
-        timestamp: 'Active Streak'
-      });
-    }
-
-    // 3. Discipline Leak Warning (mistake cost in last 7 days > 5000)
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const recentTrades = trades.filter(t => new Date(t.date) >= sevenDaysAgo);
-    const recentMistakeCost = recentTrades.reduce((acc, t) => (t.netPnL < 0 && getTradeMistakes(t).length > 0 ? acc + Math.abs(t.netPnL) : acc), 0);
-    
-    if (recentMistakeCost > 5000) {
-      alertsList.push({
-        id: `mistake-cost-${todayStr}`,
-        type: 'warning' as const,
-        title: 'Discipline Leak Detected',
-        message: `Execution mistake penalties totaled ₹${recentMistakeCost.toLocaleString('en-IN')} this week. Audit your rules!`,
-        timestamp: 'Last 7 Days'
-      });
-    }
-
-    // 4. NSE Market Holiday Reminder (tomorrow is holiday)
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
-    
-    const holidayNames: Record<string, string> = {
-      '2026-01-26': 'Republic Day',
-      '2026-03-06': 'Mahashivratri',
-      '2026-03-16': 'Holi',
-      '2026-04-03': 'Good Friday',
-      '2026-04-14': 'Ambedkar Jayanti',
-      '2026-05-01': 'Maharashtra Day',
-      '2026-05-25': 'Eid-ul-Adha',
-      '2026-10-02': 'Gandhi Jayanti',
-      '2026-10-22': 'Dussehra',
-      '2026-11-10': 'Diwali',
-      '2026-12-25': 'Christmas',
-    };
-    
-    if (holidayNames[tomorrowStr]) {
-      alertsList.push({
-        id: `nse-holiday-${tomorrowStr}`,
-        type: 'info' as const,
-        title: 'NSE Market Holiday Tomorrow',
-        message: `Tomorrow is a scheduled market holiday for ${holidayNames[tomorrowStr]}. Rest and recharge!`,
-        timestamp: 'NSE Calendar'
-      });
-    }
-
-    // 5. Weekend Review & Mistake Audit Alert
-    const todayDay = new Date().getDay();
-    if (todayDay === 0 || todayDay === 6) { // Saturday or Sunday
-      alertsList.push({
-        id: `weekend-review-${todayStr}`,
-        type: 'info' as const,
-        title: 'Weekend Audit: Notes & Mistakes',
-        message: 'The market is closed for the weekend. Audit your trade notes and tagged mistakes to prepare for next week!',
-        timestamp: 'Weekend Review'
-      });
-    }
-
-    return alertsList;
-  };
-
-  const rawNotifications = getDynamicNotifications();
-  const notifications = rawNotifications.filter(n => !dismissedNotificationIds.includes(n.id));
-  const unreadNotifications = notifications.filter(n => !seenNotificationIds.includes(n.id));
-  const unreadNotificationCount = unreadNotifications.length;
-
-  useEffect(() => {
-    const userKey = sessionUser?.id || localStorage.getItem('traders_diary_last_auth_user') || 'guest';
-    try {
-      const savedSeen = localStorage.getItem(`traders_diary_seen_notifs_${userKey}`);
-      if (savedSeen) setSeenNotificationIds(JSON.parse(savedSeen));
-      const savedDismissed = localStorage.getItem(`traders_diary_dismissed_notifs_${userKey}`);
-      if (savedDismissed) setDismissedNotificationIds(JSON.parse(savedDismissed));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [sessionUser?.id]);
-
-  const handleToggleNotifications = () => {
-    const nextState = !isNotifOpen;
-    setIsNotifOpen(nextState);
-    if (nextState) {
-      const allActiveIds = notifications.map(n => n.id);
-      const updatedSeen = Array.from(new Set([...seenNotificationIds, ...allActiveIds]));
-      setSeenNotificationIds(updatedSeen);
-      const userKey = sessionUser?.id || localStorage.getItem('traders_diary_last_auth_user') || 'guest';
-      try {
-        localStorage.setItem(`traders_diary_seen_notifs_${userKey}`, JSON.stringify(updatedSeen));
-      } catch (e) {
-        console.error(e);
-      }
-    }
-  };
-
-  const handleDismissNotification = (id: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const updated = Array.from(new Set([...dismissedNotificationIds, id]));
-    setDismissedNotificationIds(updated);
-    const userKey = sessionUser?.id || localStorage.getItem('traders_diary_last_auth_user') || 'guest';
-    try {
-      localStorage.setItem(`traders_diary_dismissed_notifs_${userKey}`, JSON.stringify(updated));
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleDismissAllNotifications = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const allIds = notifications.map(n => n.id);
-    const updated = Array.from(new Set([...dismissedNotificationIds, ...allIds]));
-    setDismissedNotificationIds(updated);
-    const userKey = sessionUser?.id || localStorage.getItem('traders_diary_last_auth_user') || 'guest';
-    try {
-      localStorage.setItem(`traders_diary_dismissed_notifs_${userKey}`, JSON.stringify(updated));
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  // Dynamic Alert / Notification Center
+  const {
+    isNotifOpen,
+    notifications,
+    unreadNotificationCount,
+    handleToggleNotifications,
+    handleDismissNotification,
+    handleDismissAllNotifications,
+  } = useNotifications(trades, sessionUser?.id);
 
   // Setup Supabase Auth Session Listener
   useEffect(() => {
@@ -1645,17 +1368,17 @@ export default function App() {
                 NIFTY {isMarketOpen() ? '(LIVE)' : '(OFF)'}:
               </span>
               <strong style={{ fontSize: '0.82rem', color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
-                {niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {niftyPrice !== null ? niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--'}
               </strong>
               <span 
                 style={{ 
                   fontSize: '0.72rem', 
-                  color: niftyChange >= 0 ? 'var(--color-win)' : 'var(--color-loss)', 
+                  color: niftyChange === null ? 'var(--text-dim)' : niftyChange >= 0 ? 'var(--color-win)' : 'var(--color-loss)', 
                   fontWeight: 700, 
                   fontFamily: 'var(--font-mono)' 
                 }}
               >
-                {niftyChange >= 0 ? '+' : ''}{niftyChange.toFixed(2)}
+                {niftyChange !== null ? `${niftyChange >= 0 ? '+' : ''}${niftyChange.toFixed(2)}` : '--'}
               </span>
             </div>
 
@@ -1996,17 +1719,17 @@ export default function App() {
                   gap: '6px' 
                 }}
               >
-                {niftyChange >= 0 ? (
-                  <TrendingUp size={13} color="var(--color-win)" style={{ flexShrink: 0 }} />
+                {(niftyChange ?? 0) >= 0 ? (
+                  <TrendingUp size={13} color={niftyChange === null ? 'var(--text-dim)' : 'var(--color-win)'} style={{ flexShrink: 0 }} />
                 ) : (
                   <TrendingDown size={13} color="var(--color-loss)" style={{ flexShrink: 0 }} />
                 )}
                 <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: '#94a3b8' }}>NIFTY</span>
                 <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
-                  {niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {niftyPrice !== null ? niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--'}
                 </strong>
-                <span style={{ color: niftyChange >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontWeight: 750, fontFamily: 'var(--font-mono)', fontSize: '0.70rem' }}>
-                  ({niftyChange >= 0 ? '+' : ''}{niftyChange.toFixed(2)})
+                <span style={{ color: niftyChange === null ? 'var(--text-dim)' : niftyChange >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontWeight: 750, fontFamily: 'var(--font-mono)', fontSize: '0.70rem' }}>
+                  {niftyChange !== null ? `(${niftyChange >= 0 ? '+' : ''}${niftyChange.toFixed(2)})` : '(--)'}
                 </span>
               </div>
 
@@ -2247,26 +1970,7 @@ export default function App() {
                 type="button"
                 className="btn btn-primary"
                 disabled={isBackingUpDrive}
-                onClick={async () => {
-                  const backupState = getWeeklyBackupState();
-                  if (!backupState.googleClientId) {
-                    const res = downloadPortableTradeLogCSV(allTrades, brokerAccounts);
-                    setWeeklyBackupDue(false);
-                    window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
-                    toast.success(`Downloaded ${res.filename} (${res.count} trades) & opened Google Drive — drop it into Drive!`);
-                    return;
-                  }
-                  setIsBackingUpDrive(true);
-                  try {
-                    const res = await uploadTradeLogsToGoogleDrive(allTrades, brokerAccounts);
-                    setWeeklyBackupDue(false);
-                    toast.success(`Weekly backup uploaded to Google Drive (${res.count} trades)!`);
-                  } catch (err: any) {
-                    toast.error(err?.message || 'Google Drive upload failed.');
-                  } finally {
-                    setIsBackingUpDrive(false);
-                  }
-                }}
+                onClick={handleGoogleDriveBackup}
                 style={{ fontSize: '0.72rem', height: '28px', padding: '0 10px', background: '#0ea5e9', borderColor: '#0ea5e9' }}
               >
                 <Cloud size={12} />
@@ -2275,11 +1979,7 @@ export default function App() {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => {
-                  const res = downloadPortableTradeLogCSV(allTrades, brokerAccounts);
-                  setWeeklyBackupDue(false);
-                  toast.success(`Saved ${res.count} trade logs (${res.filename})!`);
-                }}
+                onClick={handleDownloadCsvBackup}
                 style={{ fontSize: '0.72rem', height: '28px', padding: '0 10px' }}
               >
                 <Download size={12} />
@@ -2287,10 +1987,7 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  snoozeWeeklyBackup(2);
-                  setWeeklyBackupDue(false);
-                }}
+                onClick={() => handleSnoozeBackup(2)}
                 style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.7rem', cursor: 'pointer', padding: '0 4px' }}
               >
                 Later
