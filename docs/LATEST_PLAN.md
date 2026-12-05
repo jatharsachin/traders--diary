@@ -6,7 +6,7 @@
 - [x] Phase 3: Taxation correctness and UI
 - [x] Phase 4: Dashboard and space
 - [x] Phase 5: Small UI upgrades
-- [ ] Phase 6: Release and verification
+- [x] Phase 6: Release and verification
 
 ## DECISIONS
 - `backup-before-latest` tagged on `main` (`d7a484b`); working on `ui/latest-master`.
@@ -22,3 +22,4 @@
 - Phase 3 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 4 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 5 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
+- Phase 6 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)

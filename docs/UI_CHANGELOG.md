@@ -46,3 +46,16 @@
 - **Design System & Theme**: Added `src/styles/tokens.css`, `src/styles/ui.css`, `src/utils/uiTheme.ts` (`tdp_ui_theme`), and shared primitives in `src/components/ui/`.
 - **App Shell & Screens**: Restyled `AuthScreen`, `App.tsx` shell, `ToastContainer`, `Dashboard`, `TradeLogger`, `TradingCalendar`, `DayBook`, `Ledger`, `Taxation`, `StrategyManager`, `ProfileSettingsModal`, and `CommandPalette` using semantic tokens, `tabular-nums`, accessible focus rings, `120–180ms` transitions, and `prefers-reduced-motion`.
 - **Zero Logic / Data Changes**: All calculations, `localStorage` data keys, Supabase mappings, and routes remain 100% untouched.
+
+
+## 2026-12-05 — Latest Master Release (`ui/latest-master` -> `main`)
+
+### मराठी सारांश (Marathi Summary)
+- **Phase 1 (Dark-Only)**: लाईट थीम व `ThemeToggle` काढून टाकला; फक्त गडद थीम (`#0b0d12`) लागू केली.
+- **Phase 2 (Logo & Favicon)**: `tradediary_logo.webp` वरून सर्व favicons (`16/32`, `.ico`, `.svg`), Apple touch icon व PWA icons (`192`, `512`, `maskable 512`) तयार केले.
+- **Phase 4 (Dashboard & Space)**: हेडर `<=56px` (1280px खाली Status पॉपओव्हर), 6-व्हॅल्यू कार्यकारी पट्टी, कोलॅप्सिबल कोच पट्टी, `minmax(260px)` ब्रोकर ग्रिड, `clamp(220px, 32vh, 420px)` चार्ट उंची, हीटमॅप रॅप, Profitability/Risk/Discipline ग्रुप्स, हॉरिझॉन्टल सेगमेंट बार आणि भावनिक तोटा ओळ जोडली.
+- **Phase 5 (Small Upgrades)**: भारतीय चलन फॉरमॅटर (`indianCurrency.ts`), `tdp_ui_density` टॉगल, 640px खालील टॅप-टू-एक्स्पांड ट्रेड कार्ड्स व समान `PageFilterBar` जोडले.
+
+### English Summary
+- Enforced strict dark-only theme (`#0b0d12`), regenerated all favicons & PWA icons from `src/assets/tradediary_logo.webp`, redesigned Dashboard layout/header/groups/segment bars, and added Indian currency formatting, density toggle (`tdp_ui_density`), `<640px` expandable trade cards, and `PageFilterBar`.
+- Screenshots at `390x844`, `1366x768`, and `1920x1080` saved in `docs/ui-shots/latest/`.
