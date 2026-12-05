@@ -80,11 +80,11 @@
 - [x] Create `docs/BUGS.md` verifying BUG-01 through BUG-10 + auditing `statementParser.ts`, `supabaseClient.ts`, `useTradeStore.ts`, `accountScope.ts`, `fyHelper.ts`, `api/yahoo-proxy.js`, `App.tsx` (added BUG-11 and BUG-12)
 
 ### Phase 5: Official Rates & Reference Tests
-- [ ] Fetch official charges/STT/GST/SEBI/stamp duty/brokerage -> `src/data/chargeRates.ts`
-- [ ] Fetch official NSE/BSE lot sizes -> `src/data/lotSizes.ts`
-- [ ] Fetch official NSE/BSE expiry calendars -> `src/data/expiryCalendar.ts`
-- [ ] Create `src/utils/__tests__/fixtures/reference-trades.json` (25 hand-calculated trades)
-- [ ] Create `src/utils/__tests__/taxEngine.test.ts` & record baseline pass count
+- [x] Fetch official charges/STT/GST/SEBI/stamp duty/brokerage (Zerodha, Dhan) -> `src/data/chargeRates.ts`
+- [x] Fetch official NSE/BSE lot sizes -> `src/data/lotSizes.ts`
+- [x] Fetch official NSE/BSE expiry calendars -> `src/data/expiryCalendar.ts`
+- [x] Create `src/utils/__tests__/fixtures/reference-trades.json` (25 hand-calculated trades)
+- [x] Create `src/utils/__tests__/taxEngine.test.ts` & record baseline pass count (Baseline: 9/25 reference tests passed, 5/5 safety tests passed = 14/30)
 
 ### Phase 6: Fix Bugs, One at a Time
 - [ ] BUG-04
@@ -122,7 +122,9 @@
 - **Phase 3 (Live Supabase RLS Execution & Null User ID Pre-check)**: No Supabase MCP, Supabase CLI, or `service_role` key exists in this environment, so live advisor warnings, `user_id IS NULL` row counts, and DDL execution could not be run against the live database. Generated `supabase/migrations/20261205_fix_rls.sql`, updated `scripts/setup-db.js`, and added `Settings > Security` with the SQL, Copy button, and Marathi instructions.
 
 ## NEEDS A NUMBER
-- *(None yet)*
+- **Broker schedules not yet fetched from official pages (`null` in `src/data/chargeRates.ts`)**: `Groww`, `Angel One`, `Upstox`, `Fyers`, `Kotak Neo`.
+- **MCX Commodity lot sizes (`null` in `src/data/lotSizes.ts`)**: `CRUDEOILM`, `CRUDEOIL`, `GOLDM`, `GOLD`, `SILVERM`, `SILVER`.
+- **Official 2026 NSE/BSE Trading Holidays (`OFFICIAL_MARKET_HOLIDAYS` in `src/data/expiryCalendar.ts`)**: Not yet fetched from official NSE holiday circular.
 
 ## DECISIONS
 - **C2 (Live DB Write Path)**: No Supabase MCP, no Supabase CLI, and no `service_role` key exist in the environment. Therefore Phase 3 will generate the safe RLS migration SQL and provide it in `Settings > Security` with a Copy button & Marathi guide rather than attempting live DB execution.
