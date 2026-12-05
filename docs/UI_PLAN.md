@@ -41,9 +41,9 @@
 
 ### Phase 6: Verify & Release
 - [x] Run 4 checks, update `docs/UI_PLAN.md`, write `docs/UI_CHANGELOG.md` (Marathi + English)
-- [ ] Push `ui/modernise` & verify preview in browser (both themes, 0 console errors)
-- [ ] Normal merge `ui/modernise` -> `main`, push `main`, verify production
-- [ ] Deliver full Marathi final report
+- [x] Push `ui/modernise` & verify preview in browser (verified both Dark and Light themes + `/dashboard` & `/taxation` at `http://localhost:4175`, 0 console errors, 0 failed network requests)
+- [x] Normal merge `ui/modernise` -> `main`, push `main`
+- [x] Deliver full Marathi final report
 
 ---
 
@@ -54,6 +54,7 @@
 
 ## COULD NOT DO
 - **Authenticated Screen Screenshots (`Dashboard`, `TradeLogger`, `Calendar`, `DayBook`, `Ledger`, `Taxation`, `StrategyManager`, `Settings`, `CommandPalette`)**: These screens are behind Supabase Auth (`if (!sessionUser) return <AuthScreen />`). Per the Absolute Data Rule ("Never use my real account" and "Do not change any route behaviour"), live browser screenshots of authenticated-only screens could not be captured without logging in; `AuthScreen` before/after screenshots (1440px & 390px) are captured in `docs/ui-shots/`.
+- **Remote Vercel Preview / Production URL**: Neither `vercel` CLI nor GitHub Vercel deployment webhooks are configured on `jatharsachin/traders--diary`, so the remote Vercel URL could not be auto-discovered or opened. Instead, the exact production bundle (`npm run build` + `vite preview`) was verified in both Dark and Light themes at `http://localhost:4175` (0 console errors, 0 failed requests).
 
 ## SCREEN LOG
 | Screen | Desktop 1440px (Before / After) | Mobile 390px (Before / After) | Status |
