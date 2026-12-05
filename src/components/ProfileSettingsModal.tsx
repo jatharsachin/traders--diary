@@ -8,8 +8,11 @@ import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, pa
 import {
   X, User, ShieldAlert, Save, Download, Upload,
   Database, Trash2, IndianRupee, Settings, Plus,
-  Percent, HelpCircle, Cloud, ExternalLink, Calendar, Lock, Copy
+  Percent, HelpCircle, Cloud, ExternalLink, Calendar, Lock, Copy, BookOpen
 } from 'lucide-react';
+import { STATUTORY_RATES, OFFICIAL_BROKER_SCHEDULES } from '../data/chargeRates';
+import { OFFICIAL_LOT_SIZES } from '../data/lotSizes';
+import { OFFICIAL_EXPIRY_RULES } from '../data/expiryCalendar';
 import rlsMigrationSql from '../../supabase/migrations/20261205_fix_rls.sql?raw';
 import {
   getWeeklyBackupState,
@@ -75,7 +78,7 @@ interface ProfileSettingsModalProps {
   onClose: () => void;
   useTwoRowHeader: boolean;
   setUseTwoRowHeader: (val: boolean) => void;
-  initialTab?: 'profile' | 'charges' | 'backup' | 'security' | 'danger';
+  initialTab?: 'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger';
   autoOpenImport?: boolean;
 }
 
@@ -121,7 +124,7 @@ export function ProfileSettingsModal({
     noTradeDays
   } = useTradeStore();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'danger'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
 
   // Profile forms
   const [profileNameInput, setProfileNameInput] = useState(userName);
@@ -652,6 +655,24 @@ export function ProfileSettingsModal({
             >
               <Lock size={14} color="#10b981" />
               <span>Security</span>
+            </button>
+            <button 
+              type="button"
+              onClick={() => setActiveTab('data')} 
+              className={`btn ${activeTab === 'data' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+            >
+              <Database size={14} />
+              <span>Data</span>
+            </button>
+            <button 
+              type="button"
+              onClick={() => setActiveTab('reference')} 
+              className={`btn ${activeTab === 'reference' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+            >
+              <BookOpen size={14} />
+              <span>Reference data</span>
             </button>
 
             <div style={{ flexGrow: 1 }} />
@@ -1487,6 +1508,159 @@ export function ProfileSettingsModal({
                   >
                     {rlsMigrationSql}
                   </pre>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: Data (1-Click Export + Latest Safety Snapshot) */}
+            {activeTab === 'data' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '20px', border: '1px solid rgba(56, 189, 248, 0.28)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                    <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Database size={16} color="#38bdf8" />
+                      Export All Local Data (JSON)
+                    </h3>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleExportBackup}
+                      style={{ fontSize: '0.78rem', height: '34px' }}
+                    >
+                      <Download size={14} />
+                      <span>Download Full JSON</span>
+                    </button>
+                  </div>
+                  <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
+                    Downloads a complete, portable JSON backup of your trades, bank ledger, broker accounts, strategies, notes, and settings from this browser.
+                  </p>
+                </div>
+
+                <div className="glass-card" style={{ padding: '20px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Latest Automatic Safety Snapshot
+                  </h3>
+                  {safetySnapshots.length === 0 ? (
+                    <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', margin: 0 }}>
+                      No daily safety snapshots recorded yet. A snapshot is automatically saved once per day on app load.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.78rem' }}>
+                      <div style={{ color: 'var(--text-main)', fontWeight: 600 }}>
+                        Latest Snapshot: {safetySnapshots[0].date} ({new Date(safetySnapshots[0].createdAt).toLocaleString()})
+                      </div>
+                      <div style={{ color: 'var(--text-muted)', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <span>Trades: <strong>{safetySnapshots[0].counts.trades}</strong></span>
+                        <span>Bank Entries: <strong>{safetySnapshots[0].counts.bankTransactions}</strong></span>
+                        <span>Subscriptions: <strong>{safetySnapshots[0].counts.subscriptions}</strong></span>
+                        <span>Accounts: <strong>{safetySnapshots[0].counts.brokerAccounts}</strong></span>
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        Total daily snapshots stored: {safetySnapshots.length} (restore available in Backup &amp; Spreadsheet tab).
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: Reference Data (Official Sourced Rates, Lots, Expiries) */}
+            {activeTab === 'reference' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-card" style={{ padding: '14px 18px', border: '1px solid rgba(245, 158, 11, 0.35)', background: 'rgba(245, 158, 11, 0.06)' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600 }}>
+                    टिप: कर (Tax) भरण्यापूर्वी किंवा मोठ्या ट्रेडपूर्वी अधिकृत NSE/BSE/Broker संकेतस्थळावर दर तपासून घ्या. जिथे &quot;Needs verification&quot; लिहिले आहे, ते दर अद्याप अधिकृत पानावरून घेतलेले नाहीत.
+                  </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Official Statutory Tax &amp; Exchange Rates
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '0.75rem' }}>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Options STT (Sell)</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foOptions.sttSellRate.value * 100).toFixed(3)}%</div>
+                      <a href={STATUTORY_RATES.foOptions.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.foOptions.sttSellRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Futures STT (Sell)</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foFutures.sttSellRate.value * 100).toFixed(3)}%</div>
+                      <a href={STATUTORY_RATES.foFutures.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.foFutures.sttSellRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>Equity Intraday STT (Sell)</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.equityIntraday.sttSellRate.value * 100).toFixed(4)}%</div>
+                      <a href={STATUTORY_RATES.equityIntraday.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.equityIntraday.sttSellRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>SEBI Fee &amp; GST</div>
+                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>₹10/Cr + {(STATUTORY_RATES.gstRate.value * 100).toFixed(0)}% GST</div>
+                      <a href={STATUTORY_RATES.gstRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                        Source ({STATUTORY_RATES.gstRate.fetchedAt}) <ExternalLink size={10} />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Broker Schedules &amp; Verification Status
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.75rem' }}>
+                    {Object.entries(OFFICIAL_BROKER_SCHEDULES).map(([broker, sched]) => (
+                      <div key={broker} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+                        <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{broker}</span>
+                        {sched.sourceUrl ? (
+                          <a href={sched.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            Options ₹{sched.optionsFlatFee ?? '—'} · Verified ({sched.fetchedAt}) <ExternalLink size={11} />
+                          </a>
+                        ) : (
+                          <span style={{ color: '#f59e0b' }}>Needs verification / Not fetched</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 10px 0', color: 'var(--text-main)' }}>
+                    Index Lot Sizes &amp; Expiry Rules
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '8px', fontSize: '0.74rem', marginBottom: '12px' }}>
+                    {OFFICIAL_LOT_SIZES.map((entry) => (
+                      <div key={entry.symbolRoot} style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{entry.symbolRoot}</div>
+                        {entry.lotSize !== null ? (
+                          <div style={{ color: '#38bdf8' }}>Lot: {entry.lotSize} (from {entry.effectiveFrom})</div>
+                        ) : (
+                          <div style={{ color: '#f59e0b' }}>Needs verification / Not fetched</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '0.72rem' }}>
+                    {OFFICIAL_EXPIRY_RULES.map((rule) => {
+                      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                      return (
+                        <a
+                          key={rule.symbolRoot}
+                          href={rule.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ padding: '5px 9px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textDecoration: 'none' }}
+                        >
+                          <strong style={{ color: 'var(--text-main)' }}>{rule.symbolRoot}</strong> ({rule.exchange}): {days[rule.expiryDayOfWeek]} ({rule.hasWeekly ? 'Weekly + Monthly' : 'Monthly'})
+                        </a>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
