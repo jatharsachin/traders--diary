@@ -14,6 +14,31 @@ describe('Option Contract Detection (BUG-01)', () => {
   });
 });
 
+describe('Partial Exit Exact Leg Sum (BUG-02)', () => {
+  it('uses exact sum of valid partial exit legs instead of qty * rounded exitPrice', () => {
+    const res = calculateIndianTaxesAndBrokerage(
+      'F&O',
+      'Intraday',
+      'BUY',
+      5000,
+      100,
+      101.28, // rounded average of 2500*100.15 + 2500*102.40
+      undefined,
+      true,
+      [
+        { qty: 2500, price: 100.15 },
+        { qty: 2500, price: 102.40 },
+        { qty: 0, price: 0 },
+      ],
+      undefined,
+      'NIFTY 24000 CE',
+      'CE'
+    );
+    // Exact sellValue = 506375 -> STT = 506375 * 0.0015 = 759.56 (not 759.60 from 506400)
+    expect(res.stt).toBe(759.56);
+  });
+});
+
 describe('Reference Trades Tax & Brokerage Suite (25 Hand-Calculated Trades)', () => {
   it.each(referenceTrades)('$id: $label', (t) => {
     const isOpt = t.optionType === 'CE' || t.optionType === 'PE';

@@ -296,19 +296,22 @@ const computeTradeCalculations = (
     }
   } 
 
-  // Gross PnL (accounting for partial exit legs if present)
-  let effectiveExitPrice = exitPrice;
-  if (trade.partialExits && trade.partialExits.length > 0) {
-    const totalPartialQty = trade.partialExits.reduce((sum, leg) => sum + leg.qty, 0);
-    const totalPartialVal = trade.partialExits.reduce((sum, leg) => sum + (leg.qty * leg.price), 0);
-    if (totalPartialQty > 0) {
-      effectiveExitPrice = totalPartialVal / totalPartialQty;
-    }
-  }
+  // Gross PnL (exact sum over valid partial exit legs where qty > 0 && price > 0)
+  const validExitLegs = (trade.partialExits || []).filter(
+    (leg) => leg && leg.qty > 0 && leg.price > 0
+  );
+  const totalPartialQty = validExitLegs.reduce((sum, leg) => sum + leg.qty, 0);
+  const totalPartialVal = validExitLegs.reduce((sum, leg) => sum + leg.qty * leg.price, 0);
+  const effectiveExitPrice = totalPartialQty > 0 ? totalPartialVal / totalPartialQty : exitPrice;
 
-  const grossPnL = action === 'BUY' 
-    ? (effectiveExitPrice - entryPrice) * qty 
-    : (entryPrice - effectiveExitPrice) * qty;
+  const grossPnL =
+    totalPartialQty > 0 && totalPartialQty === qty
+      ? action === 'BUY'
+        ? totalPartialVal - entryPrice * qty
+        : entryPrice * qty - totalPartialVal
+      : action === 'BUY'
+      ? (effectiveExitPrice - entryPrice) * qty
+      : (entryPrice - effectiveExitPrice) * qty;
 
   // Taxes & Brokerage: NEVER auto-calculate!
   // Brokerage and taxes are only recorded when manually entered or updated by the user (e.g. via Contract Notes / Calendar).

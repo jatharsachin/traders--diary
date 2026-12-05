@@ -17,7 +17,7 @@
 ---
 
 ## BUG-02 — Partial exits sell value uses `qty * rounded average price` instead of exact sum of legs
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `high`
 - **Location**: `src/store/useTradeStore.ts:300-311`, `src/utils/taxEngine.ts:47-49`
 - **What we saw**: `computeTradeCalculations` computes `effectiveExitPrice = totalPartialVal / totalPartialQty`, and `taxEngine.ts` computes `sellValue = qty * (sellPrice || 0)` instead of summing `leg.qty * leg.price` across valid partial exit legs (`qty > 0 && price > 0`), and `TradeLogger.tsx` rounds average exit price to 2 decimals (`Math.round((weightedSum / totalQty) * 100) / 100`).

@@ -90,7 +90,7 @@
 - [x] BUG-04
 - [x] BUG-01
 - [x] BUG-03
-- [ ] BUG-02
+- [x] BUG-02
 - [ ] BUG-05
 - [ ] BUG-08
 - [ ] BUG-06

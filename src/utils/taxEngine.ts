@@ -52,12 +52,25 @@ export function calculateIndianTaxesAndBrokerage(
   }
 
   // Determine buy and sell prices/values based on trade action (BUY = Long, SELL = Short)
-  const isLong = action === 'BUY';
-  const buyPrice = isLong ? entryPrice : exitPrice;
-  const sellPrice = isLong ? exitPrice : entryPrice;
+  const validPartialExits = (partialExits || []).filter(
+    (leg) => leg && leg.qty > 0 && leg.price > 0
+  );
+  const partialExitsValue = validPartialExits.reduce(
+    (sum, leg) => sum + leg.qty * leg.price,
+    0
+  );
 
-  const buyValue = qty * (buyPrice || 0);
-  const sellValue = qty * (sellPrice || 0);
+  const isLong = action === 'BUY';
+  const buyValue = isLong
+    ? qty * (entryPrice || 0)
+    : validPartialExits.length > 0
+    ? partialExitsValue
+    : qty * (exitPrice || 0);
+  const sellValue = isLong
+    ? validPartialExits.length > 0
+      ? partialExitsValue
+      : qty * (exitPrice || 0)
+    : qty * (entryPrice || 0);
   const totalTurnover = buyValue + sellValue;
 
   let brokerage = 0;
@@ -67,9 +80,6 @@ export function calculateIndianTaxesAndBrokerage(
   let stampDuty = 0;
   let gst = 0;
 
-  const validPartialExits = (partialExits || []).filter(
-    (leg) => leg && leg.qty > 0 && leg.price > 0
-  );
   const exitLegsCount = validPartialExits.length > 0 ? validPartialExits.length : 1;
 
   // Helper for percentage brokerage exit legs calculation
