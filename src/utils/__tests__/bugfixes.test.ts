@@ -121,3 +121,14 @@ describe('BUG-10: Date-aware getLotSize & exact symbol root matching', () => {
     expect(getLotSize('SENSEX 80000 CE', '2026-12-05')).toBe(20);
   });
 });
+
+describe('BUG-12: Yahoo proxy host allow-list', () => {
+  it('allows only https Yahoo Finance hosts and rejects arbitrary URLs', async () => {
+    // @ts-expect-error untyped serverless JS module
+    const mod = await import('../../../api/yahoo-proxy.js');
+    expect(mod.isAllowedYahooUrl('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI')).toBe(true);
+    expect(mod.isAllowedYahooUrl('https://query2.finance.yahoo.com/v7/finance/quote')).toBe(true);
+    expect(mod.isAllowedYahooUrl('https://evil.example.com/steal')).toBe(false);
+    expect(mod.isAllowedYahooUrl('http://169.254.169.254/latest/meta-data/')).toBe(false);
+  });
+});

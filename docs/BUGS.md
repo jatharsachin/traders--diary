@@ -137,7 +137,7 @@
 - **Example how it breaks**: Importing an Equity Delivery trade for `CEAT` (`includes('CE')`) or `PERSISTENT` (`includes('PE')`) sets `segment = 'F&O'`.
 
 ### BUG-12 — `api/yahoo-proxy.js` has open SSRF (no Yahoo Finance host allow-list)
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `critical`
 - **Location**: `api/yahoo-proxy.js:8-19`
 - **What we saw**: `const decodedUrl = decodeURIComponent(url); const res = await fetch(decodedUrl, { headers });`
