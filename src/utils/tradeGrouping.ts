@@ -47,28 +47,24 @@ export function isHedgeLeg1(t: Trade): boolean {
 }
 
 /**
- * Groups paired hedge / spread legs into a unified position to prevent duplicate notes,
- * double-counting mistake decisions, and redundant UI clutter.
+ * Groups paired hedge / spread legs strictly by explicit `groupId` to prevent
+ * unrelated trades (e.g. with empty `entryTime`) from accidentally merging.
+ * Old trades without `groupId` remain ungrouped.
  */
 export function groupHedgedTrades(trades: Trade[]): GroupedTradePosition[] {
   const processedTradeIds = new Set<string>();
   const groups: GroupedTradePosition[] = [];
 
-  // Index trades by effective date for O(N) lookup instead of O(N^2) scan
-  const byDate = new Map<string, Trade[]>();
+  // Index trades with explicit groupId
+  const byGroupId = new Map<string, Trade[]>();
   for (let i = 0; i < trades.length; i++) {
     const t = trades[i];
-    const dKey = (t.exitDate || t.date || '').substring(0, 10);
-    const list = byDate.get(dKey);
-    if (list) list.push(t);
-    else byDate.set(dKey, [t]);
+    if (t.groupId) {
+      const list = byGroupId.get(t.groupId);
+      if (list) list.push(t);
+      else byGroupId.set(t.groupId, [t]);
+    }
   }
-
-  const containsExactSymbol = (notes: string | undefined, symbol: string | undefined): boolean => {
-    if (!notes || !symbol) return false;
-    const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?:^|[^A-Z0-9])${escaped}(?:$|[^A-Z0-9])`, 'i').test(notes);
-  };
 
   for (let i = 0; i < trades.length; i++) {
     const t = trades[i];
@@ -76,73 +72,22 @@ export function groupHedgedTrades(trades: Trade[]): GroupedTradePosition[] {
 
     let leg1: Trade = t;
     let leg2: Trade | undefined = undefined;
-    const dKey = (t.exitDate || t.date || '').substring(0, 10);
-    const sameDayCandidates = byDate.get(dKey) || [];
 
-    if (isHedgeLeg(t)) {
-      // t is a hedge leg; look for its sibling leg1
-      const sibling = sameDayCandidates.find(other =>
-        other.id !== t.id &&
-        !processedTradeIds.has(other.id) &&
-        (
-          containsExactSymbol(t.notes, other.symbol) ||
-          (
-            (other.entryTime === t.entryTime || !t.entryTime || !other.entryTime) &&
-            (other.brokerAccountId === t.brokerAccountId || other.broker === t.broker) &&
-            (
-              other.tags?.includes('#spread_leg1') ||
-              other.tags?.includes('#hedged') ||
-              (other.strategy && t.strategy && other.strategy === t.strategy) ||
-              (cleanHedgeNote(other.notes) && cleanHedgeNote(other.notes) === cleanHedgeNote(t.notes))
-            )
-          )
-        )
+    if (t.groupId) {
+      const groupMembers = (byGroupId.get(t.groupId) || []).filter(
+        (m) => !processedTradeIds.has(m.id)
       );
-
-      if (sibling) {
-        leg1 = sibling;
-        leg2 = t;
-      } else {
-        leg1 = t;
-      }
-    } else {
-      // t is potential leg1, search for leg2
-      const sibling = sameDayCandidates.find(other =>
-        other.id !== t.id &&
-        !processedTradeIds.has(other.id) &&
-        (
-          containsExactSymbol(other.notes, t.symbol) ||
-          (
-            (other.entryTime === t.entryTime || !t.entryTime || !other.entryTime) &&
-            (other.brokerAccountId === t.brokerAccountId || other.broker === t.broker) &&
-            (
-              isHedgeLeg(other) ||
-              other.tags?.includes('#spread_leg2') ||
-              other.tags?.includes('#hedge_leg') ||
-              (other.tags?.includes('#hedged') && other.action !== t.action) ||
-              (
-                other.strategy && 
-                t.strategy && 
-                other.strategy === t.strategy && 
-                other.action !== t.action &&
-                cleanHedgeNote(other.notes) === cleanHedgeNote(t.notes) && 
-                cleanHedgeNote(t.notes).length > 0
-              )
-            )
-          )
-        )
-      );
-
-      if (sibling) {
-        if (isHedgeLeg(sibling)) {
-          leg1 = t;
-          leg2 = sibling;
-        } else if (t.action === 'SELL' && sibling.action === 'BUY') {
-          leg1 = t;
-          leg2 = sibling;
-        } else {
-          leg1 = t;
-          leg2 = sibling;
+      if (groupMembers.length >= 2) {
+        const secondary = groupMembers.find((m) => m.id !== t.id && isHedgeLeg(m))
+          || groupMembers.find((m) => m.id !== t.id);
+        if (secondary) {
+          if (isHedgeLeg(t) && !isHedgeLeg(secondary)) {
+            leg1 = secondary;
+            leg2 = t;
+          } else {
+            leg1 = t;
+            leg2 = secondary;
+          }
         }
       }
     }

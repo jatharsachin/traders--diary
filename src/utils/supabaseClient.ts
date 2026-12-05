@@ -48,7 +48,8 @@ export function prepareTradeForCloud(trade: any, userId: string) {
     holdingType: trade.holdingType || undefined,
     mistakes: Array.isArray(trade.mistakes) ? trade.mistakes : undefined,
     partialExits: Array.isArray(trade.partialExits) ? trade.partialExits : undefined,
-    chartUrl: trade.chartUrl || undefined
+    chartUrl: trade.chartUrl || undefined,
+    groupId: trade.groupId || undefined
   };
 
   let cleanNotes = trade.notes || '';
@@ -168,7 +169,8 @@ export function parseTradeFromCloud(dbRow: any): Trade {
     brokerAccountId: metadata.brokerAccountId || '',
     useManualCharges: !!metadata.useManualCharges,
     manualBrokerage: metadata.manualBrokerage !== undefined ? Number(metadata.manualBrokerage) : 0,
-    manualTaxes: metadata.manualTaxes !== undefined ? Number(metadata.manualTaxes) : 0
+    manualTaxes: metadata.manualTaxes !== undefined ? Number(metadata.manualTaxes) : 0,
+    groupId: metadata.groupId || undefined
   };
 }
 

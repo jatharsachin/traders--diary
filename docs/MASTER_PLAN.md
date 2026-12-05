@@ -94,7 +94,7 @@
 - [x] BUG-05
 - [x] BUG-08
 - [x] BUG-06 (resolved in Phase 3)
-- [ ] BUG-09
+- [x] BUG-09
 - [ ] BUG-07
 - [ ] BUG-10
 - [ ] BUG-11+ (by severity)

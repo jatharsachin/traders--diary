@@ -62,6 +62,9 @@ export interface Trade {
   // Broker details
   broker?: Broker;
   brokerAccountId?: string; // Links to specific broker-user account
+
+  // Explicit spread / multi-leg group identifier
+  groupId?: string;
 }
 
 export interface Setup {

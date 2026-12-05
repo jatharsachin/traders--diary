@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { getTradeTaxCategory } from '../taxCategory';
 import { computeRiskReward } from '../riskReward';
+import { groupHedgedTrades } from '../tradeGrouping';
+import type { Trade } from '../../types';
 
 describe('BUG-05: Holding period uses parseLocalYYYYMMDD & excludes short trades from LTCG', () => {
   it('never classifies a short (SELL) Equity Delivery trade as LTCG', () => {
@@ -39,5 +41,56 @@ describe('BUG-08: Directional R:R and plannedRR', () => {
     expect(computeRiskReward('BUY', 100, 120, 90, 130)).toEqual({ actualRR: 2, plannedRR: 3 });
     expect(computeRiskReward('SELL', 100, 80, 110, 70)).toEqual({ actualRR: 2, plannedRR: 3 });
     expect(computeRiskReward('SELL', 100, 110, 110, 70)).toEqual({ actualRR: -1, plannedRR: 3 });
+  });
+});
+
+describe('BUG-09: Group spreads strictly by groupId', () => {
+  const baseTrade = (overrides: Partial<Trade>): Trade => ({
+    id: 't1',
+    date: '2026-06-01',
+    entryTime: '',
+    exitTime: '10:00',
+    segment: 'F&O',
+    product: 'Intraday',
+    action: 'SELL',
+    symbol: 'NIFTY 24000 CE',
+    qty: 65,
+    entryPrice: 100,
+    exitPrice: 80,
+    slippagePoints: 0,
+    stopLoss: 0,
+    target: 0,
+    strategy: 'Iron Condor',
+    rulesFollowed: [],
+    emotion: 'Calm',
+    mistake: 'None',
+    notes: 'Same strategy note',
+    isExpiryDay: false,
+    durationMinutes: 45,
+    grossPnL: 1300,
+    brokerage: 40,
+    taxes: 10,
+    netPnL: 1250,
+    roi: 10,
+    actualRR: null,
+    brokerAccountId: 'acc-1',
+    ...overrides,
+  });
+
+  it('does NOT merge unrelated trades without groupId even when entryTime is empty', () => {
+    const t1 = baseTrade({ id: 't1', action: 'SELL', symbol: 'NIFTY 24000 CE' });
+    const t2 = baseTrade({ id: 't2', action: 'BUY', symbol: 'NIFTY 24200 CE' });
+    const grouped = groupHedgedTrades([t1, t2]);
+    expect(grouped).toHaveLength(2);
+    expect(grouped[0].isHedgedSpread).toBe(false);
+    expect(grouped[1].isHedgedSpread).toBe(false);
+  });
+
+  it('groups two trades sharing the same groupId', () => {
+    const t1 = baseTrade({ id: 't1', action: 'SELL', groupId: 'spread-1' });
+    const t2 = baseTrade({ id: 't2', action: 'BUY', groupId: 'spread-1' });
+    const grouped = groupHedgedTrades([t1, t2]);
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].isHedgedSpread).toBe(true);
   });
 });

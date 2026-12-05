@@ -999,6 +999,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
 
       const cleanTags = parsedTags.filter(t => !['#spread_leg1', '#spread_leg2', '#hedge_leg', '#hedged'].includes(t.toLowerCase()));
       const finalExitDate = formData.product === 'Delivery' ? (formData.exitDate || formData.date) : formData.date;
+      const spreadGroupId = `spread-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
       const finalTradeData = {
         ...formData,
@@ -1006,6 +1007,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
         mistakes: cleanMistakes,
         symbol: leg1Symbol,
         exitDate: finalExitDate,
+        groupId: spreadGroupId,
         tags: [...cleanTags, '#spread_leg1', '#hedged'],
       };
 
@@ -1021,6 +1023,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
         entryPrice: leg2EntryPrice,
         exitPrice: leg2ExitPrice,
         exitDate: finalExitDate,
+        groupId: spreadGroupId,
         tags: [...cleanTags, '#spread_leg2', '#hedge_leg', '#hedged'],
         notes: (formData.notes ? formData.notes.replace(/\(Hedge Leg.*?\)/gi, '').trim() + ' ' : '') + `(Hedge Leg for ${leg1Symbol})`,
       };

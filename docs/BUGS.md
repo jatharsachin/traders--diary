@@ -103,7 +103,7 @@
 ---
 
 ## BUG-09 — `groupHedgedTrades` merges unrelated trades when `entryTime` is empty
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `medium`
 - **Location**: `src/utils/tradeGrouping.ts:90-98` (and leg1 branch below line 100)
 - **What we saw**:
