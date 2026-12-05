@@ -549,6 +549,12 @@ body,
 }
 
 /* ---------------- Phase 5: UI Density (Compact vs Comfortable) ---------------- */
+@media (max-width: 639px) {
+  .hide-below-640 {
+    display: none !important;
+  }
+}
+
 [data-density="compact"] .glass-card {
   padding: 10px 12px !important;
 }
