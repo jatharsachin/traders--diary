@@ -27,7 +27,7 @@
 - [x] Trade Logger (`src/components/TradeLogger.tsx`)
 - [x] Calendar (`src/components/TradingCalendar.tsx`)
 - [x] DayBook (`src/components/DayBook.tsx`)
-- [ ] Ledger (`src/components/Ledger.tsx`)
+- [x] Ledger (`src/components/Ledger.tsx`)
 - [ ] Taxation (`src/components/Taxation.tsx`)
 - [ ] Strategy Manager (`src/components/StrategyManager.tsx`)
 - [ ] Settings (`src/components/ProfileSettingsModal.tsx` — including Security & Reference-data tabs)
@@ -63,7 +63,7 @@
 | Trade Logger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Calendar | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | DayBook | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Ledger | Pending | Pending | Pending |
+| Ledger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Taxation | Pending | Pending | Pending |
 | Strategy Manager | Pending | Pending | Pending |
 | Settings | Pending | Pending | Pending |
