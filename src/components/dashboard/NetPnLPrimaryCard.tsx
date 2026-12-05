@@ -1,6 +1,5 @@
 import React from 'react';
 import { IndianRupee } from 'lucide-react';
-import { Sparkline } from './Sparkline';
 
 interface NetPnLPrimaryCardProps {
   displayNetPnL: number;
@@ -34,7 +33,6 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
   totalInvReturns,
   isPnlVisible,
   formatCurrency,
-  sparklineValues = [],
   periodDeltaPct = null,
 }) => {
   return (
@@ -77,16 +75,6 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
                 title="Current month Net P&L vs previous month"
               >
                 {periodDeltaPct >= 0 ? '+' : ''}{periodDeltaPct.toFixed(1)}% vs last mo
-              </span>
-            )}
-            {isPnlVisible && sparklineValues.length >= 2 && (
-              <span style={{ marginLeft: '6px', display: 'inline-flex', alignItems: 'center' }} title="Last 30 trading days">
-                <Sparkline
-                  values={sparklineValues}
-                  width={56}
-                  height={20}
-                  color={displayNetPnL >= 0 ? 'var(--profit)' : 'var(--loss)'}
-                />
               </span>
             )}
           </div>

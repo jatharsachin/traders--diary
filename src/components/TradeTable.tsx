@@ -13,13 +13,14 @@ import { BrokerBadge } from './BrokerBadge';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { generateMonthlyPDFReport } from '../utils/monthlyStatementPdf';
-import { PageFilterBar } from './ui/PageFilterBar';
 import { formatIndianTable } from '../utils/indianCurrency';
 
 interface TradeTableProps {
   onEditTrade: (id: string) => void;
   onDuplicateTrade?: (id: string) => void;
   activeAccountId?: string;
+  selectedSegment?: string;
+  onSegmentChange?: (segment: string) => void;
   initialDateFilter?: string | null;
   onClearDateFilter?: () => void;
   onOpenImport?: () => void;
@@ -29,6 +30,8 @@ export function TradeTable({
   onEditTrade, 
   onDuplicateTrade,
   activeAccountId,
+  selectedSegment: controlledSegment,
+  onSegmentChange,
   initialDateFilter = null,
   onClearDateFilter,
   onOpenImport
@@ -155,7 +158,9 @@ export function TradeTable({
   const [outcomeFilter, setOutcomeFilter] = useState<'ALL' | 'WIN' | 'LOSS'>('ALL');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [selectedTag, setSelectedTag] = useState('');
-  const [selectedSegment, setSelectedSegment] = useState<string>('All');
+  const [internalSegment, setInternalSegment] = useState<string>('All');
+  const selectedSegment = controlledSegment ?? internalSegment;
+  const setSelectedSegment = onSegmentChange ?? setInternalSegment;
   const [selectedAction, setSelectedAction] = useState<string>('All');
   const [selectedStrategy, setSelectedStrategy] = useState<string>('All');
   const [selectedMistake, setSelectedMistake] = useState<string>('All');
@@ -558,12 +563,6 @@ export function TradeTable({
 
   return (
     <div className="glass-card animate-tab-panel" style={{ padding: '18px 20px' }}>
-      <PageFilterBar
-        fy={selectedFY}
-        accountLabel={activeAccountId || 'Combined'}
-        segment={selectedSegment}
-        onSegmentChange={setSelectedSegment}
-      />
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
         <div>

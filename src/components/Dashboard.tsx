@@ -19,7 +19,6 @@ import { toast } from '../utils/toast';
 import { NetPnLPrimaryCard } from './dashboard/NetPnLPrimaryCard';
 import { EquityCurveChart } from './dashboard/EquityCurveChart';
 import { BrokerPerformanceSection } from './dashboard/BrokerPerformanceSection';
-import { PageFilterBar } from './ui/PageFilterBar';
 import { formatIndianCard } from '../utils/indianCurrency';
 
 
@@ -43,13 +42,17 @@ export function Dashboard({
   onNavigateToTab,
   onSelectDateFilter,
   onSelectDayBookDate,
-  onEditTrade
+  onEditTrade,
+  selectedSegment: controlledSegment,
+  onSegmentChange
 }: { 
   activeAccountId?: string; 
   onNavigateToTab?: (tab: any) => void;
   onSelectDateFilter?: (date: string) => void;
   onSelectDayBookDate?: (date: string) => void;
   onEditTrade?: (id: string) => void;
+  selectedSegment?: string;
+  onSegmentChange?: (segment: string) => void;
 }) {
   const {
     trades: allTrades,
@@ -117,7 +120,9 @@ export function Dashboard({
   }, [allInvestments, activeAccountIds, activeAccountId, brokerAccounts]);
   
   const [selectedBroker, setSelectedBroker] = useState<string>('All');
-  const [selectedSegment, setSelectedSegment] = useState<string>('All');
+  const [internalSegment, setInternalSegment] = useState<string>('All');
+  const selectedSegment = controlledSegment ?? internalSegment;
+  const setSelectedSegment = onSegmentChange ?? setInternalSegment;
   const [showCombined, setShowCombined] = useState(false);
   const [selectedChartMonth, setSelectedChartMonth] = useState<string>('');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -1283,12 +1288,6 @@ export function Dashboard({
 
   return (
     <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <PageFilterBar
-        fy={selectedFY}
-        accountLabel={activeAccountId}
-        segment={selectedSegment}
-        onSegmentChange={setSelectedSegment}
-      />
 
       {/* Compact 6-Value Executive Strip */}
       <div className="dashboard-exec-strip">

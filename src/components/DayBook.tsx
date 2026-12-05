@@ -9,7 +9,6 @@ import {
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { DateRangePicker } from './ui';
-import { PageFilterBar } from './ui/PageFilterBar';
 
 interface DayBookProps {
   activeAccountId?: string;
@@ -558,7 +557,6 @@ export function DayBook({
 
   return (
     <div className="glass-card animate-tab-panel" style={{ padding: '18px 20px' }}>
-      <PageFilterBar fy={selectedFY} accountLabel={activeAccountId} />
       {/* Header section with Range filters and print */}
       <div 
         style={{ 

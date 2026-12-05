@@ -201,6 +201,7 @@ export default function App() {
   // Nifty live index ticker via /api/yahoo-proxy (starts as null -> "--")
   const { niftyPrice, niftyChange, niftyFlash } = useNiftyTicker();
   const [isStatusPopoverOpen, setIsStatusPopoverOpen] = useState(false);
+  const [selectedSegment, setSelectedSegment] = useState<string>('All');
 
   const {
     trades: allTrades, 
@@ -1638,6 +1639,34 @@ export default function App() {
                   </option>
                 ))}
               </select>
+
+              {/* Segment Filter Select */}
+              <select
+                value={selectedSegment}
+                onChange={(e) => setSelectedSegment(e.target.value)}
+                aria-label="Filter by Segment"
+                className="hide-below-640"
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  fontFamily: 'var(--font-sans)',
+                  letterSpacing: '-0.01em',
+                  padding: '2px 12px',
+                  background: 'var(--bg-card)',
+                  color: 'var(--text-main)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '9999px',
+                  height: '32px',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="All">All Segments</option>
+                <option value="Options">Options</option>
+                <option value="Futures">Futures</option>
+                <option value="Equity">Equity</option>
+                <option value="Commodity">Commodity</option>
+                <option value="Currency">Currency</option>
+              </select>
             </div>
 
             {/* Right controls: Wealth, Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
@@ -2077,6 +2106,8 @@ export default function App() {
                     setActiveTab('daybook');
                   }}
                   onEditTrade={handleEditTrade}
+                  selectedSegment={selectedSegment}
+                  onSegmentChange={setSelectedSegment}
                 />
               </ErrorBoundary>
             )}
@@ -2106,7 +2137,9 @@ export default function App() {
                 <TradeTable 
                   onEditTrade={handleEditTrade} 
                   onDuplicateTrade={handleDuplicateTrade}
-                  activeAccountId={activeAccountId} 
+                  activeAccountId={activeAccountId}
+                  selectedSegment={selectedSegment}
+                  onSegmentChange={setSelectedSegment}
                   initialDateFilter={selectedDateFilter}
                   onClearDateFilter={() => setSelectedDateFilter(null)}
                   onOpenImport={() => {
