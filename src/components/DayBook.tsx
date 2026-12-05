@@ -12,9 +12,16 @@ import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 interface DayBookProps {
   activeAccountId?: string;
   onOpenDailyNotes?: (date: string) => void;
+  initialDateFilter?: string | null;
+  onClearDateFilter?: () => void;
 }
 
-export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayBookProps) {
+export function DayBook({
+  activeAccountId = 'Combined',
+  onOpenDailyNotes,
+  initialDateFilter,
+  onClearDateFilter,
+}: DayBookProps) {
   const { 
     trades: allTrades, 
     capitalAdjustments: allAdjustments, 
@@ -37,6 +44,15 @@ export function DayBook({ activeAccountId = 'Combined', onOpenDailyNotes }: DayB
   const [selectedPreset, setSelectedPreset] = useState<string>('month');
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
+
+  useEffect(() => {
+    if (initialDateFilter) {
+      setStartDate(initialDateFilter);
+      setEndDate(initialDateFilter);
+      setSelectedPreset('custom');
+      onClearDateFilter?.();
+    }
+  }, [initialDateFilter, onClearDateFilter]);
 
 
 

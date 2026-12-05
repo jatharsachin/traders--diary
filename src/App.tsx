@@ -2073,13 +2073,22 @@ export default function App() {
                     setSelectedDateFilter(date);
                     setActiveTab('logs');
                   }}
+                  onSelectDayBookDate={(date: string) => {
+                    setSelectedDateFilter(date);
+                    setActiveTab('daybook');
+                  }}
                   onEditTrade={handleEditTrade}
                 />
               </ErrorBoundary>
             )}
             {activeTab === 'daybook' && (
               <ErrorBoundary fallbackTitle="The Day Book failed to render">
-                <DayBook activeAccountId={activeAccountId} onOpenDailyNotes={handleOpenDailyNotes} />
+                <DayBook
+                  activeAccountId={activeAccountId}
+                  onOpenDailyNotes={handleOpenDailyNotes}
+                  initialDateFilter={selectedDateFilter}
+                  onClearDateFilter={() => setSelectedDateFilter(null)}
+                />
               </ErrorBoundary>
             )}
 

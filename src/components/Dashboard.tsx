@@ -40,11 +40,13 @@ export function Dashboard({
   activeAccountId = 'Combined', 
   onNavigateToTab,
   onSelectDateFilter,
+  onSelectDayBookDate,
   onEditTrade
 }: { 
   activeAccountId?: string; 
   onNavigateToTab?: (tab: any) => void;
   onSelectDateFilter?: (date: string) => void;
+  onSelectDayBookDate?: (date: string) => void;
   onEditTrade?: (id: string) => void;
 }) {
   const {
@@ -1747,6 +1749,7 @@ export function Dashboard({
         trades={trades}
         investments={investments}
         onSelectDateFilter={onSelectDateFilter}
+        onOpenDayBookDate={onSelectDayBookDate}
       />
 
       {/* Grid 2: Return Periods & Consistency Streaks */}

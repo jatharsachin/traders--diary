@@ -75,3 +75,19 @@
 |---|---|---|---|---|---|
 | 2026-12-05 UI Baseline | 2 (fixture) | 2 (fixture) | 1 (fixture) | 2 (fixture) | Real storage untouched (0/0/0/0); `safetyLayer.test.ts` verified |
 | 2026-12-05 UI Phases 1-6 | 2 (fixture) | 2 (fixture) | 1 (fixture) | 2 (fixture) | All 42/42 tests pass; zero data keys or stored records modified |
+
+---
+
+## UI Upgrades V1–V12 Checklist (Branch `ui/upgrades-v3`, Tag `backup-before-ui-v3`)
+- [x] V1: Dashboard daily P&L heatmap for selected FY + click cell -> DayBook on that date
+- [ ] V2: Equity curve drawdown shading under running peak + max drawdown marker (value & dates)
+- [ ] V3: Metric cards 30-trading-day sparkline + period comparison badge
+- [ ] V4: Shared date-range picker with presets (Today, This week, This month, This FY, Last FY, Custom)
+- [ ] V5: Trade Logger symbol autocomplete, "Copy last trade" button, Enter to submit, Esc to close
+- [ ] V6: Keyboard shortcuts (`N`, `/`, `?` shortcut modal, `Esc`), disabled in inputs
+- [ ] V7: Command palette global search (symbol, strategy, mistake tags, notes -> date, symbol, net P&L -> Enter opens detail)
+- [ ] V8: Tables column chooser (per-table `localStorage` UI key) & visible-rows/columns Export CSV
+- [ ] V9: Header sync indicator (`Synced / Pending / Offline / Error`) with last sync tooltip
+- [ ] V10: Undo for single-trade delete (5-second toast with Undo)
+- [ ] V11: Mistakes panel horizontal bar chart (count & net loss) + click filter
+- [ ] V12: Print stylesheet + "Print / Save as PDF" button for Taxation & FY summary
