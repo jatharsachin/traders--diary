@@ -25,7 +25,7 @@
 
 ### Phase 4: Remaining Screens (One Commit Each)
 - [x] Trade Logger (`src/components/TradeLogger.tsx`)
-- [ ] Calendar (`src/components/TradingCalendar.tsx`)
+- [x] Calendar (`src/components/TradingCalendar.tsx`)
 - [ ] DayBook (`src/components/DayBook.tsx`)
 - [ ] Ledger (`src/components/Ledger.tsx`)
 - [ ] Taxation (`src/components/Taxation.tsx`)
@@ -61,7 +61,7 @@
 | App Shell / Login | `docs/ui-shots/auth-before-1440.png` / `docs/ui-shots/auth-after-1440.png` | `docs/ui-shots/auth-before-390.png` / `docs/ui-shots/auth-after-390.png` | Complete |
 | Dashboard | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Trade Logger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Calendar | Pending | Pending | Pending |
+| Calendar | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | DayBook | Pending | Pending | Pending |
 | Ledger | Pending | Pending | Pending |
 | Taxation | Pending | Pending | Pending |
