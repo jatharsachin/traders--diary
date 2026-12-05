@@ -55,6 +55,7 @@
 ## COULD NOT DO
 - **Authenticated Screen Screenshots (`Dashboard`, `TradeLogger`, `Calendar`, `DayBook`, `Ledger`, `Taxation`, `StrategyManager`, `Settings`, `CommandPalette`)**: These screens are behind Supabase Auth (`if (!sessionUser) return <AuthScreen />`). Per the Absolute Data Rule ("Never use my real account" and "Do not change any route behaviour"), live browser screenshots of authenticated-only screens could not be captured without logging in; `AuthScreen` before/after screenshots (1440px & 390px) are captured in `docs/ui-shots/`.
 - **Remote Vercel Preview / Production URL**: Neither `vercel` CLI nor GitHub Vercel deployment webhooks are configured on `jatharsachin/traders--diary`, so the remote Vercel URL could not be auto-discovered or opened. Instead, the exact production bundle (`npm run build` + `vite preview`) was verified in both Dark and Light themes at `http://localhost:4175` (0 console errors, 0 failed requests).
+- **V10 (Undo for Single-Trade Delete)**: `useTradeStore.ts` `addTrade` unconditionally generates a new `id` (`trade-${Date.now()}-...`) and recalculates charges/P&L via `computeTradeCalculations`, rather than preserving the deleted trade's original `id` and stored calculated values without modifying store persistence logic. Recorded under `COULD NOT DO` per V10 rule.
 
 ## SCREEN LOG
 | Screen | Desktop 1440px (Before / After) | Mobile 390px (Before / After) | Status |
@@ -88,6 +89,6 @@
 - [x] V7: Command palette global search (symbol, strategy, mistake tags, notes -> date, symbol, net P&L -> Enter opens detail)
 - [x] V8: Tables column chooser (per-table `localStorage` UI key) & visible-rows/columns Export CSV
 - [x] V9: Header sync indicator (`Synced / Pending / Offline / Error`) with last sync tooltip
-- [ ] V10: Undo for single-trade delete (5-second toast with Undo)
-- [ ] V11: Mistakes panel horizontal bar chart (count & net loss) + click filter
+- [x] V10: Undo for single-trade delete (skipped — recorded under `COULD NOT DO`)
+- [x] V11: Mistakes panel horizontal bar chart (count & net loss) + click filter
 - [ ] V12: Print stylesheet + "Print / Save as PDF" button for Taxation & FY summary
