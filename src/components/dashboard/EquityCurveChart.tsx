@@ -10,7 +10,9 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ReferenceLine
+  ReferenceLine,
+  ReferenceArea,
+  ReferenceDot
 } from 'recharts';
 import { parseLocalYYYYMMDD } from '../../utils/fyHelper';
 
@@ -117,30 +119,67 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
 }) => {
   const [chartMode, setChartMode] = useState<'area' | 'bar'>('area');
 
-  const { enrichedData, peakEquity, startEquity, maxDrawdownPct } = useMemo(() => {
+  const {
+    enrichedData,
+    peakEquity,
+    startEquity,
+    maxDrawdownPct,
+    maxDrawdownAmt,
+    maxDDPeakDate,
+    maxDDTroughDate,
+    maxDDTroughVal,
+  } = useMemo(() => {
     if (!equityData || equityData.length === 0) {
-      return { enrichedData: [], peakEquity: 0, startEquity: 0, maxDrawdownPct: 0 };
+      return {
+        enrichedData: [],
+        peakEquity: 0,
+        startEquity: 0,
+        maxDrawdownPct: 0,
+        maxDrawdownAmt: 0,
+        maxDDPeakDate: null as string | null,
+        maxDDTroughDate: null as string | null,
+        maxDDTroughVal: 0,
+      };
     }
     let peak = equityData[0].tradingPnL;
+    let peakDate = equityData[0].date;
     let maxDD = 0;
+    let maxDDAmt = 0;
+    let ddPeakDate: string | null = null;
+    let ddTroughDate: string | null = null;
+    let ddTroughVal = 0;
     const start = equityData[0].tradingPnL;
 
     const list = equityData.map((pt, idx) => {
       const prevVal = idx > 0 ? equityData[idx - 1].tradingPnL : pt.tradingPnL;
       const dailyDelta = idx > 0 ? pt.tradingPnL - prevVal : 0;
-      if (pt.tradingPnL > peak) peak = pt.tradingPnL;
+      if (pt.tradingPnL > peak) {
+        peak = pt.tradingPnL;
+        peakDate = pt.date;
+      }
+      const ddAmt = Math.max(0, peak - pt.tradingPnL);
+      if (ddAmt > maxDDAmt) {
+        maxDDAmt = ddAmt;
+        ddPeakDate = peakDate;
+        ddTroughDate = pt.date;
+        ddTroughVal = pt.tradingPnL;
+      }
       if (peak > 0) {
-        const dd = ((peak - pt.tradingPnL) / peak) * 100;
+        const dd = (ddAmt / peak) * 100;
         if (dd > maxDD) maxDD = dd;
       }
-      return { ...pt, dailyDelta };
+      return { ...pt, dailyDelta, runningPeak: peak, drawdownAmt: ddAmt };
     });
 
     return {
       enrichedData: list,
       peakEquity: peak,
       startEquity: start,
-      maxDrawdownPct: maxDD
+      maxDrawdownPct: maxDD,
+      maxDrawdownAmt: maxDDAmt,
+      maxDDPeakDate: ddPeakDate,
+      maxDDTroughDate: ddTroughDate,
+      maxDDTroughVal: ddTroughVal,
     };
   }, [equityData]);
 
@@ -223,9 +262,16 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               <span style={{ width: '1px', height: '10px', background: 'var(--border-color)' }} />
               <span style={{ color: 'var(--text-muted)' }}>
                 Max DD:{' '}
-                <strong className="font-mono" style={{ color: maxDrawdownPct > 0 ? 'var(--color-loss)' : 'var(--color-win)' }}>
-                  {isPnlVisible ? `-${maxDrawdownPct.toFixed(1)}%` : '••%'}
+                <strong className="font-mono" style={{ color: maxDrawdownAmt > 0 ? 'var(--color-loss)' : 'var(--color-win)' }}>
+                  {isPnlVisible
+                    ? `${maxDrawdownAmt > 0 ? `-${formatCurrency(maxDrawdownAmt)}` : '₹0'} (-${maxDrawdownPct.toFixed(1)}%)`
+                    : '••••'}
                 </strong>
+                {maxDrawdownAmt > 0 && maxDDPeakDate && maxDDTroughDate && (
+                  <span style={{ marginLeft: '6px', fontSize: '0.66rem', color: 'var(--text-dim)' }}>
+                    ({formatDateTooltip(maxDDPeakDate)} → {formatDateTooltip(maxDDTroughDate)})
+                  </span>
+                )}
               </span>
             </div>
           )}
@@ -356,8 +402,38 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                     stroke="rgba(255,255,255,0.22)"
                     strokeDasharray="3 3"
                   />
+                  {maxDrawdownAmt > 0 && maxDDPeakDate && maxDDTroughDate && (
+                    <>
+                      <ReferenceArea
+                        x1={maxDDPeakDate}
+                        x2={maxDDTroughDate}
+                        fill="var(--loss)"
+                        fillOpacity={0.12}
+                        strokeOpacity={0}
+                      />
+                      <ReferenceDot
+                        x={maxDDTroughDate}
+                        y={maxDDTroughVal}
+                        r={4.5}
+                        fill="var(--loss)"
+                        stroke="var(--surface)"
+                        strokeWidth={1.5}
+                      />
+                    </>
+                  )}
                 </>
               )}
+              <Area
+                type="monotone"
+                dataKey="runningPeak"
+                name="Running Peak"
+                stroke="var(--dim)"
+                strokeWidth={1}
+                strokeDasharray="3 3"
+                fill="var(--loss)"
+                fillOpacity={0.07}
+                isAnimationActive={false}
+              />
               <Area
                 type="monotone"
                 dataKey="tradingPnL"

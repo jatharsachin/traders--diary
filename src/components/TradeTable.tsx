@@ -45,6 +45,42 @@ export function TradeTable({
 
   const fyTrades = useMemo(() => filterTradesByFY(allTrades, selectedFY), [allTrades, selectedFY]);
 
+  // V8: Column chooser persisted under NEW UI key (never touches user data keys)
+  const TRADE_COLS = [
+    { key: 'date', label: 'Date & Time' },
+    { key: 'symbol', label: 'Symbol & Setup' },
+    { key: 'broker', label: 'Broker' },
+    { key: 'type', label: 'Type' },
+    { key: 'action', label: 'Action' },
+    { key: 'qty', label: 'Qty' },
+    { key: 'entry', label: 'Entry' },
+    { key: 'exit', label: 'Exit' },
+    { key: 'netPnL', label: 'Net P&L' },
+    { key: 'psychology', label: 'Psychology' },
+  ] as const;
+  type TradeColKey = (typeof TRADE_COLS)[number]['key'];
+  const DEFAULT_VISIBLE_COLS: Record<TradeColKey, boolean> = {
+    date: true, symbol: true, broker: true, type: true, action: true,
+    qty: true, entry: true, exit: true, netPnL: true, psychology: true,
+  };
+  const [visibleCols, setVisibleCols] = useState<Record<TradeColKey, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('tdp_ui_cols_trades');
+      if (saved) return { ...DEFAULT_VISIBLE_COLS, ...JSON.parse(saved) };
+    } catch {}
+    return DEFAULT_VISIBLE_COLS;
+  });
+  const [showColChooser, setShowColChooser] = useState(false);
+  const toggleCol = (key: TradeColKey) => {
+    setVisibleCols((prev) => {
+      const activeCount = Object.values(prev).filter(Boolean).length;
+      if (prev[key] && activeCount <= 1) return prev;
+      const next = { ...prev, [key]: !prev[key] };
+      try { localStorage.setItem('tdp_ui_cols_trades', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
   const fyInvestments = useMemo(() => {
     const purchaseItems = (allInvestments || []).map(i => ({
       id: `${i.id}-buy`,
@@ -323,11 +359,29 @@ export function TradeTable({
       if (!proceed) return;
     }
 
-    const headers = [
-      'Date', 'Entry Time', 'Exit Time', 'Symbol', 'Segment', 'Product', 'Action', 
-      'Qty', 'Entry Price', 'Exit Price', 'Gross P&L', 'Charges', 'Net P&L', 
-      'ROI %', 'Emotion', 'Mistake', 'Setup Type', 'Notes'
+    const exportCols: { visible: boolean; header: string; value: (t: any) => any }[] = [
+      { visible: visibleCols.date, header: 'Date', value: (t) => t.date },
+      { visible: visibleCols.date, header: 'Entry Time', value: (t) => t.entryTime },
+      { visible: visibleCols.date, header: 'Exit Time', value: (t) => t.exitTime },
+      { visible: visibleCols.symbol, header: 'Symbol', value: (t) => t.symbol },
+      { visible: visibleCols.broker, header: 'Broker', value: (t) => t.broker },
+      { visible: visibleCols.type, header: 'Segment', value: (t) => t.segment },
+      { visible: visibleCols.type, header: 'Product', value: (t) => t.product },
+      { visible: visibleCols.action, header: 'Action', value: (t) => t.action },
+      { visible: visibleCols.qty, header: 'Qty', value: (t) => t.qty },
+      { visible: visibleCols.entry, header: 'Entry Price', value: (t) => t.entryPrice },
+      { visible: visibleCols.exit, header: 'Exit Price', value: (t) => t.exitPrice },
+      { visible: visibleCols.netPnL, header: 'Gross P&L', value: (t) => t.grossPnL },
+      { visible: visibleCols.netPnL, header: 'Charges', value: (t) => (t.brokerage + t.taxes).toFixed(2) },
+      { visible: visibleCols.netPnL, header: 'Net P&L', value: (t) => t.netPnL },
+      { visible: visibleCols.netPnL, header: 'ROI %', value: (t) => t.roi.toFixed(2) },
+      { visible: visibleCols.psychology, header: 'Emotion', value: (t) => t.emotion },
+      { visible: visibleCols.psychology, header: 'Mistake', value: (t) => formatTradeMistakes(t) },
+      { visible: visibleCols.symbol, header: 'Setup Type', value: (t) => t.setupType || 'None' },
+      { visible: visibleCols.psychology, header: 'Notes', value: (t) => t.notes || '' },
     ];
+    const activeExportCols = exportCols.filter((c) => c.visible);
+    const headers = activeExportCols.map((c) => c.header);
     
     const sanitizeCsvCell = (val: any) => {
       let str = String(val ?? '');
@@ -337,11 +391,7 @@ export function TradeTable({
       return `"${str.replace(/"/g, '""')}"`;
     };
 
-    const rows = sortedTrades.map((t) => [
-      t.date, t.entryTime, t.exitTime, t.symbol, t.segment, t.product, t.action,
-      t.qty, t.entryPrice, t.exitPrice, t.grossPnL, (t.brokerage + t.taxes).toFixed(2), t.netPnL,
-      t.roi.toFixed(2), t.emotion, formatTradeMistakes(t), t.setupType || 'None', t.notes || ''
-    ]);
+    const rows = sortedTrades.map((t) => activeExportCols.map((c) => c.value(t)));
     
     const csvContent = [
       headers.map(sanitizeCsvCell).join(','),
@@ -587,14 +637,68 @@ export function TradeTable({
             </button>
           )}
 
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', height: '32px' }}
+              onClick={() => setShowColChooser((v) => !v)}
+              title="Show or hide table columns"
+            >
+              <SlidersHorizontal size={13} />
+              <span>Columns</span>
+            </button>
+            {showColChooser && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  right: 0,
+                  zIndex: 50,
+                  minWidth: '180px',
+                  padding: '8px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--surface-elevated)',
+                  border: '1px solid var(--border-strong)',
+                  boxShadow: 'var(--shadow-md)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                }}
+              >
+                {TRADE_COLS.map((col) => (
+                  <label
+                    key={col.key}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '4px 6px',
+                      fontSize: '0.75rem',
+                      color: 'var(--text)',
+                      cursor: 'pointer',
+                      borderRadius: '4px',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visibleCols[col.key]}
+                      onChange={() => toggleCol(col.key)}
+                    />
+                    <span>{col.label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
           <button 
             className="btn btn-secondary" 
             style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', height: '32px' }}
             onClick={exportToCSV}
-            title="Download CSV for Excel/Tax filing"
+            title="Download visible filtered rows & columns as CSV"
           >
             <Download size={14} />
-            <span>CSV</span>
+            <span>Export CSV</span>
           </button>
           <button 
             className="btn btn-secondary" 
@@ -1211,26 +1315,36 @@ export function TradeTable({
           <table className="custom-table trade-table-desktop">
             <thead className="sticky-table-header">
               <tr>
-                <th style={{ cursor: 'pointer' }} onClick={() => handleSort('date')}>
-                  Date & Time <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
-                </th>
-                <th style={{ cursor: 'pointer' }} onClick={() => handleSort('symbol')}>
-                  Symbol & Setup <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
-                </th>
-                <th style={{ cursor: 'pointer', textAlign: 'center' }} onClick={() => handleSort('broker')}>
-                  Broker <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
-                </th>
-                <th style={{ cursor: 'pointer' }} onClick={() => handleSort('segment')}>
-                  Type <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
-                </th>
-                <th style={{ textAlign: 'center' }}>Action</th>
-                <th style={{ textAlign: 'right' }}>Qty</th>
-                <th style={{ textAlign: 'right' }}>Entry</th>
-                <th style={{ textAlign: 'right' }}>Exit</th>
-                <th style={{ cursor: 'pointer', textAlign: 'right' }} onClick={() => handleSort('netPnL')}>
-                  Net P&L <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
-                </th>
-                <th>Psychology</th>
+                {visibleCols.date && (
+                  <th style={{ cursor: 'pointer' }} onClick={() => handleSort('date')}>
+                    Date & Time <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
+                  </th>
+                )}
+                {visibleCols.symbol && (
+                  <th style={{ cursor: 'pointer' }} onClick={() => handleSort('symbol')}>
+                    Symbol & Setup <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
+                  </th>
+                )}
+                {visibleCols.broker && (
+                  <th style={{ cursor: 'pointer', textAlign: 'center' }} onClick={() => handleSort('broker')}>
+                    Broker <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
+                  </th>
+                )}
+                {visibleCols.type && (
+                  <th style={{ cursor: 'pointer' }} onClick={() => handleSort('segment')}>
+                    Type <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
+                  </th>
+                )}
+                {visibleCols.action && <th style={{ textAlign: 'center' }}>Action</th>}
+                {visibleCols.qty && <th style={{ textAlign: 'right' }}>Qty</th>}
+                {visibleCols.entry && <th style={{ textAlign: 'right' }}>Entry</th>}
+                {visibleCols.exit && <th style={{ textAlign: 'right' }}>Exit</th>}
+                {visibleCols.netPnL && (
+                  <th style={{ cursor: 'pointer', textAlign: 'right' }} onClick={() => handleSort('netPnL')}>
+                    Net P&L <ArrowUpDown size={12} style={{ marginLeft: '4px', display: 'inline' }} />
+                  </th>
+                )}
+                {visibleCols.psychology && <th>Psychology</th>}
               </tr>
             </thead>
             <tbody>
@@ -1248,6 +1362,7 @@ export function TradeTable({
                     }}
                     title="Click to select, double-click to edit"
                   >
+                    {visibleCols.date && (
                     <td>
                       <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>
                         {trade.product === 'Delivery' && trade.exitDate && trade.exitDate !== trade.date
@@ -1264,6 +1379,8 @@ export function TradeTable({
                         </span>
                       </div>
                     </td>
+                    )}
+                    {visibleCols.symbol && (
                     <td>
                       <div style={{ fontWeight: 650, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.88rem' }}>
                         <span>{trade.symbol}</span>
@@ -1323,13 +1440,19 @@ export function TradeTable({
                         ))}
                       </div>
                     </td>
+                    )}
+                    {visibleCols.broker && (
                     <td style={{ textAlign: 'center' }}>
                       <BrokerBadge broker={trade.broker} />
                     </td>
+                    )}
+                    {visibleCols.type && (
                     <td>
                       <div style={{ fontSize: '0.78rem', fontWeight: 600 }}>{trade.segment}</div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)' }}>{trade.product}</div>
                     </td>
+                    )}
+                    {visibleCols.action && (
                     <td style={{ textAlign: 'center' }}>
                       <span 
                         className="badge" 
@@ -1346,9 +1469,11 @@ export function TradeTable({
                         {trade.action}
                       </span>
                     </td>
-                    <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right', fontWeight: 600 }}>{trade.qty}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>{trade.entryPrice.toFixed(2)}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>{trade.exitPrice.toFixed(2)}</td>
+                    )}
+                    {visibleCols.qty && <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right', fontWeight: 600 }}>{trade.qty}</td>}
+                    {visibleCols.entry && <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>{trade.entryPrice.toFixed(2)}</td>}
+                    {visibleCols.exit && <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>{trade.exitPrice.toFixed(2)}</td>}
+                    {visibleCols.netPnL && (
                     <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>
                       <div style={{ 
                         fontWeight: 700, 
@@ -1364,6 +1489,8 @@ export function TradeTable({
                         {isPnlVisible ? `Brk: ₹${Math.round(trade.brokerage || 0)} • Chgs: ₹${Math.round(trade.taxes || 0)}` : '••••'}
                       </div>
                     </td>
+                    )}
+                    {visibleCols.psychology && (
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                         <span style={{ 
@@ -1419,6 +1546,7 @@ export function TradeTable({
                         )}
                       </div>
                     </td>
+                    )}
 
                   </tr>
                 );

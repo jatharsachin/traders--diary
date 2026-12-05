@@ -5,7 +5,7 @@ import {
   ScrollText, BookOpen, Receipt, Briefcase, FileSpreadsheet, Target,
   Landmark, LifeBuoy, Settings, CornerDownLeft, X
 } from 'lucide-react';
-import type { Trade } from '../types';
+import { getTradeMistakes, type Trade } from '../types';
 
 export interface CommandItem {
   id: string;
@@ -101,6 +101,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           .filter(t =>
             t.symbol.toLowerCase().includes(q) ||
             (t.strategy || '').toLowerCase().includes(q) ||
+            (t.notes || '').toLowerCase().includes(q) ||
+            getTradeMistakes(t).some(m => m.toLowerCase().includes(q)) ||
+            (t.tags || []).some(tag => tag.toLowerCase().includes(q)) ||
             t.date.includes(q)
           )
           .slice(-8)

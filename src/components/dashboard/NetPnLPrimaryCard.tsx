@@ -1,5 +1,6 @@
 import React from 'react';
 import { IndianRupee } from 'lucide-react';
+import { Sparkline } from './Sparkline';
 
 interface NetPnLPrimaryCardProps {
   displayNetPnL: number;
@@ -15,6 +16,8 @@ interface NetPnLPrimaryCardProps {
   totalInvReturns: number;
   isPnlVisible: boolean;
   formatCurrency: (val: number) => string;
+  sparklineValues?: number[];
+  periodDeltaPct?: number | null;
 }
 
 export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
@@ -30,7 +33,9 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
   totalNetPnL,
   totalInvReturns,
   isPnlVisible,
-  formatCurrency
+  formatCurrency,
+  sparklineValues = [],
+  periodDeltaPct = null,
 }) => {
   return (
     <div 
@@ -65,6 +70,25 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
             <span style={{ fontSize: '0.74rem', fontWeight: 600, color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
               ({displayNetPnL >= 0 ? '+' : ''}{showCombined ? combinedReturnPct.toFixed(1) : tradingReturnPct.toFixed(1)}%)
             </span>
+            {isPnlVisible && periodDeltaPct !== null && (
+              <span
+                className={`tdp-badge ${periodDeltaPct >= 0 ? 'tdp-badge--profit' : 'tdp-badge--loss'}`}
+                style={{ fontSize: '0.62rem', padding: '1px 6px', marginLeft: '4px' }}
+                title="Current month Net P&L vs previous month"
+              >
+                {periodDeltaPct >= 0 ? '+' : ''}{periodDeltaPct.toFixed(1)}% vs last mo
+              </span>
+            )}
+            {isPnlVisible && sparklineValues.length >= 2 && (
+              <span style={{ marginLeft: '6px', display: 'inline-flex', alignItems: 'center' }} title="Last 30 trading days">
+                <Sparkline
+                  values={sparklineValues}
+                  width={56}
+                  height={20}
+                  color={displayNetPnL >= 0 ? 'var(--profit)' : 'var(--loss)'}
+                />
+              </span>
+            )}
           </div>
 
           {totalSubExpenses > 0 && !showCombined && (

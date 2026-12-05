@@ -15,7 +15,7 @@ import { AuthScreen } from './components/AuthScreen';
 
 import { useTradeStore } from './store/useTradeStore';
 import { AccountFilterDropdown } from './components/AccountFilterDropdown';
-import { ThemeToggle } from './components/ui';
+import { ThemeToggle, Modal, SyncStatusBadge } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
@@ -154,6 +154,7 @@ export default function App() {
 
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
   const [profileInitialTab, setProfileInitialTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
   const [profileAutoOpenImport, setProfileAutoOpenImport] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -415,7 +416,7 @@ export default function App() {
     };
   }, [setSessionUser, loadUserData]);
 
-  // Global 'Ctrl+K' Command Palette & 'N' Trade Logger shortcuts
+  // Global 'Ctrl+K', 'N', '/', '?', and 'Esc' keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -423,16 +424,41 @@ export default function App() {
         setIsCommandPaletteOpen((prev) => !prev);
         return;
       }
-      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isLoggerOpen || isDailyNotesOpen || isProfileSettingsOpen || isCommandPaletteOpen) return;
+      if (e.key === 'Escape') {
+        if (isShortcutHelpOpen) { setIsShortcutHelpOpen(false); return; }
+        if (isCommandPaletteOpen) { setIsCommandPaletteOpen(false); return; }
+        if (isProfileSettingsOpen) { setIsProfileSettingsOpen(false); return; }
+        if (isDailyNotesOpen) { setIsDailyNotesOpen(false); return; }
+        if (isCapitalModalOpen) { setIsCapitalModalOpen(false); return; }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setIsShortcutHelpOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '/') {
+        e.preventDefault();
+        const searchEl = document.querySelector<HTMLInputElement>('input[type="search"], input[placeholder*="Search" i]');
+        if (searchEl) {
+          searchEl.focus();
+        } else {
+          setIsCommandPaletteOpen(true);
+        }
+        return;
+      }
+      if (e.key.toLowerCase() !== 'n') return;
+      if (isLoggerOpen || isDailyNotesOpen || isProfileSettingsOpen || isCommandPaletteOpen || isShortcutHelpOpen) return;
       e.preventDefault();
       handleNewTrade();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isLoggerOpen, isDailyNotesOpen, isProfileSettingsOpen, isCommandPaletteOpen]);
+  }, [isLoggerOpen, isDailyNotesOpen, isProfileSettingsOpen, isCommandPaletteOpen, isShortcutHelpOpen, isCapitalModalOpen]);
 
   // Centralized Investments Price Sync on Startup
   useEffect(() => {
@@ -1778,6 +1804,9 @@ export default function App() {
                 <LiveClock />
               </div>
 
+              {/* V9: Header Sync Indicator */}
+              <SyncStatusBadge />
+
 
               {/* Theme Toggle */}
               <ThemeToggle />
@@ -2073,13 +2102,22 @@ export default function App() {
                     setSelectedDateFilter(date);
                     setActiveTab('logs');
                   }}
+                  onSelectDayBookDate={(date: string) => {
+                    setSelectedDateFilter(date);
+                    setActiveTab('daybook');
+                  }}
                   onEditTrade={handleEditTrade}
                 />
               </ErrorBoundary>
             )}
             {activeTab === 'daybook' && (
               <ErrorBoundary fallbackTitle="The Day Book failed to render">
-                <DayBook activeAccountId={activeAccountId} onOpenDailyNotes={handleOpenDailyNotes} />
+                <DayBook
+                  activeAccountId={activeAccountId}
+                  onOpenDailyNotes={handleOpenDailyNotes}
+                  initialDateFilter={selectedDateFilter}
+                  onClearDateFilter={() => setSelectedDateFilter(null)}
+                />
               </ErrorBoundary>
             )}
 
@@ -2238,6 +2276,54 @@ export default function App() {
 
         {/* Global Toast Notifications */}
         <ToastContainer />
+
+      {/* V6: Keyboard Shortcuts Reference Modal (?) */}
+      <Modal
+        isOpen={isShortcutHelpOpen}
+        onClose={() => setIsShortcutHelpOpen(false)}
+        title="Keyboard Shortcuts"
+        subtitle="Quick navigation & trade entry shortcuts (disabled while typing in inputs)"
+        maxWidth="440px"
+        closeOnBackdropClick={true}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: 'var(--text-sm)' }}>
+          {[
+            { key: 'N', desc: 'Log new trade' },
+            { key: '/', desc: 'Focus search or open Command Palette' },
+            { key: 'Ctrl + K', desc: 'Open global Command Palette' },
+            { key: '?', desc: 'Show / hide this shortcuts modal' },
+            { key: 'Esc', desc: 'Close active modal or dialog' },
+          ].map((item) => (
+            <div
+              key={item.key}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <span style={{ color: 'var(--text)' }}>{item.desc}</span>
+              <kbd
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 'var(--text-xs)',
+                  padding: '2px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  background: 'var(--surface-elevated)',
+                  border: '1px solid var(--border-strong)',
+                  color: 'var(--text)',
+                }}
+              >
+                {item.key}
+              </kbd>
+            </div>
+          ))}
+        </div>
+      </Modal>
       </Suspense>
 
       {/* Modern Terminal Footer */}

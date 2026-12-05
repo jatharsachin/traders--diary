@@ -756,7 +756,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
             }}
           >
             <Printer size={13} />
-            <span>Print</span>
+            <span>Print / Save as PDF</span>
           </button>
         </div>
       </div>

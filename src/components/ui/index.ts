@@ -9,3 +9,5 @@ export { Table, type TableProps, type TableColumn } from './Table';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { ThemeToggle } from './ThemeToggle';
+export { DateRangePicker, computePresetRange, type DateRangePickerProps, type DateRangePreset } from './DateRangePicker';
+export { SyncStatusBadge } from './SyncStatusBadge';

@@ -1,5 +1,28 @@
 # TradeDiary Pro — UI Modernisation Changelog
 
+## 2026-12-05 — UI Upgrades V1–V12 (`ui/upgrades-v3` -> `main`)
+
+### मराठी सारांश (Marathi Summary)
+- **V1 (Heatmap → DayBook)**: डॅशबोर्डवरील हीटमॅपमधील कोणत्याही दिवसावर क्लिक केल्यास थेट त्या तारखेचा **DayBook** उघडतो.
+- **V2 (Equity Curve Drawdown)**: इक्विटी कर्व्हवर चालू शिखराखालील (running peak) ड्रॉडाऊन भाग हलक्या लाल रंगात दाखवला आहे आणि जास्तीत जास्त ड्रॉडाऊनचा बिंदू, रक्कम व तारखा दाखवल्या आहेत.
+- **V3 (Metric Sparkline & Comparison)**: मुख्य Net P&L कार्डवर मागील ३० ट्रेडिंग दिवसांची स्पार्कलाइन आणि मागील महिन्याशी तुलनात्मक बॅज जोडला आहे.
+- **V4 (Shared Date-Range Picker)**: `DayBook` मध्ये `Today`, `This week`, `This month`, `This FY`, `Last FY`, `Custom` प्रीसेट्ससह `DateRangePicker` जोडला आहे.
+- **V5 (Trade Logger जलद नोंदी)**: आधीच्या ट्रेड्समधील सिम्बॉल्सचे ऑटोकम्प्लीट (`datalist`), `"Copy last trade"` बटण (फक्त सिम्बॉल/सेगमेंट/प्रॉडक्ट/खाते/रणनीती; रक्कम किंवा तारीख नाही), `Enter` ने सबमिट व `Esc` ने बंद करणे जोडले आहे.
+- **V6 (Keyboard Shortcuts)**: `N` (नवीन ट्रेड), `/` (शोध किंवा Command Palette), `?` (शॉर्टकट्स यादी मॉडेल), `Esc` (मॉडेल बंद करणे) — इनपुटमध्ये टाइप करताना हे शॉर्टकट्स बंद राहतात.
+- **V7 (Command Palette शोध)**: आता सिम्बॉल, रणनीतीसोबतच **mistake tags** आणि **notes** मधूनही शोध घेता येतो आणि `Enter` ने थेट ट्रेड उघडतो.
+- **V8 (Table Column Chooser & Export CSV)**: `TradeTable` मध्ये कॉलम निवडणारा Column Chooser (`tdp_ui_cols_trades` की मध्ये जतन) आणि फक्त दिसणारे फिल्टर केलेले रो/कॉलम्स एक्सपोर्ट करणारे `Export CSV` बटण जोडले आहे.
+- **V9 (Header Sync Indicator)**: हेडरमध्ये `Synced / Pending / Offline / Error` स्थिती दाखवणारा बॅज व शेवटच्या सिंक वेळेचा टूलटिप जोडला आहे.
+- **V10 (Undo Delete)**: *वगळले (`COULD NOT DO`)* — स्टोअरमधील `addTrade` नवीन `id` तयार करते आणि हिशेब पुन्हा मोजते; जुना डेटा किंवा लॉजिक न बदलण्याच्या नियमामुळे हे टाळले.
+- **V11 (Mistakes Bar Chart & Filter)**: `MistakesJournal` मध्ये चुकांच्या टॅग्सचा (Count व Net Loss नुसार) आडवा बार चार्ट जोडला असून त्यावर क्लिक केल्यास संबंधित ट्रेड्स फिल्टर होतात.
+- **V12 (Taxation Print View)**: `print.css` द्वारे फक्त प्रिंटसाठी पांढरी पार्श्वभूमी, लपवलेले नेव्हिगेशन, पेज ब्रेक्स, tabular संख्या आणि `"Print / Save as PDF"` बटण जोडले आहे.
+
+### English Summary (V1–V12)
+- Implemented V1–V9, V11, and V12 without modifying any user data, `localStorage` data keys, Supabase rows, or business calculations.
+- Skipped V10 (recorded under `COULD NOT DO` in `docs/UI_PLAN.md`) because `addTrade` generates a new `id` and recalculates stored fields.
+- Screenshots at 1440px and 390px saved under `docs/ui-shots/v3/`.
+
+---
+
 ## 2026-12-05 (`ui/modernise` -> `main`)
 
 ### मराठी सारांश (Marathi Summary)

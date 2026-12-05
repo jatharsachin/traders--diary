@@ -3,6 +3,8 @@ import { useTradeStore } from '../store/useTradeStore';
 import { filterTradesByFY } from '../utils/fyHelper';
 import { groupHedgedTrades, cleanHedgeNote, isHedgeLeg } from '../utils/tradeGrouping';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
+import { getTradeMistakes } from '../types';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { 
   Calendar, Search, ArrowUpDown, X, Printer,
   BookOpenCheck, Edit3, Trash2, Plus,
@@ -44,6 +46,28 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [selectedMonth, setSelectedMonth] = useState<string>('All');
   const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>('All');
+  const [selectedMistakeTag, setSelectedMistakeTag] = useState<string | null>(null);
+  const [mistakeChartMetric, setMistakeChartMetric] = useState<'count' | 'loss'>('count');
+
+  // V11: Mistake tag stats by count & total net loss
+  const mistakeTagStats = useMemo(() => {
+    const map: Record<string, { tag: string; count: number; totalLoss: number }> = {};
+    accountTrades.forEach((t) => {
+      const mistakes = getTradeMistakes(t);
+      mistakes.forEach((m) => {
+        const key = m.trim();
+        if (!key || key === 'None') return;
+        if (!map[key]) map[key] = { tag: key, count: 0, totalLoss: 0 };
+        map[key].count += 1;
+        if ((t.netPnL || 0) < 0) {
+          map[key].totalLoss += Math.abs(t.netPnL);
+        }
+      });
+    });
+    return Object.values(map)
+      .sort((a, b) => (mistakeChartMetric === 'count' ? b.count - a.count : b.totalLoss - a.totalLoss))
+      .slice(0, 8);
+  }, [accountTrades, mistakeChartMetric]);
 
   // Available accounts in Journal & Notes
   const availableJournalAccounts = useMemo(() => {
@@ -364,13 +388,21 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
         if (!inDate && !inDayNotes && !inStrat) return false;
       }
 
+      // V11: Mistake tag filter
+      if (selectedMistakeTag) {
+        const hasTag = accountTrades.some(
+          (t) => (t.exitDate || t.date) === day.date && getTradeMistakes(t).includes(selectedMistakeTag)
+        );
+        if (!hasTag) return false;
+      }
+
       return true;
     }).sort((a, b) => {
       return sortOrder === 'desc' 
         ? b.date.localeCompare(a.date) 
         : a.date.localeCompare(b.date);
     });
-  }, [journalDays, typeFilter, selectedMonth, selectedAccountFilter, searchQuery, sortOrder]);
+  }, [journalDays, typeFilter, selectedMonth, selectedAccountFilter, searchQuery, sortOrder, selectedMistakeTag, accountTrades]);
 
   // Metric counts for filter pills
   const notedDaysCount = useMemo(() => journalDays.filter(d => d.hasDayNotes || d.strategyNotes.length > 0).length, [journalDays]);
@@ -378,6 +410,121 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
   return (
     <div className="glass-card animate-tab-panel" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {/* V11: Mistake Tags Horizontal Bar Chart + Click Filter */}
+      {mistakeTagStats.length > 0 && (
+        <div
+          style={{
+            padding: '12px 14px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--surface-subtle)',
+            border: '1px solid var(--border)',
+            marginBottom: '4px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)' }}>
+                Mistake Tags Breakdown
+              </span>
+              {selectedMistakeTag && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedMistakeTag(null)}
+                  className="tdp-badge tdp-badge--loss"
+                  style={{ cursor: 'pointer', fontSize: '0.68rem' }}
+                  title="Clear mistake tag filter"
+                >
+                  Filtered: {selectedMistakeTag} <X size={11} />
+                </button>
+              )}
+            </div>
+            <div className="tdp-tabs">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mistakeChartMetric === 'count'}
+                className="tdp-tab-btn"
+                onClick={() => setMistakeChartMetric('count')}
+              >
+                By Count
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mistakeChartMetric === 'loss'}
+                className="tdp-tab-btn"
+                onClick={() => setMistakeChartMetric('loss')}
+              >
+                By Net Loss
+              </button>
+            </div>
+          </div>
+
+          <div style={{ height: Math.max(120, mistakeTagStats.length * 28), width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={mistakeTagStats}
+                layout="vertical"
+                margin={{ top: 2, right: 24, left: 8, bottom: 2 }}
+              >
+                <XAxis
+                  type="number"
+                  stroke="var(--dim)"
+                  fontSize={10}
+                  tickLine={false}
+                  tickFormatter={(v) =>
+                    mistakeChartMetric === 'loss'
+                      ? (isPnlVisible ? `₹${Math.round(v)}` : '••')
+                      : String(v)
+                  }
+                />
+                <YAxis
+                  type="category"
+                  dataKey="tag"
+                  width={120}
+                  stroke="var(--muted)"
+                  fontSize={11}
+                  tickLine={false}
+                />
+                <Tooltip
+                  formatter={(value: any) => [
+                    mistakeChartMetric === 'loss'
+                      ? (isPnlVisible ? `₹${Math.round(Number(value)).toLocaleString('en-IN')}` : '••••')
+                      : `${value} trades`,
+                    mistakeChartMetric === 'loss' ? 'Total Net Loss' : 'Occurrences',
+                  ]}
+                  contentStyle={{
+                    background: 'var(--surface-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    borderRadius: '8px',
+                    color: 'var(--text)',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar
+                  dataKey={mistakeChartMetric === 'count' ? 'count' : 'totalLoss'}
+                  radius={[0, 4, 4, 0]}
+                  cursor="pointer"
+                  onClick={(entry: any) => {
+                    const tag = entry?.tag || entry?.payload?.tag;
+                    if (tag) {
+                      setSelectedMistakeTag((prev) => (prev === tag ? null : tag));
+                    }
+                  }}
+                >
+                  {mistakeTagStats.map((entry) => (
+                    <Cell
+                      key={entry.tag}
+                      fill={selectedMistakeTag === entry.tag ? 'var(--accent)' : 'var(--loss)'}
+                      fillOpacity={selectedMistakeTag && selectedMistakeTag !== entry.tag ? 0.35 : 0.85}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
       {/* 1. Header Bar: Title, Day Count Badge, and Action Controls */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

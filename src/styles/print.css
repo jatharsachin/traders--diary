@@ -1,0 +1,63 @@
+/* ==========================================================================
+   V12: Print Stylesheet (White print-only background, hidden nav, tabular nums)
+   Screen theme remains dark-only.
+   ========================================================================== */
+
+@media print {
+  :root,
+  [data-theme="dark"],
+  html,
+  body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    --surface-elevated: #f9fafb !important;
+    --surface-subtle: #f3f4f6 !important;
+    --text: #111827 !important;
+    --muted: #374151 !important;
+    --dim: #4b5563 !important;
+    --border: #d1d5db !important;
+    --border-strong: #9ca3af !important;
+    --profit: #047857 !important;
+    --loss: #b91c1c !important;
+    --text-main: #111827 !important;
+    --text-muted: #374151 !important;
+    --text-dim: #4b5563 !important;
+    --bg-card: #ffffff !important;
+    --border-color: #d1d5db !important;
+    --color-win: #047857 !important;
+    --color-loss: #b91c1c !important;
+  }
+
+  .app-sidebar,
+  .sticky-header-container,
+  .main-content-header,
+  .no-print,
+  .mobile-bottom-nav,
+  nav {
+    display: none !important;
+  }
+
+  .glass-card,
+  .tdp-card,
+  .tdp-table-wrap {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+  }
+
+  table,
+  td,
+  th,
+  .font-mono,
+  .tdp-num {
+    font-variant-numeric: tabular-nums !important;
+  }
+}

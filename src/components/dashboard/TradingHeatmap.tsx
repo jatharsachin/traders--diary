@@ -14,6 +14,7 @@ interface TradingHeatmapProps {
   trades: Trade[];
   investments: Investment[];
   onSelectDateFilter?: (date: string) => void;
+  onOpenDayBookDate?: (date: string) => void;
 }
 
 const parseLocalDate = (dateStr: string) => {
@@ -52,7 +53,8 @@ export const TradingHeatmap: React.FC<TradingHeatmapProps> = ({
   isPnlVisible,
   trades,
   investments,
-  onSelectDateFilter
+  onSelectDateFilter,
+  onOpenDayBookDate
 }) => {
   const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
 
@@ -302,8 +304,15 @@ export const TradingHeatmap: React.FC<TradingHeatmapProps> = ({
                             cursor: 'pointer',
                             transition: 'transform 0.1s ease'
                           }}
-                          onClick={() => setSelectedHeatmapDate(dateStr)} className="heatmap-cell"
-                          title={isPnlVisible ? title : `${dateStr}: ${stats.count} trades | Net P&L: Hidden`}
+                          onClick={() => {
+                            if (onOpenDayBookDate) {
+                              onOpenDayBookDate(dateStr);
+                            } else {
+                              setSelectedHeatmapDate(dateStr);
+                            }
+                          }}
+                          className="heatmap-cell"
+                          title={isPnlVisible ? title : `${dateStr}: ${stats?.count ?? 0} trades | Net P&L: Hidden`}
                         />
                       );
                     })}
