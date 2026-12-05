@@ -1623,11 +1623,11 @@ export function Dashboard({
               }}
             >
               <option value="All">All Segments</option>
-              <option value="Options">⚡ Options</option>
-              <option value="Futures">📈 Futures</option>
-              <option value="Equity">💼 Equity Cash</option>
-              <option value="Commodity">🪙 Commodity</option>
-              <option value="Currency">💱 Currency</option>
+              <option value="Options">Options</option>
+              <option value="Futures">Futures</option>
+              <option value="Equity">Equity Cash</option>
+              <option value="Commodity">Commodity</option>
+              <option value="Currency">Currency</option>
             </select>
           </div>
 
@@ -1835,14 +1835,13 @@ export function Dashboard({
                 </div>
               </div>
               {/* Days Progress Bar */}
-              <div style={{ display: 'flex', height: '6px', borderRadius: '9999px', overflow: 'hidden', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.03)', padding: '1px' }}>
+              <div style={{ display: 'flex', height: '6px', borderRadius: '9999px', overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface-subtle)', padding: '1px' }}>
                 <div 
                   style={{ 
                     flex: maxConsecWins || 1, 
-                    background: 'linear-gradient(90deg, #15803d 0%, #30d158 100%)', 
+                    background: 'var(--profit)', 
                     borderRadius: '9999px',
-                    boxShadow: '0 0 6px rgba(48, 209, 88, 0.35)',
-                    transition: 'all 0.3s ease' 
+                    transition: 'all var(--duration-normal) var(--ease-standard)' 
                   }} 
                   title={`Days Win Streak: ${maxConsecWins} days`}
                 />
@@ -1850,10 +1849,9 @@ export function Dashboard({
                 <div 
                   style={{ 
                     flex: maxConsecLosses || 1, 
-                    background: 'linear-gradient(90deg, #ff453a 0%, #dc2626 100%)', 
+                    background: 'var(--loss)', 
                     borderRadius: '9999px',
-                    boxShadow: '0 0 6px rgba(255, 69, 58, 0.35)',
-                    transition: 'all 0.3s ease' 
+                    transition: 'all var(--duration-normal) var(--ease-standard)' 
                   }} 
                   title={`Days Loss Streak: ${maxConsecLosses} days`}
                 />
@@ -1877,14 +1875,13 @@ export function Dashboard({
                 </div>
               </div>
               {/* Trades Progress Bar */}
-              <div style={{ display: 'flex', height: '6px', borderRadius: '9999px', overflow: 'hidden', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.03)', padding: '1px' }}>
+              <div style={{ display: 'flex', height: '6px', borderRadius: '9999px', overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface-subtle)', padding: '1px' }}>
                 <div 
                   style={{ 
                     flex: maxTradeWins || 1, 
-                    background: 'linear-gradient(90deg, #15803d 0%, #30d158 100%)', 
+                    background: 'var(--profit)', 
                     borderRadius: '9999px',
-                    boxShadow: '0 0 6px rgba(48, 209, 88, 0.35)',
-                    transition: 'all 0.3s ease' 
+                    transition: 'all var(--duration-normal) var(--ease-standard)' 
                   }} 
                   title={`Trades Win Streak: ${maxTradeWins} trades`}
                 />
@@ -1892,10 +1889,9 @@ export function Dashboard({
                 <div 
                   style={{ 
                     flex: maxTradeLosses || 1, 
-                    background: 'linear-gradient(90deg, #ff453a 0%, #dc2626 100%)', 
+                    background: 'var(--loss)', 
                     borderRadius: '9999px',
-                    boxShadow: '0 0 6px rgba(255, 69, 58, 0.35)',
-                    transition: 'all 0.3s ease' 
+                    transition: 'all var(--duration-normal) var(--ease-standard)' 
                   }} 
                   title={`Trades Loss Streak: ${maxTradeLosses} trades`}
                 />
@@ -2243,7 +2239,7 @@ export function Dashboard({
               <div className="chart-container-medium">
                 <ResponsiveContainer>
                   <BarChart data={mistakeData} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="name" stroke="var(--text-dim)" fontSize={11} tickLine={false} />
                     <YAxis stroke="var(--text-dim)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(value) => isPnlVisible ? `₹${value}` : '••••'} />
                     <Tooltip content={<CustomMistakeTooltip />} />
@@ -2389,7 +2385,7 @@ export function Dashboard({
                   layout="vertical"
                   margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis type="number" stroke="var(--text-dim)" fontSize={10} tickLine={false} tickFormatter={(v) => isPnlVisible ? `₹${Math.round(v)}` : '••••'} />
                   <YAxis dataKey="name" type="category" stroke="var(--text-dim)" fontSize={11} tickLine={false} />
                   <Tooltip 
