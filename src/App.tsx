@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { applyUiTheme, getStoredUiTheme, subscribeSystemThemeChange } from './utils/uiTheme';
+import { applyUiTheme } from './utils/uiTheme';
 
 
 
@@ -15,7 +15,7 @@ import { AuthScreen } from './components/AuthScreen';
 
 import { useTradeStore } from './store/useTradeStore';
 import { AccountFilterDropdown } from './components/AccountFilterDropdown';
-import { ThemeToggle, Modal, SyncStatusBadge } from './components/ui';
+import { Modal, SyncStatusBadge } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
@@ -472,14 +472,9 @@ export default function App() {
     }
   }, [allInvestments, syncAllInvestmentPrices]);
 
-  // Apply persisted UI theme (dark/light/system) via tdp_ui_theme
+  // App is dark-only
   useEffect(() => {
-    applyUiTheme(getStoredUiTheme());
-    return subscribeSystemThemeChange(() => {
-      if (getStoredUiTheme() === 'system') {
-        applyUiTheme('system');
-      }
-    });
+    applyUiTheme('dark');
   }, []);
 
 
@@ -950,9 +945,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Theme, Notification, and User Profile Info */}
+            {/* Notification, and User Profile Info */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
-              <ThemeToggle />
               {/* Bell Icon & Notification Center */}
               <div style={{ position: 'relative' }}>
                 <button 
@@ -1796,10 +1790,6 @@ export default function App() {
 
               {/* V9: Header Sync Indicator */}
               <SyncStatusBadge />
-
-
-              {/* Theme Toggle */}
-              <ThemeToggle />
 
               {/* Command Palette Trigger (Ctrl+K) */}
               <button

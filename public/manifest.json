@@ -4,8 +4,8 @@
   "description": "Stock & Options Cognitive Audit Journal",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1d1d1f",
-  "theme_color": "#1d1d1f",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
   "icons": [
     {
       "src": "/favicon.svg",

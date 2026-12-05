@@ -3,7 +3,6 @@ import { useTradeStore } from '../store/useTradeStore';
 import logoImg from '../assets/tradediary_logo.webp';
 import { Mail, Lock, LogIn, UserPlus, AlertCircle, Loader2, User, Phone, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { toast } from '../utils/toast';
-import { ThemeToggle } from './ui';
 
 interface AuthScreenProps {
   recoveryMode?: boolean;
@@ -154,9 +153,6 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
         position: 'relative',
       }}
     >
-      <div style={{ position: 'absolute', top: 'var(--space-4)', right: 'var(--space-4)' }}>
-        <ThemeToggle />
-      </div>
       <div
         className="glass-card"
         style={{
