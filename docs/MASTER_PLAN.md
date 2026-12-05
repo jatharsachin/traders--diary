@@ -77,7 +77,7 @@
 - [x] Update `scripts/setup-db.js` to match safe schema and `auth.uid() = user_id` policies
 
 ### Phase 4: Bug List
-- [ ] Create `docs/BUGS.md` verifying BUG-01 through BUG-10 + auditing `statementParser.ts`, `supabaseClient.ts`, `useTradeStore.ts`, `accountScope.ts`, `fyHelper.ts`, `api/yahoo-proxy.js`, `App.tsx` (BUG-11+)
+- [x] Create `docs/BUGS.md` verifying BUG-01 through BUG-10 + auditing `statementParser.ts`, `supabaseClient.ts`, `useTradeStore.ts`, `accountScope.ts`, `fyHelper.ts`, `api/yahoo-proxy.js`, `App.tsx` (added BUG-11 and BUG-12)
 
 ### Phase 5: Official Rates & Reference Tests
 - [ ] Fetch official charges/STT/GST/SEBI/stamp duty/brokerage -> `src/data/chargeRates.ts`
