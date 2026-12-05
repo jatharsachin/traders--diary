@@ -89,7 +89,7 @@
 ### Phase 6: Fix Bugs, One at a Time
 - [x] BUG-04
 - [x] BUG-01
-- [ ] BUG-03
+- [x] BUG-03
 - [ ] BUG-02
 - [ ] BUG-05
 - [ ] BUG-08

@@ -67,12 +67,15 @@ export function calculateIndianTaxesAndBrokerage(
   let stampDuty = 0;
   let gst = 0;
 
-  const exitLegsCount = partialExits && partialExits.length > 0 ? partialExits.length : 1;
+  const validPartialExits = (partialExits || []).filter(
+    (leg) => leg && leg.qty > 0 && leg.price > 0
+  );
+  const exitLegsCount = validPartialExits.length > 0 ? validPartialExits.length : 1;
 
   // Helper for percentage brokerage exit legs calculation
   const calcExitBrokerage = (ratePct: number, maxFee: number) => {
-    if (partialExits && partialExits.length > 0) {
-      return partialExits.reduce((sum, leg) => {
+    if (validPartialExits.length > 0) {
+      return validPartialExits.reduce((sum, leg) => {
         const legValue = leg.qty * leg.price;
         return sum + Math.min(maxFee, legValue * (ratePct / 100));
       }, 0);

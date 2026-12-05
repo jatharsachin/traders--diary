@@ -26,7 +26,7 @@
 ---
 
 ## BUG-03 — Flat-fee brokerage counts empty partial-exit legs (`qty === 0`) and assumes 1 entry order
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `high`
 - **Location**: `src/utils/taxEngine.ts:58, 117-124, 150-155, 177-182`
 - **What we saw**: `const exitLegsCount = partialExits && partialExits.length > 0 ? partialExits.length : 1;`
