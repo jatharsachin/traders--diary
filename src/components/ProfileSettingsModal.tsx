@@ -393,8 +393,10 @@ export function ProfileSettingsModal({
       return;
     }
     if (!weeklyBackup.googleClientId.trim()) {
-      setShowDriveSetup(true);
-      toast.error('Please enter your Google OAuth Client ID first (or use Download Portable CSV).');
+      const res = downloadPortableTradeLogCSV(trades, brokerAccounts);
+      setWeeklyBackup(getWeeklyBackupState());
+      window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
+      toast.success(`Downloaded ${res.filename} (${res.count} trades) & opened Google Drive — just drop the file into Drive!`);
       return;
     }
     setIsUploadingDrive(true);

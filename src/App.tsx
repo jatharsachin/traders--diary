@@ -2250,8 +2250,10 @@ export default function App() {
                 onClick={async () => {
                   const backupState = getWeeklyBackupState();
                   if (!backupState.googleClientId) {
-                    setProfileInitialTab('backup');
-                    setIsProfileSettingsOpen(true);
+                    const res = downloadPortableTradeLogCSV(allTrades, brokerAccounts);
+                    setWeeklyBackupDue(false);
+                    window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener,noreferrer');
+                    toast.success(`Downloaded ${res.filename} (${res.count} trades) & opened Google Drive — drop it into Drive!`);
                     return;
                   }
                   setIsBackingUpDrive(true);
