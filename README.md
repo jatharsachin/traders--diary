@@ -1,73 +1,24 @@
-# React + TypeScript + Vite
+# TradeDiary Pro
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal trading & investment journal built for Indian market traders (Equity, F&O, Commodity, Currency) with multi-broker P&L analytics, statutory brokerage/tax calculations, bank ledger tracking, and optional Supabase cloud sync.
 
-Currently, two official plugins are available:
+## Features
+- **Trade Logger & History**: Equity, Futures, Options, Commodity, and Currency trades with partial exits, multi-leg grouping (`groupId`), planned & actual R:R, psychology notes, and strategy tagging.
+- **Brokerage & Statutory Tax Engine**: Sourced rates in `src/data/` (`chargeRates.ts`, `lotSizes.ts`, `expiryCalendar.ts`) covering STT/CTT, exchange transaction charges, SEBI fees, stamp duty, and GST.
+- **Taxation & FY Reports**: Financial-year filtering, Intraday (Speculative), F&O (Non-Speculative Business), STCG, and LTCG categorization.
+- **Ledger & Accounts**: Multi-broker capital tracking, bank deposits/withdrawals, subscription expenses, and year-end rollover.
+- **Safety & Backups**: Automatic daily local safety snapshots (`tdp_safety_snapshot_*`), portable JSON & CSV exports, Google Drive backup support, and DEV cloud-write protection.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Development
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Verification
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```

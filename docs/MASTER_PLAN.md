@@ -100,14 +100,14 @@
 - [x] BUG-11+ (BUG-11 and BUG-12 fixed)
 
 ### Phase 7: Improvements
-- [ ] Replace public CORS proxies with `/api/yahoo-proxy` + Yahoo Finance host allow-list
-- [ ] Nifty fallback price starts `null` -> UI shows `--`
-- [ ] Default broker accounts only for brand-new empty users + "Add your first account" screen
-- [ ] Add `react-router-dom` so every tab has its own URL & back button works
-- [ ] Split `App.tsx` side logic into `useNiftyTicker`, `useNotifications`, `useBackupPrompt`
-- [ ] Write real `README.md` + meta description & Open Graph tags in `index.html`
-- [ ] Settings > `"Data"` (1-click JSON export + last safety snapshot timestamp)
-- [ ] Settings > `"Reference data"` (fetched rates, lot sizes, expiries + Marathi verification note)
+- [x] Replace public CORS proxies with `/api/yahoo-proxy` + Yahoo Finance host allow-list
+- [x] Nifty fallback price starts `null` -> UI shows `--`
+- [x] Default broker accounts only for brand-new empty users + "Add your first account" screen
+- [x] Add `react-router-dom` so every tab has its own URL & back button works
+- [x] Split `App.tsx` side logic into `useNiftyTicker`, `useNotifications`, `useBackupPrompt`
+- [x] Write real `README.md` + meta description & Open Graph tags in `index.html`
+- [x] Settings > `"Data"` (1-click JSON export + last safety snapshot timestamp)
+- [x] Settings > `"Reference data"` (fetched rates, lot sizes, expiries + Marathi verification note)
 
 ### Phase 8: Preview, Verify, Release
 - [ ] Run 4 checks, update `docs/BUGS.md`, write `docs/CHANGELOG.md` (Marathi + English)
@@ -136,3 +136,4 @@
 |---|---|---|---|---|---|
 | 2026-12-05 Part C Baseline | 0 (local DEV test) | 0 (local DEV test) | 0 (local DEV test) | 0 (local DEV test) | Real user data untouched; isolated local test storage |
 | 2026-12-05 Phase 1 Safety Layer | 2 (fixture) | 2 (fixture) | 1 (fixture) | 2 (fixture) | Verified in `safetyLayer.test.ts` (5/5 passed): 0 mutations, 0 `setItem` writes on load |
+| 2026-12-05 Phase 7 Complete | 2 (fixture) | 2 (fixture) | 1 (fixture) | 2 (fixture) | Verified `safetyLayer.test.ts` & full suite; real storage untouched (0/0/0/0) |
