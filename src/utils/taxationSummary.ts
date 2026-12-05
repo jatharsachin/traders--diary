@@ -1,5 +1,7 @@
 import type { Trade } from '../types';
 import { getTradeTaxCategory } from './taxCategory';
+import { isOptionContract } from './taxEngine';
+import { getTaxRuleForFY, type FYTaxRule } from '../data/taxRules';
 
 export interface SlabTier {
   label: string;
@@ -50,10 +52,13 @@ export interface TaxComputation {
   optionSalePremiumTurnover: number;
   totalIcaiTurnover: number;
   requiresAudit: boolean;
+  auditStatus: 'Not likely' | 'Likely - check with CA';
   requiresBooksOfAccounts: boolean;
   recommendedItr: string;
   isBudget2025Plus: boolean;
   rebateLimit: number;
+  rebate87ANeedsCaReview: boolean;
+  turnoverMethodNeedsCaReview: boolean;
   isAdvanceTaxApplicable: boolean;
 }
 
@@ -66,7 +71,8 @@ export function calculateNewRegimeTax(
   businessIncome: number,
   stcgTaxable: number,
   ltcgTaxable: number,
-  isBudget2025Plus: boolean
+  fyRuleOrBudgetFlag: FYTaxRule | boolean,
+  cgBaseTaxOverride?: number
 ): {
   businessCalc: ProgressiveTaxResult;
   cgBaseTax: number;
@@ -75,36 +81,23 @@ export function calculateNewRegimeTax(
   cgTotalTax: number;
   combinedTotalTax: number;
 } {
+  const rule: FYTaxRule =
+    typeof fyRuleOrBudgetFlag === 'boolean'
+      ? getTaxRuleForFY(fyRuleOrBudgetFlag ? 'FY 2025-26' : 'FY 2024-25')
+      : fyRuleOrBudgetFlag;
+
   const safeBiz = Math.max(0, businessIncome);
   const safeStcg = Math.max(0, stcgTaxable);
   const safeLtcg = Math.max(0, ltcgTaxable);
   const totalTaxableIncome = safeBiz + safeStcg + safeLtcg;
 
-  const stcgBaseTax = safeStcg * 0.20; // Sec 111A (20%)
-  const ltcgBaseTax = safeLtcg * 0.125; // Sec 112A (12.5%)
-  const cgBaseTax = stcgBaseTax + ltcgBaseTax;
+  const stcgBaseTax = safeStcg * rule.stcg111ARate;
+  const ltcgBaseTax = safeLtcg * rule.ltcg112ARate;
+  const cgBaseTax = cgBaseTaxOverride !== undefined ? cgBaseTaxOverride : stcgBaseTax + ltcgBaseTax;
 
-  const slabRanges = isBudget2025Plus
-    ? [
-        { limit: 400000, rate: 0, label: '₹0 - ₹4,00,000' },
-        { limit: 800000, rate: 0.05, label: '₹4,00,001 - ₹8,00,000' },
-        { limit: 1200000, rate: 0.10, label: '₹8,00,001 - ₹12,00,000' },
-        { limit: 1600000, rate: 0.15, label: '₹12,00,001 - ₹16,00,000' },
-        { limit: 2000000, rate: 0.20, label: '₹16,00,001 - ₹20,00,000' },
-        { limit: 2400000, rate: 0.25, label: '₹20,00,001 - ₹24,00,000' },
-        { limit: Infinity, rate: 0.30, label: 'Above ₹24,00,000' },
-      ]
-    : [
-        { limit: 300000, rate: 0, label: '₹0 - ₹3,00,000' },
-        { limit: 700000, rate: 0.05, label: '₹3,00,001 - ₹7,00,000' },
-        { limit: 1000000, rate: 0.10, label: '₹7,00,001 - ₹10,00,000' },
-        { limit: 1200000, rate: 0.15, label: '₹10,00,001 - ₹12,00,000' },
-        { limit: 1500000, rate: 0.20, label: '₹12,00,001 - ₹15,00,000' },
-        { limit: Infinity, rate: 0.30, label: 'Above ₹15,00,000' },
-      ];
-
-  const rebateLimit = isBudget2025Plus ? 1200000 : 700000;
-  const maxRebate = isBudget2025Plus ? 60000 : 25000;
+  const slabRanges = rule.slabs;
+  const rebateLimit = rule.rebate87ALimit;
+  const maxRebate = rule.rebate87AMax;
 
   let prevLimit = 0;
   let bizBaseTax = 0;
@@ -142,18 +135,21 @@ export function calculateNewRegimeTax(
 
   // Surcharge evaluated on totalTaxableIncome (STCG/LTCG surcharge capped at 15%, New Regime max 25%)
   let bizSurchargeRate = 0;
-  if (totalTaxableIncome > 5000000 && totalTaxableIncome <= 10000000) bizSurchargeRate = 0.10;
-  else if (totalTaxableIncome > 10000000 && totalTaxableIncome <= 20000000) bizSurchargeRate = 0.15;
-  else if (totalTaxableIncome > 20000000) bizSurchargeRate = 0.25;
+  for (const band of rule.surchargeBands) {
+    if (totalTaxableIncome > band.minIncome && totalTaxableIncome <= band.maxIncome) {
+      bizSurchargeRate = band.rate;
+      break;
+    }
+  }
 
-  const cgSurchargeRate = Math.min(bizSurchargeRate, 0.15);
+  const cgSurchargeRate = Math.min(bizSurchargeRate, rule.cgSurchargeCap);
 
   const bizSurcharge = bizTaxAfterRebate * bizSurchargeRate;
-  const bizCess = (bizTaxAfterRebate + bizSurcharge) * 0.04;
+  const bizCess = (bizTaxAfterRebate + bizSurcharge) * rule.cessRate;
   const bizTotalTax = bizTaxAfterRebate + bizSurcharge + bizCess;
 
   const cgSurcharge = cgBaseTax * cgSurchargeRate;
-  const cgCess = (cgBaseTax + cgSurcharge) * 0.04;
+  const cgCess = (cgBaseTax + cgSurcharge) * rule.cessRate;
   const cgTotalTax = cgBaseTax + cgSurcharge + cgCess;
 
   return {
@@ -175,6 +171,37 @@ export function calculateNewRegimeTax(
   };
 }
 
+function computeSplitCgTax(
+  trades: Trade[],
+  effectiveTaxable: number,
+  rule: FYTaxRule,
+  kind: 'STCG' | 'LTCG'
+): number {
+  if (effectiveTaxable <= 0) return 0;
+  const postRate = kind === 'STCG' ? rule.stcg111ARate : rule.ltcg112ARate;
+  const preRate = kind === 'STCG' ? rule.preChangeStcg111ARate : rule.preChangeLtcg112ARate;
+  if (!rule.rateChangeDate || preRate === undefined) {
+    return effectiveTaxable * postRate;
+  }
+
+  const splitDate = rule.rateChangeDate;
+  let preNet = 0;
+  let postNet = 0;
+  for (const t of trades) {
+    const txDate = t.exitDate || t.date;
+    if (txDate < splitDate) preNet += t.netPnL;
+    else postNet += t.netPnL;
+  }
+
+  if (preNet <= 0) return effectiveTaxable * postRate;
+  if (postNet <= 0) return effectiveTaxable * preRate;
+
+  // Allocate taxable gain up to preNet at preRate, remainder at postRate (or proportional if reduced by set-off)
+  const prePortion = Math.min(effectiveTaxable, preNet);
+  const postPortion = Math.max(0, effectiveTaxable - prePortion);
+  return prePortion * preRate + postPortion * postRate;
+}
+
 export function computeTaxSummary(
   scopedTrades: Trade[],
   selectedFY: string,
@@ -182,11 +209,11 @@ export function computeTaxSummary(
   advanceTaxPaid: number,
   tdsCredits: number
 ): TaxComputation {
-  const fyStartYear = parseFyStartYear(selectedFY);
-  const isBudget2025Plus = fyStartYear >= 2025;
-  const rebateLimit = isBudget2025Plus ? 1200000 : 700000;
+  const rule = getTaxRuleForFY(selectedFY);
+  const isBudget2025Plus = rule.startYear >= 2025;
+  const rebateLimit = rule.rebate87ALimit;
 
-  // 1. Capital Gains (Sec 70(2) & 70(3) intra-head first, NO ₹1.25L exemption yet!)
+  // 1. Capital Gains (Sec 70(2) & 70(3) intra-head first, NO LTCG exemption yet!)
   const stcgTrades = scopedTrades.filter((t) => getTradeTaxCategory(t) === 'STCG');
   const ltcgTrades = scopedTrades.filter((t) => getTradeTaxCategory(t) === 'LTCG');
 
@@ -250,7 +277,7 @@ export function computeTaxSummary(
 
   const netTaxableBusiness = Math.max(0, grossTaxableBusiness - allowableExpenses);
 
-  // 3. Sec 71(2) Inter-head set-off: Non-speculative business loss offsets STCG/LTCG BEFORE ₹1.25L exemption
+  // 3. Sec 71(2) Inter-head set-off: Non-speculative business loss offsets STCG/LTCG BEFORE LTCG exemption
   let setOffAgainstStcg = 0;
   let setOffAgainstLtcg = 0;
   let unabsorbedNonSpecLoss = remainingNonSpecLoss;
@@ -266,34 +293,33 @@ export function computeTaxSummary(
     unabsorbedNonSpecLoss -= setOffAgainstLtcg;
   }
 
-  // 4. Sec 112A ₹1,25,000 LTCG Exemption applied AFTER Sec 71(2) set-off
+  // 4. Sec 112A LTCG Exemption applied AFTER Sec 71(2) set-off (from FY taxRules)
   const effectiveTaxableStcg = preExemptionStcg;
-  const ltcgExemptionUsed = Math.min(preExemptionLtcg, 125000);
-  const effectiveTaxableLtcg = Math.max(0, preExemptionLtcg - 125000);
+  const ltcgExemptionUsed = Math.min(preExemptionLtcg, rule.ltcg112AExemption);
+  const effectiveTaxableLtcg = Math.max(0, preExemptionLtcg - rule.ltcg112AExemption);
 
-  const stcgTax = effectiveTaxableStcg * 0.20;
-  const ltcgTax = effectiveTaxableLtcg * 0.125;
+  const stcgTax = computeSplitCgTax(stcgTrades, effectiveTaxableStcg, rule, 'STCG');
+  const ltcgTax = computeSplitCgTax(ltcgTrades, effectiveTaxableLtcg, rule, 'LTCG');
 
   const activeRes = calculateNewRegimeTax(
     netTaxableBusiness,
     effectiveTaxableStcg,
     effectiveTaxableLtcg,
-    isBudget2025Plus
+    rule,
+    stcgTax + ltcgTax
   );
 
   const totalEstimatedTax = activeRes.combinedTotalTax;
   const netTaxPayableOrRefund = totalEstimatedTax - advanceTaxPaid - tdsCredits;
 
-  // 5. Charges & ICAI Sec 44AB Turnover
+  // 5. Charges & ICAI Sec 44AB Turnover (strict option detection via isOptionContract)
   const totalBrokerage = scopedTrades.reduce((acc, t) => acc + (t.brokerage || 0), 0);
   const totalGovtTaxes = scopedTrades.reduce((acc, t) => acc + (t.taxes || 0), 0);
 
   const fnoTrades = scopedTrades.filter((t) => getTradeTaxCategory(t) === 'NON_SPECULATIVE');
   const absolutePnlTurnover = fnoTrades.reduce((acc, t) => acc + Math.abs(t.netPnL), 0);
   const optionSalePremiumTurnover = fnoTrades.reduce((acc, t) => {
-    const isOption =
-      (t.optionType && t.optionType !== 'None') ||
-      /CE|PE|CALL|PUT/i.test(t.symbol);
+    const isOption = isOptionContract(t.optionType, t.symbol);
     if (!isOption) return acc;
     if (t.action === 'SELL') return acc + t.entryPrice * t.qty;
     if (t.action === 'BUY') return acc + t.exitPrice * t.qty;
@@ -301,8 +327,11 @@ export function computeTaxSummary(
   }, 0);
 
   const totalIcaiTurnover = absolutePnlTurnover + optionSalePremiumTurnover;
-  const digitalAuditLimit = 100000000; // ₹10 Crore
+  const digitalAuditLimit = 100000000; // ₹10 Crore (<=5% cash condition)
   const requiresAudit = absolutePnlTurnover > digitalAuditLimit || totalIcaiTurnover > digitalAuditLimit;
+  const auditStatus: 'Not likely' | 'Likely - check with CA' = requiresAudit
+    ? 'Likely - check with CA'
+    : 'Not likely';
   const requiresBooksOfAccounts =
     Math.abs(grossTaxableBusiness) > 250000 || absolutePnlTurnover > 2500000;
 
@@ -350,10 +379,13 @@ export function computeTaxSummary(
     optionSalePremiumTurnover,
     totalIcaiTurnover,
     requiresAudit,
+    auditStatus,
     requiresBooksOfAccounts,
     recommendedItr,
     isBudget2025Plus,
     rebateLimit,
+    rebate87ANeedsCaReview: effectiveTaxableStcg > 0 || effectiveTaxableLtcg > 0,
+    turnoverMethodNeedsCaReview: true,
     isAdvanceTaxApplicable: totalEstimatedTax > 10000,
   };
 }

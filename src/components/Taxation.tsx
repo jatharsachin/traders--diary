@@ -5,16 +5,17 @@ import type { Trade } from '../types';
 import { filterTradesByFY } from '../utils/fyHelper';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import {
-  calculateNewRegimeTax,
   computeTaxSummary,
-  type TaxComputation,
+  parseFyStartYear,
 } from '../utils/taxationSummary';
+import { TAX_RULES_BY_FY, getTaxRuleForFY } from '../data/taxRules';
 import { Modal } from './ui/Modal';
+import { Badge } from './ui/Badge';
 import {
   Coins, Percent, Briefcase, Scale,
   HelpCircle, Info, Sparkles, Receipt,
   Calendar, Printer, SlidersHorizontal,
-  Layers, Wallet, FileText, Users, Building2
+  Layers, Wallet, Users, Building2
 } from 'lucide-react';
 
 const formatCurrency = (val: number) => {
@@ -555,19 +556,17 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
         </div>
 
         <div className="glass-card" style={{ padding: '18px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               ITR &amp; Sec 44AB Audit
             </span>
-            <FileText size={15} color={calc.requiresAudit ? 'var(--color-loss)' : '#10b981'} />
+            <Badge tone={calc.requiresAudit ? 'warning' : 'profit'}>{calc.auditStatus}</Badge>
           </div>
           <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', margin: '8px 0 4px 0' }}>
             {calc.recommendedItr}
           </div>
-          <div style={{ fontSize: '0.68rem', color: calc.requiresAudit ? 'var(--color-loss)' : '#10b981', fontWeight: 600 }}>
-            {calc.requiresAudit
-              ? 'Audit Mandatory (> ₹10 Cr)'
-              : `No Audit (Turnover: ${formatCurrency(calc.absolutePnlTurnover)})`}
+          <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontWeight: 500 }}>
+            Turnover: {formatCurrency(calc.totalIcaiTurnover)} (₹10 Cr digital / ₹1 Cr cash limit; 5% cash &amp; Sec 44AD apply)
           </div>
         </div>
       </div>
@@ -628,6 +627,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                 <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
                   <Coins size={16} color="var(--primary)" />
                   <h3 style={{ fontSize: '0.92rem', fontWeight: 800, margin: 0 }}>Capital Gains (Sec 111A / 112A)</h3>
+                  <Badge tone="profit">Source verified</Badge>
                 </div>
                 <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                   Tax: {formatCurrency(calc.totalCapitalGainsTax)}
@@ -681,6 +681,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                 <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
                   <Briefcase size={16} color="#f59e0b" />
                   <h3 style={{ fontSize: '0.92rem', fontWeight: 800, margin: 0 }}>Business Income (Intraday &amp; F&amp;O)</h3>
+                  <Badge tone="profit">Source verified</Badge>
                 </div>
                 <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                   Tax: {formatCurrency(calc.businessTaxCalc.totalTax)}
@@ -808,7 +809,10 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                     {calc.businessTaxCalc.rebate87A > 0 && (
                       <tr style={{ color: '#10b981' }}>
                         <td colSpan={3} style={{ padding: '8px 10px', fontWeight: 600 }}>
-                          Less: Sec 87A Rebate (Total Income ≤ {formatCurrency(calc.rebateLimit)})
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span>Less: Sec 87A Rebate (Total Income ≤ {formatCurrency(calc.rebateLimit)})</span>
+                            {calc.rebate87ANeedsCaReview && <Badge tone="warning">Needs CA review</Badge>}
+                          </span>
                         </td>
                         <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
                           -{formatCurrency(calc.businessTaxCalc.rebate87A)}
@@ -866,14 +870,22 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
             </div>
 
             <div className="glass-card" style={{ padding: '16px' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
-                ICAI Comprehensive Turnover
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                  ICAI Comprehensive Turnover
+                </span>
+                <Badge tone="warning">Method needs CA review</Badge>
               </div>
               <div style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--font-mono)', margin: '6px 0', color: calc.requiresAudit ? 'var(--color-loss)' : 'var(--text-main)' }}>
                 {formatCurrency(calc.totalIcaiTurnover)}
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                Absolute P&amp;L + Option Sale Premium ({formatCurrency(calc.optionSalePremiumTurnover)}). Audit limit: ₹10 Cr.
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <span>
+                  Absolute P&amp;L + Option Sale Premium ({formatCurrency(calc.optionSalePremiumTurnover)}).
+                </span>
+                <span>
+                  Audit status: <strong>{calc.auditStatus}</strong> (₹10 Cr if ≤5% cash; ₹1 Cr otherwise; Sec 44AD may apply).
+                </span>
               </div>
             </div>
 
@@ -952,7 +964,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                           {formatCurrency(p.summary.totalEstimatedTax)}
                         </td>
                         <td style={{ padding: '9px 10px', textAlign: 'center', fontSize: '0.7rem' }}>
-                          {p.summary.recommendedItr.split(' ')[0]} • {p.summary.requiresAudit ? 'Audit' : 'No Audit'}
+                          {p.summary.recommendedItr.split(' ')[0]} • {p.summary.auditStatus}
                         </td>
                       </tr>
                     ))}
@@ -1015,7 +1027,46 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
         </div>
       )}
 
-      {/* Disclaimer */}
+      {/* Assumptions and Sources */}
+      <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <h3 style={{ fontSize: '0.88rem', fontWeight: 800, margin: 0 }}>
+            Assumptions &amp; Official Sources ({selectedFY})
+          </h3>
+          <Badge tone="profit">Source verified</Badge>
+        </div>
+        <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+          Active FY rule: <strong>{getTaxRuleForFY(selectedFY).sourceLabel}</strong> — Sec 111A STCG {(getTaxRuleForFY(selectedFY).stcg111ARate * 100).toFixed(0)}%, Sec 112A LTCG {(getTaxRuleForFY(selectedFY).ltcg112ARate * 100).toFixed(1)}% (exemption {formatCurrency(getTaxRuleForFY(selectedFY).ltcg112AExemption)}), Sec 87A limit {formatCurrency(getTaxRuleForFY(selectedFY).rebate87ALimit)}.
+          {getTaxRuleForFY(selectedFY).rateChangeDate && ' FY 2024-25 applies 15%/10% before 23 Jul 2024 and 20%/12.5% from 23 Jul 2024.'}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '8px' }}>
+          {Object.values(TAX_RULES_BY_FY).map((rule) => (
+            <div
+              key={rule.fy}
+              style={{
+                padding: '8px 10px',
+                borderRadius: '8px',
+                border: rule.fy === selectedFY ? '1px solid var(--accent)' : '1px solid var(--border)',
+                background: 'var(--surface-subtle)',
+                fontSize: '0.7rem',
+              }}
+            >
+              <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{rule.fy}</div>
+              <div style={{ color: 'var(--text-dim)', margin: '2px 0' }}>{rule.sourceLabel}</div>
+              <a
+                href={rule.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--accent)', textDecoration: 'underline', wordBreak: 'break-all' }}
+              >
+                {rule.sourceUrl}
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Fixed Planning Disclaimer */}
       <div
         style={{
           padding: '12px 14px',
@@ -1025,13 +1076,13 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          fontSize: '0.7rem',
+          fontSize: '0.74rem',
           color: 'var(--text-dim)',
         }}
       >
         <Info size={14} color="var(--text-muted)" />
         <span>
-          Estimates assume trading is the primary income source under Indian Income Tax Act rules for {selectedFY}. Consult a Chartered Accountant before filing your final ITR.
+          This is an estimate for planning. Verify with your CA before filing.
         </span>
       </div>
 
