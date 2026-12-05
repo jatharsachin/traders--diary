@@ -132,3 +132,14 @@ describe('BUG-12: Yahoo proxy host allow-list', () => {
     expect(mod.isAllowedYahooUrl('http://169.254.169.254/latest/meta-data/')).toBe(false);
   });
 });
+
+describe('BUG-11: statementParser F&O vs Equity detection', () => {
+  it('does not misclassify CEAT or PERSISTENT as F&O', async () => {
+    const { isFoDerivativeSymbol } = await import('../statementParser');
+    expect(isFoDerivativeSymbol('CEAT')).toBe(false);
+    expect(isFoDerivativeSymbol('PERSISTENT')).toBe(false);
+    expect(isFoDerivativeSymbol('NIFTY 24000 CE')).toBe(true);
+    expect(isFoDerivativeSymbol('NIFTY26DEC24000CE')).toBe(true);
+    expect(isFoDerivativeSymbol('SBIN FUT')).toBe(true);
+  });
+});

@@ -125,7 +125,7 @@
 ## Additional Bugs Found in Audit (BUG-11+)
 
 ### BUG-11 — `statementParser.ts` misclassifies `CEAT` / `PERSISTENT` / `PETRONET` as `F&O`
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `high`
 - **Location**: `src/utils/statementParser.ts:66, 405, 488`
 - **What we saw**:

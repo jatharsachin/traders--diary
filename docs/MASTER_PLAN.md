@@ -97,7 +97,7 @@
 - [x] BUG-09
 - [x] BUG-07
 - [x] BUG-10
-- [ ] BUG-11+ (by severity)
+- [x] BUG-11+ (BUG-11 and BUG-12 fixed)
 
 ### Phase 7: Improvements
 - [ ] Replace public CORS proxies with `/api/yahoo-proxy` + Yahoo Finance host allow-list
