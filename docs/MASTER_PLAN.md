@@ -91,9 +91,9 @@
 - [x] BUG-01
 - [x] BUG-03
 - [x] BUG-02
-- [ ] BUG-05
+- [x] BUG-05
 - [ ] BUG-08
-- [ ] BUG-06
+- [x] BUG-06 (resolved in Phase 3)
 - [ ] BUG-09
 - [ ] BUG-07
 - [ ] BUG-10

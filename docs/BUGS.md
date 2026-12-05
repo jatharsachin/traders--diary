@@ -50,7 +50,7 @@
 ---
 
 ## BUG-05 — Holding period uses `new Date(string)` (IST shift) & applies STCG/LTCG to short trades
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `high`
 - **Location**: `src/components/Taxation.tsx:17-26`
 - **What we saw**:
