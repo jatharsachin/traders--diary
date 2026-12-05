@@ -86,7 +86,7 @@ export function prepareTradeForCloud(trade: any, userId: string) {
     taxes: trade.taxes,
     netpnl: trade.netPnL,
     roi: trade.roi,
-    actualrr: trade.actualRR,
+    actualrr: trade.actualRR ?? 0,
     tags: trade.tags || []
   };
 }

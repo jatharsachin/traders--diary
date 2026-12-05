@@ -89,7 +89,7 @@
 ---
 
 ## BUG-08 — `actualRR` sign/meaningless value when `stopLoss` is 0; `target` unused for planned R:R
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `medium`
 - **Location**: `src/store/useTradeStore.ts:340-343`
 - **What we saw**:

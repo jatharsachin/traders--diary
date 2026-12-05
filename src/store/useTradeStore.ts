@@ -10,6 +10,7 @@ import {
 import { getFinancialYear } from '../utils/fyHelper';
 import { toast } from '../utils/toast';
 import { getYahooCandidateTickers } from '../utils/yahooSymbolMap';
+import { computeRiskReward } from '../utils/riskReward';
 
 const getCurrentLiveFY = () => {
   const today = new Date().toISOString().split('T')[0];
@@ -340,10 +341,14 @@ const computeTradeCalculations = (
   const capital = entryPrice * qty;
   const roi = capital > 0 ? (netPnL / capital) * 100 : 0;
 
-  // Risk-to-Reward Ratio (calculated only if a valid stopLoss > 0 is provided)
-  const riskPoints = (stopLoss && stopLoss > 0) ? Math.abs(entryPrice - stopLoss) : 0;
-  const rewardPoints = action === 'BUY' ? (effectiveExitPrice - entryPrice) : (entryPrice - effectiveExitPrice);
-  const actualRR = riskPoints > 0 ? rewardPoints / riskPoints : 0;
+  // Risk-to-Reward Ratio (directional; null when stopLoss is missing or risk is 0)
+  const { actualRR, plannedRR } = computeRiskReward(
+    action,
+    entryPrice,
+    effectiveExitPrice,
+    stopLoss,
+    trade.target
+  );
 
   return {
     isExpiryDay,
@@ -353,7 +358,8 @@ const computeTradeCalculations = (
     taxes: Math.round(taxes * 100) / 100,
     netPnL: Math.round(netPnL * 100) / 100,
     roi: Math.round(roi * 100) / 100,
-    actualRR: Math.round(actualRR * 100) / 100,
+    actualRR,
+    plannedRR,
   };
 };
 

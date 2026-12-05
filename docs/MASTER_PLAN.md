@@ -92,7 +92,7 @@
 - [x] BUG-03
 - [x] BUG-02
 - [x] BUG-05
-- [ ] BUG-08
+- [x] BUG-08
 - [x] BUG-06 (resolved in Phase 3)
 - [ ] BUG-09
 - [ ] BUG-07

@@ -45,7 +45,8 @@ export interface Trade {
   taxes: number; // STT, Stamp Duty, SEBI, GST, Exchange Tx charges
   netPnL: number;
   roi: number; // Percentage
-  actualRR: number;
+  actualRR: number | null;
+  plannedRR?: number | null;
   
   // Manual charges override fields
   useManualCharges?: boolean;
