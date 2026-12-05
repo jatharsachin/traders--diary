@@ -110,7 +110,7 @@
 - [x] Settings > `"Reference data"` (fetched rates, lot sizes, expiries + Marathi verification note)
 
 ### Phase 8: Preview, Verify, Release
-- [ ] Run 4 checks, update `docs/BUGS.md`, write `docs/CHANGELOG.md` (Marathi + English)
+- [x] Run 4 checks, update `docs/BUGS.md`, write `docs/CHANGELOG.md` (Marathi + English)
 - [ ] Push `fix/master-plan` & verify Vercel preview in browser (login page, public pages, 0 console errors)
 - [ ] Normal merge `fix/master-plan` -> `main`, push `main`, verify production URL in browser
 - [ ] Deliver full Marathi final report
