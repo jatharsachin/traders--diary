@@ -19,7 +19,7 @@ import { Modal, SyncStatusBadge } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
-  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search, BarChart2
+  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
@@ -198,6 +198,7 @@ export default function App() {
 
   // Nifty live index ticker via /api/yahoo-proxy (starts as null -> "--")
   const { niftyPrice, niftyChange, niftyFlash } = useNiftyTicker();
+  const [isStatusPopoverOpen, setIsStatusPopoverOpen] = useState(false);
 
   const {
     trades: allTrades, 
@@ -1636,156 +1637,115 @@ export default function App() {
               </select>
             </div>
 
-            {/* Metrics: Capital, Wealth, Today's P&L, Nifty, Clock */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              {/* Capital */}
-              <div 
-                onClick={() => setIsCapitalModalOpen(true)}
-                className="header-cardlet hover-card"
-                style={{ 
-                  fontSize: '0.73rem', 
-                  color: 'var(--text-muted)', 
-                  background: 'rgba(255, 255, 255, 0.035)', 
-                  border: '1px solid rgba(255, 255, 255, 0.08)', 
-                  borderRadius: '9999px', 
-                  padding: '4px 12px', 
-                  height: '30px', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '6px', 
-                  cursor: 'pointer', 
-                  transition: 'all 0.15s ease' 
-                }}
-                title="Click to view Pocket Money In vs Trading Profit/Loss breakdown"
-              >
-                <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Capital</span>
-                <strong style={{ color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
-                  ₹{isPnlVisible ? Math.round(currentCapital).toLocaleString('en-IN') : '••••'}
-                </strong>
-                <BarChart2 size={12} style={{ color: 'var(--accent)', opacity: 0.85 }} />
+            {/* Right controls: Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              {/* Desktop Nifty + Clock (>= 1280px) */}
+              <div className="header-status-desktop">
+                <div
+                  className="header-cardlet"
+                  style={{
+                    fontSize: '0.73rem',
+                    color: 'var(--text-muted)',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '9999px',
+                    padding: '4px 12px',
+                    height: '30px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  {(niftyChange ?? 0) >= 0 ? (
+                    <TrendingUp size={13} color={niftyChange === null ? 'var(--text-dim)' : 'var(--color-win)'} style={{ flexShrink: 0 }} />
+                  ) : (
+                    <TrendingDown size={13} color="var(--color-loss)" style={{ flexShrink: 0 }} />
+                  )}
+                  <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: 'var(--muted)' }}>NIFTY</span>
+                  <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
+                    {niftyPrice !== null ? niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--'}
+                  </strong>
+                  <span style={{ color: niftyChange === null ? 'var(--text-dim)' : niftyChange >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontWeight: 750, fontFamily: 'var(--font-mono)', fontSize: '0.70rem' }}>
+                    {niftyChange !== null ? `(${niftyChange >= 0 ? '+' : ''}${niftyChange.toFixed(2)})` : '(--)'}
+                  </span>
+                </div>
+
+                <div
+                  className="header-cardlet"
+                  style={{
+                    fontSize: '0.71rem',
+                    color: 'var(--text-muted)',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '9999px',
+                    padding: '4px 12px',
+                    height: '30px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  <LiveClock />
+                </div>
               </div>
 
-              {/* Wealth */}
-              <div 
-                className="header-cardlet"
-                style={{ 
-                  fontSize: '0.73rem', 
-                  color: 'var(--text-muted)', 
-                  background: 'rgba(255, 255, 255, 0.035)', 
-                  border: '1px solid rgba(255, 255, 255, 0.08)', 
-                  borderRadius: '9999px', 
-                  padding: '4px 12px', 
-                  height: '30px', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '6px' 
-                }}
-              >
-                <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Wealth</span>
-                <strong style={{ color: 'var(--color-win)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
-                  ₹{isPnlVisible ? Math.round(combinedWealth).toLocaleString('en-IN') : '••••'}
-                </strong>
-              </div>
-
-              {/* Today's P&L */}
-              {(() => {
-                const getTodayNetPnL = () => {
-                  const now = new Date();
-                  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                  const todayTrades = filteredTrades.filter(t => (t.exitDate || t.date) === todayStr);
-                  if (todayTrades.length === 0) return null;
-                  return todayTrades.reduce((sum, t) => sum + (t.netPnL || 0), 0);
-                };
-                const todayPnL = getTodayNetPnL();
-                const isProfit = todayPnL !== null && todayPnL >= 0;
-
-                return (
-                  <div 
-                    className="header-cardlet"
-                    style={{ 
-                      fontSize: '0.73rem', 
-                      color: 'var(--text-muted)', 
-                      background: todayPnL !== null 
-                        ? (isProfit ? 'rgba(48, 209, 88, 0.08)' : 'rgba(255, 69, 58, 0.08)')
-                        : 'rgba(255, 255, 255, 0.035)', 
-                      border: todayPnL !== null
-                        ? `1px solid ${isProfit ? 'rgba(48, 209, 88, 0.28)' : 'rgba(255, 69, 58, 0.28)'}`
-                        : '1px solid rgba(255, 255, 255, 0.08)', 
-                      borderRadius: '9999px', 
-                      padding: '4px 12px', 
-                      height: '30px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '6px' 
+              {/* Compact Status Popover (< 1280px) */}
+              <div className="header-status-popover-wrap">
+                <button
+                  type="button"
+                  onClick={() => setIsStatusPopoverOpen((prev) => !prev)}
+                  className="btn btn-secondary"
+                  style={{
+                    height: '30px',
+                    padding: '0 10px',
+                    fontSize: '0.71rem',
+                    gap: '6px',
+                    color: 'var(--text-muted)',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border)',
+                  }}
+                  title="Market Status & Clock"
+                >
+                  <span
+                    style={{
+                      width: '6px',
+                      height: '6px',
+                      borderRadius: '50%',
+                      background: isMarketOpen() ? 'var(--profit)' : 'var(--dim)',
+                    }}
+                  />
+                  <span>Status</span>
+                </button>
+                {isStatusPopoverOpen && (
+                  <div
+                    className="glass-card"
+                    style={{
+                      position: 'absolute',
+                      top: '38px',
+                      right: 0,
+                      zIndex: 80,
+                      padding: '10px 12px',
+                      minWidth: '210px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      boxShadow: 'var(--shadow-lg)',
                     }}
                   >
-                    <span 
-                      style={{ 
-                        width: '6px', 
-                        height: '6px', 
-                        borderRadius: '50%', 
-                        background: todayPnL === null ? '#64748b' : isProfit ? 'var(--color-win)' : 'var(--color-loss)',
-                        flexShrink: 0
-                      }}
-                    />
-                    <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Today's P&L</span>
-                    <strong style={{ color: todayPnL === null ? 'var(--text-dim)' : isProfit ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
-                      {todayPnL === null 
-                        ? 'No Trades' 
-                        : (isProfit ? '+' : '') + '₹' + (isPnlVisible ? Math.round(todayPnL).toLocaleString('en-IN') : '••••')
-                      }
-                    </strong>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem' }}>
+                      <span style={{ color: 'var(--text-dim)', fontWeight: 700 }}>NIFTY 50</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-main)' }}>
+                        {niftyPrice !== null ? niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem' }}>
+                      <span style={{ color: 'var(--text-dim)', fontWeight: 700 }}>Time</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                        <LiveClock />
+                      </span>
+                    </div>
                   </div>
-                );
-              })()}
-
-              {/* NIFTY 50 Live Indicator */}
-              <div 
-                className="header-cardlet"
-                style={{ 
-                  fontSize: '0.73rem', 
-                  color: 'var(--text-muted)', 
-                  background: 'rgba(255, 255, 255, 0.035)', 
-                  border: '1px solid rgba(255, 255, 255, 0.08)', 
-                  borderRadius: '9999px', 
-                  padding: '4px 12px', 
-                  height: '30px', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '6px' 
-                }}
-              >
-                {(niftyChange ?? 0) >= 0 ? (
-                  <TrendingUp size={13} color={niftyChange === null ? 'var(--text-dim)' : 'var(--color-win)'} style={{ flexShrink: 0 }} />
-                ) : (
-                  <TrendingDown size={13} color="var(--color-loss)" style={{ flexShrink: 0 }} />
                 )}
-                <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: '#94a3b8' }}>NIFTY</span>
-                <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
-                  {niftyPrice !== null ? niftyPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--'}
-                </strong>
-                <span style={{ color: niftyChange === null ? 'var(--text-dim)' : niftyChange >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontWeight: 750, fontFamily: 'var(--font-mono)', fontSize: '0.70rem' }}>
-                  {niftyChange !== null ? `(${niftyChange >= 0 ? '+' : ''}${niftyChange.toFixed(2)})` : '(--)'}
-                </span>
-              </div>
-
-              {/* Live Clock */}
-              <div 
-                className="header-cardlet"
-                style={{ 
-                  fontSize: '0.71rem', 
-                  color: 'var(--text-muted)', 
-                  background: 'rgba(255, 255, 255, 0.025)', 
-                  border: '1px solid rgba(255, 255, 255, 0.06)', 
-                  borderRadius: '9999px', 
-                  padding: '4px 12px', 
-                  height: '30px', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  fontFamily: 'var(--font-mono)' 
-                }}
-              >
-                <LiveClock />
               </div>
 
               {/* V9: Header Sync Indicator */}
@@ -2266,7 +2226,7 @@ export default function App() {
           color: 'var(--text-dim)' 
         }}
       >
-        <p>© 2026 {userName || 'Sachin'}'s Trade Diary. Designed for professional stock market audits. All logs are stored locally client-side.</p>
+        <p>© 2026 TradeDiary Pro. All logs are stored locally client-side.</p>
       </footer>
     </div>
       </div>

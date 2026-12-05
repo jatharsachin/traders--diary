@@ -354,7 +354,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
         </div>
       </div>
 
-      <div className="chart-container-large" style={{ height: '275px' }}>
+      <div className="chart-container-large" style={{ height: 'clamp(220px, 32vh, 420px)' }}>
         <ResponsiveContainer>
           {chartMode === 'area' ? (
             <AreaChart data={enrichedData} margin={{ top: 14, right: 8, left: 6, bottom: 0 }}>

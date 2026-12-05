@@ -205,7 +205,7 @@ export const TradingHeatmap: React.FC<TradingHeatmapProps> = ({
 
         {/* Calendar Heatmap Grid wrapper */}
         <div style={{ overflowX: 'auto', paddingBottom: '4px', width: '100%' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', minWidth: '1020px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%' }}>
             {/* Column 1: Weekday Labels */}
             <div style={{ 
               display: 'grid', 
@@ -222,8 +222,8 @@ export const TradingHeatmap: React.FC<TradingHeatmapProps> = ({
               <div style={{ gridRowStart: 5, fontSize: '0.65rem', color: 'var(--text-dim)', alignSelf: 'center', height: '16px', display: 'flex', alignItems: 'center' }}>Fri</div>
             </div>
 
-            {/* Months Row Container with Gaps */}
-            <div style={{ display: 'flex', gap: '30px' }}>
+            {/* Months Row Container with Wrap */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 22px', flex: 1, minWidth: 0 }}>
               {monthsData.map((m, mIdx) => (
                 <div key={mIdx} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {/* Month name label */}
