@@ -5,7 +5,7 @@
 ---
 
 ## BUG-01 — Option detection via `entryPrice < 3000` and substring `includes('CE')`/`includes('PE')`
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `critical`
 - **Location**: `src/utils/taxEngine.ts:75-83`, `src/store/useTradeStore.ts:237` (caller doesn't pass `optionType`)
 - **What we saw**:

@@ -1,7 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { calculateIndianTaxesAndBrokerage } from '../taxEngine';
+import { calculateIndianTaxesAndBrokerage, isOptionContract } from '../taxEngine';
 import referenceTrades from './fixtures/reference-trades.json';
 import type { Segment, Product, TradeAction } from '../../types';
+
+describe('Option Contract Detection (BUG-01)', () => {
+  it('detects options strictly by optionType or trailing strike+CE/PE, never by price or substring', () => {
+    expect(isOptionContract('CE', 'SBIN')).toBe(true);
+    expect(isOptionContract('None', 'NIFTY 23000 CE')).toBe(false);
+    expect(isOptionContract(undefined, 'NIFTY 23000 CE')).toBe(true);
+    expect(isOptionContract(undefined, 'CEAT')).toBe(false);
+    expect(isOptionContract(undefined, 'PERSISTENT')).toBe(false);
+    expect(isOptionContract(undefined, 'SBIN JUL')).toBe(false);
+  });
+});
 
 describe('Reference Trades Tax & Brokerage Suite (25 Hand-Calculated Trades)', () => {
   it.each(referenceTrades)('$id: $label', (t) => {
