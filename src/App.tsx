@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 
 
@@ -29,6 +30,29 @@ import { useNotifications } from './hooks/useNotifications';
 import { useBackupPrompt } from './hooks/useBackupPrompt';
 
 type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help';
+
+const TAB_TO_PATH: Record<Tab, string> = {
+  dashboard: '/dashboard',
+  calendar: '/calendar',
+  daybook: '/daybook',
+  dailyNotes: '/daily-notes',
+  logs: '/logs',
+  mistakes: '/mistakes',
+  strategies: '/strategies',
+  ledger: '/ledger',
+  taxation: '/taxation',
+  contractNotes: '/contract-notes',
+  account: '/accounts',
+  help: '/help',
+};
+
+const PATH_TO_TAB: Record<string, Tab> = Object.entries(TAB_TO_PATH).reduce(
+  (acc, [tab, path]) => {
+    acc[path] = tab as Tab;
+    return acc;
+  },
+  {} as Record<string, Tab>
+);
 
 const LiveClock = memo(function LiveClock() {
   const [nowText, setNowText] = useState<string>(() =>
@@ -103,7 +127,16 @@ const DailyNotesModal = safeLazy(() => import('./components/DailyNotesModal').th
 const CapitalBreakdownModal = safeLazy(() => import('./components/CapitalBreakdownModal').then(m => ({ default: m.CapitalBreakdownModal })));
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/dashboard';
+  const activeTab: Tab = PATH_TO_TAB[normalizedPath] || 'dashboard';
+  const setActiveTab = (tab: Tab) => {
+    const target = TAB_TO_PATH[tab] || '/dashboard';
+    if (location.pathname !== target) {
+      navigate(target);
+    }
+  };
   const [isLoggerOpen, setIsLoggerOpen] = useState(false);
   const [editTradeId, setEditTradeId] = useState<string | null>(null);
   const [duplicateTradeId, setDuplicateTradeId] = useState<string | null>(null);
