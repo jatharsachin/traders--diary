@@ -81,7 +81,7 @@
 ## UI Upgrades V1–V12 Checklist (Branch `ui/upgrades-v3`, Tag `backup-before-ui-v3`)
 - [x] V1: Dashboard daily P&L heatmap for selected FY + click cell -> DayBook on that date
 - [x] V2: Equity curve drawdown shading under running peak + max drawdown marker (value & dates)
-- [ ] V3: Metric cards 30-trading-day sparkline + period comparison badge
+- [x] V3: Metric cards 30-trading-day sparkline + period comparison badge
 - [ ] V4: Shared date-range picker with presets (Today, This week, This month, This FY, Last FY, Custom)
 - [ ] V5: Trade Logger symbol autocomplete, "Copy last trade" button, Enter to submit, Esc to close
 - [ ] V6: Keyboard shortcuts (`N`, `/`, `?` shortcut modal, `Esc`), disabled in inputs

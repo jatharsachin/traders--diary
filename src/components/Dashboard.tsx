@@ -1223,6 +1223,46 @@ export function Dashboard({
 
   const isCustomAvatar = userAvatar && (userAvatar.startsWith('data:image/') || userAvatar.startsWith('http'));
 
+  // V3: Last 30 trading days sparkline + current month vs previous month comparison
+  const { sparkline30Values, monthComparisonPct } = useMemo(() => {
+    const byDate: Record<string, number> = {};
+    trades.forEach((t) => {
+      const d = t.exitDate || t.date;
+      if (!d) return;
+      byDate[d] = (byDate[d] || 0) + (t.netPnL || 0);
+    });
+    const sortedDates = Object.keys(byDate).sort();
+    const last30 = sortedDates.slice(-30);
+    let running = 0;
+    const sparklineVals = last30.map((d) => {
+      running += byDate[d];
+      return running;
+    });
+
+    const nowDate = new Date();
+    const curPrefix = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+    const prevDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, 1);
+    const prevPrefix = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+
+    let curMonthPnL = 0;
+    let prevMonthPnL = 0;
+    let hasPrevMonth = false;
+    sortedDates.forEach((d) => {
+      if (d.startsWith(curPrefix)) curMonthPnL += byDate[d];
+      else if (d.startsWith(prevPrefix)) {
+        prevMonthPnL += byDate[d];
+        hasPrevMonth = true;
+      }
+    });
+
+    const pct =
+      hasPrevMonth && Math.abs(prevMonthPnL) > 0
+        ? ((curMonthPnL - prevMonthPnL) / Math.abs(prevMonthPnL)) * 100
+        : null;
+
+    return { sparkline30Values: sparklineVals, monthComparisonPct: pct };
+  }, [trades]);
+
   return (
     <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       
@@ -1525,6 +1565,8 @@ export function Dashboard({
           totalInvReturns={totalInvReturns}
           isPnlVisible={isPnlVisible}
           formatCurrency={formatCurrency}
+          sparklineValues={sparkline30Values}
+          periodDeltaPct={monthComparisonPct}
         />
 
         {/* 3. Recent Trading Days P&L Calendar Strip */}
