@@ -85,7 +85,7 @@
 - [x] V4: Shared date-range picker with presets (Today, This week, This month, This FY, Last FY, Custom)
 - [x] V5: Trade Logger symbol autocomplete, "Copy last trade" button, Enter to submit, Esc to close
 - [x] V6: Keyboard shortcuts (`N`, `/`, `?` shortcut modal, `Esc`), disabled in inputs
-- [ ] V7: Command palette global search (symbol, strategy, mistake tags, notes -> date, symbol, net P&L -> Enter opens detail)
+- [x] V7: Command palette global search (symbol, strategy, mistake tags, notes -> date, symbol, net P&L -> Enter opens detail)
 - [ ] V8: Tables column chooser (per-table `localStorage` UI key) & visible-rows/columns Export CSV
 - [ ] V9: Header sync indicator (`Synced / Pending / Offline / Error`) with last sync tooltip
 - [ ] V10: Undo for single-trade delete (5-second toast with Undo)
