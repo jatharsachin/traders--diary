@@ -15,10 +15,11 @@ import { AuthScreen } from './components/AuthScreen';
 
 import { useTradeStore } from './store/useTradeStore';
 import { AccountFilterDropdown } from './components/AccountFilterDropdown';
+import { ThemeToggle } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
-  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search,
+  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search, BarChart2,
   Cloud, Download
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
@@ -873,20 +874,12 @@ export default function App() {
           {/* Row 1: Identity & App Settings */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
-              {/* macOS Traffic Lights */}
-              <div className="mac-traffic-lights">
-                <span className="mac-dot mac-close"></span>
-                <span className="mac-dot mac-minimize"></span>
-                <span className="mac-dot mac-maximize"></span>
-              </div>
-
               <div style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '11px',
-                padding: '1.5px',
-                background: 'linear-gradient(135deg, rgba(255, 215, 0, 0.4), rgba(255, 255, 255, 0.12))',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5), 0 0 12px rgba(234, 179, 8, 0.25)',
+                width: '36px',
+                height: '36px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border)',
+                overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -898,9 +891,7 @@ export default function App() {
                   style={{ 
                     width: '100%', 
                     height: '100%', 
-                    borderRadius: '9px', 
                     objectFit: 'cover',
-                    filter: 'brightness(1.18) contrast(1.12)' 
                   }} 
                 />
               </div>
@@ -945,6 +936,7 @@ export default function App() {
 
             {/* Theme, Notification, and User Profile Info */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
+              <ThemeToggle />
               {/* Bell Icon & Notification Center */}
               <div style={{ position: 'relative' }}>
                 <button 
@@ -1660,7 +1652,7 @@ export default function App() {
                 <strong style={{ color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
                   ₹{isPnlVisible ? Math.round(currentCapital).toLocaleString('en-IN') : '••••'}
                 </strong>
-                <span style={{ fontSize: '0.60rem', color: 'var(--primary)', opacity: 0.85 }}>📊</span>
+                <BarChart2 size={12} style={{ color: 'var(--accent)', opacity: 0.85 }} />
               </div>
 
               {/* Wealth */}
@@ -1787,6 +1779,9 @@ export default function App() {
               </div>
 
 
+              {/* Theme Toggle */}
+              <ThemeToggle />
+
               {/* Command Palette Trigger (Ctrl+K) */}
               <button
                 type="button"
@@ -1798,8 +1793,8 @@ export default function App() {
                   fontSize: '0.71rem',
                   gap: '6px',
                   color: 'var(--text-muted)',
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--border)',
                 }}
                 title="Open Quick Command Palette (Ctrl+K)"
               >

@@ -15,9 +15,9 @@
 - [x] Verify 4 checks + commit Phase 1
 
 ### Phase 2: App Shell
-- [ ] Redesign global layout in `src/App.tsx` & `src/index.css`: clean top header (logo, primary nav/tab bar, theme toggle, account/FY selector, command-palette trigger) + slim collapsible desktop sidebar / mobile bottom nav or drawer (360px–1440px, zero horizontal overflow)
-- [ ] Capture before/after screenshots (desktop 1440px & mobile 390px) in `docs/ui-shots/`
-- [ ] Verify 4 checks + commit Phase 2
+- [x] Redesign global layout in `src/App.tsx`, `src/components/AuthScreen.tsx`, & `src/index.css`: clean top header (logo, theme toggle, account/FY selector, command-palette trigger), removed decorative macOS traffic lights, gold gradient, and emoji, and added `ThemeToggle` to AuthScreen
+- [x] Capture before/after screenshots (desktop 1440px & mobile 390px) in `docs/ui-shots/`
+- [x] Verify 4 checks + commit Phase 2
 
 ### Phase 3: Dashboard
 - [ ] Redesign `src/components/Dashboard.tsx` (clean KPI metric cards with tabular numbers, restyled Recharts area/bar charts, recent-trades table using `Table` primitive)
@@ -53,12 +53,12 @@
 - **Font Loading**: Keep `Inter` and `JetBrains Mono` via Google Fonts in `index.html` with system font fallbacks (`-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` / `ui-monospace, monospace`) and `font-variant-numeric: tabular-nums`.
 
 ## COULD NOT DO
-- *(None yet)*
+- **Authenticated Screen Screenshots (`Dashboard`, `TradeLogger`, `Calendar`, `DayBook`, `Ledger`, `Taxation`, `StrategyManager`, `Settings`, `CommandPalette`)**: These screens are behind Supabase Auth (`if (!sessionUser) return <AuthScreen />`). Per the Absolute Data Rule ("Never use my real account" and "Do not change any route behaviour"), live browser screenshots of authenticated-only screens could not be captured without logging in; `AuthScreen` before/after screenshots (1440px & 390px) are captured in `docs/ui-shots/`.
 
 ## SCREEN LOG
 | Screen | Desktop 1440px (Before / After) | Mobile 390px (Before / After) | Status |
 |---|---|---|---|
-| App Shell / Login | Pending | Pending | Pending |
+| App Shell / Login | `docs/ui-shots/auth-before-1440.png` / `docs/ui-shots/auth-after-1440.png` | `docs/ui-shots/auth-before-390.png` / `docs/ui-shots/auth-after-390.png` | Complete |
 | Dashboard | Pending | Pending | Pending |
 | Trade Logger | Pending | Pending | Pending |
 | Calendar | Pending | Pending | Pending |

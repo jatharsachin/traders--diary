@@ -3,6 +3,7 @@ import { useTradeStore } from '../store/useTradeStore';
 import logoImg from '../assets/tradediary_logo.webp';
 import { Mail, Lock, LogIn, UserPlus, AlertCircle, Loader2, User, Phone, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { toast } from '../utils/toast';
+import { ThemeToggle } from './ui';
 
 interface AuthScreenProps {
   recoveryMode?: boolean;
@@ -143,60 +144,60 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
       style={{
         minHeight: '100vh',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'var(--bg-color)',
-        padding: '24px',
-        backgroundImage: 'radial-gradient(circle at 50% 50%, var(--primary-glow) 0%, transparent 60%)',
+        background: 'var(--bg)',
+        padding: 'var(--space-6)',
         fontFamily: 'var(--font-sans)',
-        color: 'var(--text-main)',
-        transition: 'background-color 0.3s ease'
+        color: 'var(--text)',
+        position: 'relative',
       }}
     >
+      <div style={{ position: 'absolute', top: 'var(--space-4)', right: 'var(--space-4)' }}>
+        <ThemeToggle />
+      </div>
       <div
         className="glass-card"
         style={{
           width: '100%',
-          maxWidth: '420px',
-          padding: '40px 32px',
+          maxWidth: '400px',
+          padding: 'var(--space-8) var(--space-6)',
           textAlign: 'center',
-          boxShadow: 'var(--shadow-glow)'
+          boxShadow: 'var(--shadow-md)',
         }}
       >
         {/* Logo and Brand */}
-        <div style={{ marginBottom: '28px' }}>
+        <div style={{ marginBottom: '24px' }}>
           <img
             src={logoImg}
             alt="TradeDiary Pro Logo"
             style={{
-              width: '84px',
-              height: '84px',
-              borderRadius: '22px',
-              marginBottom: '16px',
-              border: '2px solid var(--border-color)',
-              boxShadow: 'var(--shadow-card)',
-              objectFit: 'cover'
+              width: '56px',
+              height: '56px',
+              borderRadius: 'var(--radius-lg)',
+              marginBottom: '14px',
+              border: '1px solid var(--border)',
+              objectFit: 'cover',
             }}
           />
           <h2
             style={{
-              fontSize: '1.85rem',
+              fontSize: '1.5rem',
               fontWeight: 800,
               letterSpacing: '-0.025em',
-              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              marginBottom: '6px'
+              color: 'var(--text)',
+              marginBottom: '6px',
             }}
           >
             {view === 'recovery' ? 'Reset Password' : 'TradeDiary Pro'}
           </h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--muted)', fontWeight: 400 }}>
             {view === 'recovery' 
               ? 'Enter your new credentials to secure your account' 
               : view === 'forgot'
                 ? 'Request a secure password recovery link'
-                : 'Enterprise multi-user trading diary & cognitive journal'
+                : 'Trading journal & cognitive audit workspace'
             }
           </p>
         </div>
