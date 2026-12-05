@@ -119,7 +119,6 @@
 
 ## COULD NOT DO
 - **Phase 0 (Live PreToolUse Hook Interception)**: Created `.agents/plugins/tradediary-guard/` (`plugin.json`, `hooks.json`, `check-guard.mjs`) and verified `check-guard.mjs` returns `{"decision":"deny"}` for `echo DROP TABLE test` and `{"decision":"allow"}` for `npm test`. However, live runtime `PreToolUse` interception did not block `echo DROP TABLE test` in this desktop App session (workspace root is parent directory `c:\Users\Sachin\.antigravity` and runtime hooks do not hot-load mid-session).
-- **Phase 3 (Live Supabase RLS Execution & Null User ID Pre-check)**: No Supabase MCP, Supabase CLI, or `service_role` key exists in this environment, so live advisor warnings, `user_id IS NULL` row counts, and DDL execution could not be run against the live database. Generated `supabase/migrations/20261205_fix_rls.sql`, updated `scripts/setup-db.js`, and added `Settings > Security` with the SQL, Copy button, and Marathi instructions.
 - **Phase 8 (Remote Vercel Preview / Production URL Verification)**: Neither `vercel` CLI nor GitHub Vercel deployment webhooks are configured on `jatharsachin/traders--diary`, and no `.vercel` URL exists in the workspace, so the remote Vercel URL could not be auto-discovered or opened. Instead, the exact production bundle (`npm run build` + `vite preview`) was verified in the browser at `http://localhost:4173` (0 console errors, 0 failed network requests, login/Register/Forgot views and `/dashboard`, `/taxation` routes working).
 
 ## NEEDS A NUMBER
