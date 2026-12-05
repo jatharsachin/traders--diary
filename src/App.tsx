@@ -2035,6 +2035,39 @@ export default function App() {
           </div>
         }>
           <div key={activeTab} className="ios-page-enter">
+            {brokerAccounts.length === 0 && activeTab !== 'account' && (
+              <div
+                style={{
+                  marginBottom: 16,
+                  padding: '16px 20px',
+                  borderRadius: 14,
+                  background: 'rgba(14, 165, 233, 0.08)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 16,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: '#e2e8f0' }}>
+                    Add your first account
+                  </div>
+                  <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 2 }}>
+                    No broker accounts are configured yet. Add a broker account to track capital, brokerage, and P&amp;L accurately.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setActiveTab('account')}
+                  style={{ whiteSpace: 'nowrap' }}
+                >
+                  Add your first account
+                </button>
+              </div>
+            )}
             {activeTab === 'dashboard' && (
               <ErrorBoundary fallbackTitle="The Dashboard failed to render">
                 <Dashboard 

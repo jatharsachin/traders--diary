@@ -362,14 +362,24 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed.filter(Boolean) as BrokerAccount[];
         }
       } catch (e) {
         console.error('Failed to parse broker accounts', e);
       }
     }
-    return DEFAULT_BROKER_ACCOUNTS;
+    // A6: Only return DEFAULT_BROKER_ACCOUNTS for a brand-new empty user.
+    const hasExistingData = [
+      'traders_diary_trades',
+      'traders_diary_bank_transactions',
+      'traders_diary_subscription_expenses',
+      'traders_diary_strategies',
+    ].some((k) => {
+      const val = localStorage.getItem(getScopedKey(k));
+      return Boolean(val && val !== '[]');
+    });
+    return hasExistingData ? [] : DEFAULT_BROKER_ACCOUNTS;
   };
 
   const loadBankAccounts = (): BankAccount[] => {
