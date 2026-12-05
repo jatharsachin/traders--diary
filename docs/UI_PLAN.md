@@ -24,7 +24,7 @@
 - [x] Verify 4 checks + commit Phase 3 (live browser screenshot deferred under `COULD NOT DO` — behind auth)
 
 ### Phase 4: Remaining Screens (One Commit Each)
-- [ ] Trade Logger (`src/components/TradeLogger.tsx`)
+- [x] Trade Logger (`src/components/TradeLogger.tsx`)
 - [ ] Calendar (`src/components/TradingCalendar.tsx`)
 - [ ] DayBook (`src/components/DayBook.tsx`)
 - [ ] Ledger (`src/components/Ledger.tsx`)
@@ -60,7 +60,7 @@
 |---|---|---|---|
 | App Shell / Login | `docs/ui-shots/auth-before-1440.png` / `docs/ui-shots/auth-after-1440.png` | `docs/ui-shots/auth-before-390.png` / `docs/ui-shots/auth-after-390.png` | Complete |
 | Dashboard | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Trade Logger | Pending | Pending | Pending |
+| Trade Logger | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Calendar | Pending | Pending | Pending |
 | DayBook | Pending | Pending | Pending |
 | Ledger | Pending | Pending | Pending |
