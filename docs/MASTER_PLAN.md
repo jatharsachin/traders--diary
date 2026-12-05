@@ -1,0 +1,132 @@
+# TradeDiary Pro — Master Plan
+
+> **Branch**: `fix/master-plan` (branched from tag `backup-before-master-plan` on `main`)
+> **Absolute Rule**: User data (trades, partial exits, bank/ledger entries, subscriptions, broker accounts, strategies, capital, notes, settings, and stored calculated values) is strictly **READ-ONLY**.
+
+---
+
+## Part A: Data Protection Rules (Summary)
+- **A1**: No `localStorage.clear()`, no `removeItem` on data keys, no `resetToMockData` outside DEV, no seed/demo data in real storage, no migrations or auto-repairs on load.
+- **A2**: Never rename `localStorage` keys; new fields always optional with safe fallbacks; reading never triggers a write.
+- **A3**: Supabase rows untouchable. Only `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`, `DROP POLICY`, `CREATE POLICY`, and `ADD COLUMN` (nullable/default) allowed, and only after verifying 0 rows have `user_id IS NULL`.
+- **A4**: `prepareTradeForCloud` & `parseTradeFromCloud` only add optional fields with fallbacks.
+- **A5**: Existing stored calculated values remain untouched; corrected formulas apply only to future created/edited trades.
+- **A6**: Defaults/demo data only for brand-new empty users.
+- **A7**: DEV mode skips Supabase writes unless `VITE_ALLOW_CLOUD_WRITE === 'true'` (never set).
+- **A8**: Count check (`trades`, `bankTransactions`, `subscriptionExpenses`, `brokerAccounts`) on every task.
+- **A9**: Any task requiring user data modification goes to `COULD NOT DO`.
+
+---
+
+## Part B: Engineering Rules
+- **B1**: Tag `backup-before-master-plan` on `main`; work on `fix/master-plan`. No force push, hard reset, `rm -rf`, or branch deletion.
+- **B2**: Never invent numbers. Official rates/lot sizes/expiries fetched via browser from official sources and stored in `src/data/` with source URL & fetch date (`null` + `NEEDS A NUMBER` if unavailable).
+- **B3**: One task = one commit.
+- **B4**: Every task passes `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+- **B5**: Bugs: failing test first -> smallest fix -> full suite.
+- **B6**: Update `docs/MASTER_PLAN.md` after every task.
+- **B7–B8**: Fully autonomous, one task at a time.
+
+---
+
+## C2: Environment & Supabase Inspection
+- **Supabase MCP**: Not configured in this environment (no `supabase` MCP server available in `<mcp_servers>` or `mcp/` directory).
+- **Supabase CLI**: Not installed (`Get-Command supabase` not found).
+- **`.env` keys**: Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` exist (no `service_role` key).
+- **Write-capable path to live DB**: **None**. Therefore, in Phase 3, SQL migration will be generated and exposed in **Settings > Security** with a Copy button & Marathi instructions instead of executing against live DB.
+
+---
+
+## Phase Checklist
+
+### Part C: Initial Setup
+- [x] C1: Read codebase, `CODEBASE_MEMORY.md`, `.agents/`
+- [x] C2: Inspect Supabase MCP & environment
+- [x] C3: Create `docs/MASTER_PLAN.md`
+- [x] C4: Create `.agents/skills/data-protection/SKILL.md`
+- [ ] C5: Create tag `backup-before-master-plan` on `main`, branch `fix/master-plan`, and initial commit
+
+### Phase 0: Guard Hook
+- [ ] Read official Antigravity docs on plugins & lifecycle hooks for desktop App
+- [ ] Create `.agents/plugins/tradediary-guard/` with manifest & `PreToolUse` hook
+- [ ] Validate & prove with `echo DROP TABLE test` (or record if hooks unsupported)
+
+### Phase 1: Safety Layer
+- [ ] Update `.gitignore` (`.env`, `.env.local`, `contract-notes/`, `*.csv`)
+- [ ] Scan repo for `service_role`, passwords, secrets (record findings, delete nothing)
+- [ ] Implement DEV cloud-write guard (A7)
+- [ ] Restrict `resetToMockData` & mock seeding to `import.meta.env.DEV`
+- [ ] Guard bulk store actions with confirmation phrase `"DELETE MY DATA"`
+- [ ] Startup safety snapshot (`tdp_safety_snapshot_YYYY-MM-DD`, keep last 7)
+- [ ] Settings > `"Restore from safety snapshot"` UI
+- [ ] Cloud sync delete protection (skip & warn if local empty or < 50% of cloud count)
+- [ ] Install Vitest, add `test` & `typecheck` scripts, move `pg` to `devDependencies`
+- [ ] Add safety layer tests & verify all 4 checks
+
+### Phase 2: Project Skills
+- [ ] `.agents/skills/tradediary-core/SKILL.md`
+- [ ] `.agents/skills/pnl-tax-engine/SKILL.md`
+- [ ] `.agents/skills/supabase-sync/SKILL.md`
+- [ ] `.agents/skills/testing-and-verify/SKILL.md`
+- [ ] `.agents/skills/bugfix-workflow/SKILL.md`
+
+### Phase 3: Database Security
+- [ ] Record RLS/advisor audit status based on codebase & `scripts/setup-db.js` / `supabaseClient.ts`
+- [ ] Create `supabase/migrations/<date>_fix_rls.sql`
+- [ ] Add `Settings > Security` tab/section with exact SQL, Copy button & 1-line Marathi instruction (since no live write path exists)
+- [ ] Update `scripts/setup-db.js`
+
+### Phase 4: Bug List
+- [ ] Create `docs/BUGS.md` verifying BUG-01 through BUG-10 + auditing `statementParser.ts`, `supabaseClient.ts`, `useTradeStore.ts`, `accountScope.ts`, `fyHelper.ts`, `api/yahoo-proxy.js`, `App.tsx` (BUG-11+)
+
+### Phase 5: Official Rates & Reference Tests
+- [ ] Fetch official charges/STT/GST/SEBI/stamp duty/brokerage -> `src/data/chargeRates.ts`
+- [ ] Fetch official NSE/BSE lot sizes -> `src/data/lotSizes.ts`
+- [ ] Fetch official NSE/BSE expiry calendars -> `src/data/expiryCalendar.ts`
+- [ ] Create `src/utils/__tests__/fixtures/reference-trades.json` (25 hand-calculated trades)
+- [ ] Create `src/utils/__tests__/taxEngine.test.ts` & record baseline pass count
+
+### Phase 6: Fix Bugs, One at a Time
+- [ ] BUG-04
+- [ ] BUG-01
+- [ ] BUG-03
+- [ ] BUG-02
+- [ ] BUG-05
+- [ ] BUG-08
+- [ ] BUG-06
+- [ ] BUG-09
+- [ ] BUG-07
+- [ ] BUG-10
+- [ ] BUG-11+ (by severity)
+
+### Phase 7: Improvements
+- [ ] Replace public CORS proxies with `/api/yahoo-proxy` + Yahoo Finance host allow-list
+- [ ] Nifty fallback price starts `null` -> UI shows `--`
+- [ ] Default broker accounts only for brand-new empty users + "Add your first account" screen
+- [ ] Add `react-router-dom` so every tab has its own URL & back button works
+- [ ] Split `App.tsx` side logic into `useNiftyTicker`, `useNotifications`, `useBackupPrompt`
+- [ ] Write real `README.md` + meta description & Open Graph tags in `index.html`
+- [ ] Settings > `"Data"` (1-click JSON export + last safety snapshot timestamp)
+- [ ] Settings > `"Reference data"` (fetched rates, lot sizes, expiries + Marathi verification note)
+
+### Phase 8: Preview, Verify, Release
+- [ ] Run 4 checks, update `docs/BUGS.md`, write `docs/CHANGELOG.md` (Marathi + English)
+- [ ] Push `fix/master-plan` & verify Vercel preview in browser (login page, public pages, 0 console errors)
+- [ ] Normal merge `fix/master-plan` -> `main`, push `main`, verify production URL in browser
+- [ ] Deliver full Marathi final report
+
+---
+
+## COULD NOT DO
+- *(None yet)*
+
+## NEEDS A NUMBER
+- *(None yet)*
+
+## DECISIONS
+- **C2 (Live DB Write Path)**: No Supabase MCP, no Supabase CLI, and no `service_role` key exist in the environment. Therefore Phase 3 will generate the safe RLS migration SQL and provide it in `Settings > Security` with a Copy button & Marathi guide rather than attempting live DB execution.
+
+## COUNT LOG
+| Timestamp / Task | Trades | Bank/Ledger | Subscriptions | Broker Accounts | Notes |
+|---|---|---|---|---|---|
+| 2026-12-05 Part C Baseline | 0 (local DEV test) | 0 (local DEV test) | 0 (local DEV test) | 0 (local DEV test) | Real user data untouched; isolated local test storage |
