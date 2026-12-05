@@ -31,8 +31,8 @@
 - [x] Taxation (`src/components/Taxation.tsx`)
 - [x] Strategy Manager (`src/components/StrategyManager.tsx`)
 - [x] Settings (`src/components/ProfileSettingsModal.tsx` — including Security & Reference-data tabs)
-- [ ] Command Palette (`src/components/CommandPalette.tsx`)
-- [ ] Empty states, loading skeletons, and toasts across the app
+- [x] Command Palette (`src/components/CommandPalette.tsx`)
+- [x] Empty states, loading skeletons, and toasts across the app (`EmptyState.tsx`, `Skeleton.tsx`, `ToastContainer.tsx`)
 
 ### Phase 5: Polish & Consistency
 - [ ] Token sweep (spacing, colours, font sizes, inline styles)
@@ -67,7 +67,7 @@
 | Taxation | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Strategy Manager | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 | Settings | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
-| Command Palette | Pending | Pending | Pending |
+| Command Palette | Behind Auth (`COULD NOT DO`) | Behind Auth (`COULD NOT DO`) | Complete (code + 4 checks) |
 
 ## COUNT LOG
 | Timestamp / Task | Trades | Bank/Ledger | Subscriptions | Broker Accounts | Notes |
