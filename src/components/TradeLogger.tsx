@@ -5,6 +5,7 @@ import type { Segment, Product, Broker, TradeAction, Emotion, Mistake } from '..
 import { getTradeMistakes } from '../types';
 import { X, Save, ShieldAlert, Check, AlertTriangle, Copy, Zap, CheckCircle2, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { getFinancialYear } from '../utils/fyHelper';
+import { getLotSize, extractSymbolRoot } from '../utils/lotSizeHelper';
 import { savePastedChartImage, deleteChartImage } from '../utils/chartStorage';
 import { ChartPreview } from './ui/ChartPreview';
 
@@ -94,9 +95,15 @@ export const saveCustomLotSize = (key: string, lotSize: number): void => {
   }
 };
 
-const guessLotSize = (symbol: string): number => {
-  const sym = symbol.toUpperCase();
+const guessLotSize = (symbol: string, tradeDate?: string): number => {
+  const root = extractSymbolRoot(symbol);
   const custom = getPersistedLotSizes();
+  if (root) {
+    const official = getLotSize(symbol, tradeDate);
+    if (official !== null) return official;
+    if (custom[root]) return custom[root];
+  }
+  const sym = symbol.toUpperCase();
   const orderedKeys = [
     'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTY', 'SENSEX', 'BANKEX',
     'CRUDEOILM', 'CRUDEOIL', 'NATGASMINI', 'NATURALGAS',
@@ -104,7 +111,13 @@ const guessLotSize = (symbol: string): number => {
     'USDINR', 'EURINR', 'GBPINR', 'JPYINR',
   ];
   for (const k of orderedKeys) {
-    if (sym.includes(k)) return custom[k] || DEFAULT_LOT_SIZES[k] || 1;
+    const idx = sym.indexOf(k);
+    if (idx !== -1) {
+      const afterIdx = idx + k.length;
+      if (afterIdx === sym.length || !/[A-Z0-9]/.test(sym[afterIdx])) {
+        return custom[k] || DEFAULT_LOT_SIZES[k] || 1;
+      }
+    }
   }
   return 1;
 };

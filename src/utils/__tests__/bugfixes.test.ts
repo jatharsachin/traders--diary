@@ -3,6 +3,7 @@ import { getTradeTaxCategory } from '../taxCategory';
 import { computeRiskReward } from '../riskReward';
 import { groupHedgedTrades } from '../tradeGrouping';
 import { getExpiryKind } from '../expiryHelper';
+import { getLotSize, extractSymbolRoot } from '../lotSizeHelper';
 import type { Trade } from '../../types';
 
 describe('BUG-05: Holding period uses parseLocalYYYYMMDD & excludes short trades from LTCG', () => {
@@ -107,5 +108,16 @@ describe('BUG-07: Official expiry calendar & longest-key match', () => {
     expect(getExpiryKind('NIFTY 24000 CE', '2026-12-10')).toBe('none');
     expect(getExpiryKind('SENSEX 80000 CE', '2026-12-10')).toBe('weekly');
     expect(getExpiryKind('SENSEX 80000 CE', '2026-12-31')).toBe('monthly');
+  });
+});
+
+describe('BUG-10: Date-aware getLotSize & exact symbol root matching', () => {
+  it('distinguishes GOLDM from GOLD and BANKNIFTY from NIFTY', () => {
+    expect(extractSymbolRoot('GOLDM FUT')).toBe('GOLDM');
+    expect(extractSymbolRoot('GOLD FUT')).toBe('GOLD');
+    expect(extractSymbolRoot('BANKNIFTY 52000 CE')).toBe('BANKNIFTY');
+    expect(getLotSize('NIFTY 24000 CE', '2026-12-05')).toBe(65);
+    expect(getLotSize('BANKNIFTY 52000 CE', '2026-12-05')).toBe(30);
+    expect(getLotSize('SENSEX 80000 CE', '2026-12-05')).toBe(20);
   });
 });

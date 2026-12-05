@@ -115,7 +115,7 @@
 ---
 
 ## BUG-10 — Lot sizes are fixed constants, not date-aware, and `includes('GOLD')` matches `GOLDM`
-- **Status**: `OPEN`
+- **Status**: `FIXED`
 - **Severity**: `high`
 - **Location**: `src/components/TradeLogger.tsx:51-110` (`DEFAULT_LOT_SIZES`, `guessLotSize`)
 - **What we saw**: `guessLotSize` uses fixed constants without `effectiveFrom` dates, so historical trades (e.g., NIFTY lot size 25/50/75 vs 65) get wrong lot sizes; and substring checks must match exact root (`GOLDM` vs `GOLD`) longest-key first.
