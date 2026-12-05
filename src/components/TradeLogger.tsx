@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Segment, Product, Broker, TradeAction, Emotion, Mistake } from '../types';
@@ -808,6 +808,32 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
     }
   }, [formData, tagsInput, editTradeId, isOpen]);
 
+  // V5: Escape closes TradeLogger modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        if (!editTradeId && !duplicateTradeId) {
+          localStorage.removeItem('traders_diary_draft_trade');
+        }
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, editTradeId, duplicateTradeId, onClose]);
+
+  // V5: Unique symbols from existing trades for autocomplete
+  const existingSymbols = useMemo(() => {
+    const seen = new Set<string>();
+    trades.forEach((t) => {
+      const sym = (t.symbol || '').trim();
+      if (sym) seen.add(sym);
+    });
+    return Array.from(seen).sort();
+  }, [trades]);
+
   if (!isOpen) return null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -1121,6 +1147,26 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
     handleSave(keepOpenAfterSave);
   };
 
+  // V5: Copy last trade setup (symbol, segment, product, account, strategy — never qty/prices/dates)
+  const handleCopyLastTrade = () => {
+    if (!trades || trades.length === 0) return;
+    const latest = [...trades].sort((a, b) => {
+      const dCmp = (b.date || '').localeCompare(a.date || '');
+      if (dCmp !== 0) return dCmp;
+      return (b.entryTime || '').localeCompare(a.entryTime || '');
+    })[0];
+    if (!latest) return;
+    setFormData((prev) => ({
+      ...prev,
+      symbol: latest.symbol || prev.symbol,
+      segment: latest.segment || prev.segment,
+      product: latest.product || prev.product,
+      brokerAccountId: latest.brokerAccountId || prev.brokerAccountId,
+      broker: latest.broker || prev.broker,
+      strategy: latest.strategy || prev.strategy,
+    }));
+  };
+
   const handleClose = () => {
     // Remember last logged segment & product for next trade entry
     try {
@@ -1165,9 +1211,22 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 : (isMultiLeg ? 'Log Hedged Spread (2 Legs)' : 'Log Options/Equity Trade')
             }
           </h2>
-          <button type="button" className="btn-secondary" style={{ padding: '6px', borderRadius: '50%', border: 'none', background: 'transparent' }} onClick={handleClose}>
-            <X size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {!editTradeId && trades.length > 0 && (
+              <button
+                type="button"
+                className="tdp-btn tdp-btn--secondary tdp-btn--sm"
+                onClick={handleCopyLastTrade}
+                title="Prefill symbol, segment, product, account & strategy from your last trade"
+              >
+                <Copy size={13} />
+                <span>Copy last trade</span>
+              </button>
+            )}
+            <button type="button" className="btn-secondary" style={{ padding: '6px', borderRadius: '50%', border: 'none', background: 'transparent' }} onClick={handleClose}>
+              <X size={18} />
+            </button>
+          </div>
         </div>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1 }}>
           <div className="modal-body" style={{ overflowY: 'auto', flexGrow: 1, padding: '20px' }}>
@@ -1671,6 +1730,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       <input
                         type="text"
                         name="symbol"
+                        list="tdp-trade-symbols"
                         value={formData.symbol}
                         onChange={handleChange}
                         placeholder={
@@ -1685,6 +1745,11 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                         className="form-input"
                         required
                       />
+                      <datalist id="tdp-trade-symbols">
+                        {existingSymbols.map((sym) => (
+                          <option key={sym} value={sym} />
+                        ))}
+                      </datalist>
                     </div>
 
                     <div className="form-group" style={{ marginBottom: 0 }}>
@@ -2370,6 +2435,12 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 name="notes"
                 value={formData.notes}
                 onChange={handleChange}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 placeholder="Write trade setup notes, mistakes, post-market feelings..."
                 rows={3}
                 className="form-textarea"
