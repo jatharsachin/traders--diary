@@ -91,4 +91,4 @@
 - [x] V9: Header sync indicator (`Synced / Pending / Offline / Error`) with last sync tooltip
 - [x] V10: Undo for single-trade delete (skipped — recorded under `COULD NOT DO`)
 - [x] V11: Mistakes panel horizontal bar chart (count & net loss) + click filter
-- [ ] V12: Print stylesheet + "Print / Save as PDF" button for Taxation & FY summary
+- [x] V12: Print stylesheet + "Print / Save as PDF" button for Taxation & FY summary
