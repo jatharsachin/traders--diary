@@ -44,12 +44,12 @@
 - [x] C2: Inspect Supabase MCP & environment
 - [x] C3: Create `docs/MASTER_PLAN.md`
 - [x] C4: Create `.agents/skills/data-protection/SKILL.md`
-- [ ] C5: Create tag `backup-before-master-plan` on `main`, branch `fix/master-plan`, and initial commit
+- [x] C5: Create tag `backup-before-master-plan` on `main`, branch `fix/master-plan`, and initial commit
 
 ### Phase 0: Guard Hook
-- [ ] Read official Antigravity docs on plugins & lifecycle hooks for desktop App
-- [ ] Create `.agents/plugins/tradediary-guard/` with manifest & `PreToolUse` hook
-- [ ] Validate & prove with `echo DROP TABLE test` (or record if hooks unsupported)
+- [x] Read official Antigravity docs on plugins & lifecycle hooks for desktop App (`agy-customizations/docs/hooks.md`, `plugins.md`)
+- [x] Create `.agents/plugins/tradediary-guard/` with `plugin.json`, `hooks.json`, `check-guard.mjs`
+- [x] Validate `check-guard.mjs` (`deny` on `echo DROP TABLE test`, `allow` on `npm test`); runtime `PreToolUse` interception not active mid-session (recorded under `COULD NOT DO`)
 
 ### Phase 1: Safety Layer
 - [ ] Update `.gitignore` (`.env`, `.env.local`, `contract-notes/`, `*.csv`)
@@ -118,7 +118,7 @@
 ---
 
 ## COULD NOT DO
-- *(None yet)*
+- **Phase 0 (Live PreToolUse Hook Interception)**: Created `.agents/plugins/tradediary-guard/` (`plugin.json`, `hooks.json`, `check-guard.mjs`) and verified `check-guard.mjs` returns `{"decision":"deny"}` for `echo DROP TABLE test` and `{"decision":"allow"}` for `npm test`. However, live runtime `PreToolUse` interception did not block `echo DROP TABLE test` in this desktop App session (workspace root is parent directory `c:\Users\Sachin\.antigravity` and runtime hooks do not hot-load mid-session).
 
 ## NEEDS A NUMBER
 - *(None yet)*
