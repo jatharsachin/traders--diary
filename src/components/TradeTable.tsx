@@ -4,7 +4,7 @@ import type { Trade, Mistake } from '../types';
 import { getTradeMistakes, formatTradeMistakes } from '../types';
 import { 
   Edit2, Trash2, Search, ShieldAlert, ArrowUpDown, 
-  ChevronLeft, ChevronRight, Clock, ShieldCheck, Download, 
+  ChevronLeft, ChevronRight, ChevronDown, Clock, ShieldCheck, Download, 
   X, SlidersHorizontal, Upload, TrendingUp, TrendingDown, Layers,
   Copy, FileText
 } from 'lucide-react';
@@ -14,6 +14,7 @@ import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { generateMonthlyPDFReport } from '../utils/monthlyStatementPdf';
 import { formatIndianTable } from '../utils/indianCurrency';
+import { groupHedgedTrades } from '../utils/tradeGrouping';
 
 interface TradeTableProps {
   onEditTrade: (id: string) => void;
@@ -147,6 +148,15 @@ export function TradeTable({
   }, [setups, tradesFiltered]);
 
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const toggleExpandRow = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const selectedTrade = useMemo(() => {
     if (!selectedRowId) return null;
@@ -1355,19 +1365,131 @@ export function TradeTable({
               </tr>
             </thead>
             <tbody>
-              {currentTrades.map((trade) => {
+              {groupHedgedTrades(currentTrades as Trade[]).map((pos) => {
+                if (pos.isHedgedSpread && pos.leg2) {
+                  const legs = [pos.leg1, pos.leg2];
+                  const isExpanded = expandedIds.has(pos.id);
+                  const isSpreadProfit = pos.combinedNetPnL >= 0;
+                  const totalBrk = legs.reduce((s, l) => s + (l.brokerage || 0), 0);
+                  const totalTaxes = legs.reduce((s, l) => s + (l.taxes || 0), 0);
+                  const totalQty = legs.reduce((s, l) => s + l.qty, 0);
+                  return (
+                    <>
+                      <tr
+                        key={`spread-${pos.id}`}
+                        onClick={() => {
+                          setSelectedRowId(selectedRowId === pos.leg1.id ? null : pos.leg1.id);
+                          toggleExpandRow(pos.id);
+                        }}
+                        className={selectedRowId === pos.leg1.id ? 'selected-row' : ''}
+                        style={{
+                          cursor: 'pointer',
+                          background: isSpreadProfit ? 'rgba(16, 185, 129, 0.04)' : 'rgba(239, 68, 68, 0.04)',
+                        }}
+                        title="Click to expand spread legs"
+                      >
+                        {visibleCols.date && (
+                          <td>
+                            <div style={{ fontWeight: 600, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                              <span>{pos.date}</span>
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{pos.entryTime || '--'}</div>
+                          </td>
+                        )}
+                        {visibleCols.symbol && (
+                          <td>
+                            <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span>{pos.strategy || 'Hedged Spread'}</span>
+                              <span className="badge" style={{ fontSize: '0.62rem', padding: '1px 6px', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
+                                2 Legs
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                              {pos.leg1.symbol} + {pos.leg2.symbol}
+                            </div>
+                          </td>
+                        )}
+                        {visibleCols.broker && (
+                          <td style={{ textAlign: 'center' }}>
+                            <BrokerBadge broker={pos.leg1.broker} />
+                          </td>
+                        )}
+                        {visibleCols.type && (
+                          <td><span className="badge" style={{ fontSize: '0.68rem' }}>Spread</span></td>
+                        )}
+                        {visibleCols.action && (
+                          <td style={{ textAlign: 'center' }}><span className="badge" style={{ fontSize: '0.68rem' }}>HEDGED</span></td>
+                        )}
+                        {visibleCols.qty && (
+                          <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right', fontWeight: 600 }}>{totalQty}</td>
+                        )}
+                        {visibleCols.entry && <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right', color: 'var(--text-dim)' }}>—</td>}
+                        {visibleCols.exit && <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right', color: 'var(--text-dim)' }}>—</td>}
+                        {visibleCols.netPnL && (
+                          <td style={{ fontFamily: 'var(--font-mono)', textAlign: 'right' }}>
+                            <div style={{ fontWeight: 800, color: isSpreadProfit ? 'var(--color-win)' : 'var(--color-loss)', fontSize: '0.92rem' }}>
+                              {isPnlVisible ? formatIndianTable(pos.combinedNetPnL) : '••••'}
+                            </div>
+                            <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)' }}>
+                              {isPnlVisible ? `Chg: ${formatIndianTable(totalBrk + totalTaxes)}` : '••••'}
+                            </div>
+                          </td>
+                        )}
+                        {visibleCols.psychology && (
+                          <td style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{pos.emotion || 'Calm'}</td>
+                        )}
+                      </tr>
+                      {isExpanded && (
+                        <tr key={`spread-detail-${pos.id}`} style={{ background: 'var(--surface-subtle)' }}>
+                          <td colSpan={10} style={{ padding: '10px 14px' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.75rem' }}>
+                              {legs.map((leg) => (
+                                <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border)' }}>
+                                  <span>
+                                    <strong style={{ color: leg.action === 'BUY' ? 'var(--color-win)' : 'var(--warning)' }}>{leg.action}</strong>{' '}
+                                    <strong>{leg.symbol}</strong> • Qty {leg.qty} • ₹{leg.entryPrice.toFixed(2)} → ₹{leg.exitPrice.toFixed(2)}
+                                  </span>
+                                  <span className="font-mono" style={{ fontWeight: 700, color: leg.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                                    {isPnlVisible ? formatIndianTable(leg.netPnL) : '••••'}
+                                  </span>
+                                </div>
+                              ))}
+                              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', color: 'var(--text-dim)', fontSize: '0.7rem' }}>
+                                <span>Brokerage: {formatIndianTable(totalBrk)}</span>
+                                <span>Govt Charges: {formatIndianTable(totalTaxes)}</span>
+                                {pos.notes && <span>Notes: {pos.notes}</span>}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </>
+                  );
+                }
+
+                const trade = pos.leg1;
                 const isProfit = trade.netPnL >= 0;
+                const isExpanded = expandedIds.has(trade.id);
+                const suspectZeroCharges =
+                  trade.segment === 'F&O' &&
+                  trade.qty * trade.entryPrice >= 10000 &&
+                  (trade.brokerage || 0) + (trade.taxes || 0) === 0;
                 return (
+                  <>
                   <tr 
                     key={trade.id}
-                    onClick={() => setSelectedRowId(selectedRowId === trade.id ? null : trade.id)}
+                    onClick={() => {
+                      setSelectedRowId(selectedRowId === trade.id ? null : trade.id);
+                      toggleExpandRow(trade.id);
+                    }}
                     onDoubleClick={() => handleEdit(trade.id)}
                     className={selectedRowId === trade.id ? 'selected-row' : ''}
                     style={{
                       cursor: 'pointer',
                       transition: 'all 0.15s ease'
                     }}
-                    title="Click to select, double-click to edit"
+                    title="Click to expand details, double-click to edit"
                   >
                     {visibleCols.date && (
                     <td>
@@ -1487,14 +1609,13 @@ export function TradeTable({
                         color: isProfit ? 'var(--color-win)' : 'var(--color-loss)',
                         fontSize: '0.92rem'
                       }}>
-                        {isProfit ? '+' : ''}{isPnlVisible ? formatCurrency(trade.netPnL) : '••••'}
+                        {isPnlVisible ? formatIndianTable(trade.netPnL) : '••••'}
                       </div>
-                      <div 
-                        style={{ fontSize: '0.65rem', color: 'var(--text-dim)', marginTop: '2px', whiteSpace: 'nowrap' }}
-                        title={isPnlVisible ? `Brokerage: ${formatCurrency(trade.brokerage)} | Taxes & Charges: ${formatCurrency(trade.taxes)}` : undefined}
-                      >
-                        {isPnlVisible ? `Brk: ₹${Math.round(trade.brokerage || 0)} • Chgs: ₹${Math.round(trade.taxes || 0)}` : '••••'}
-                      </div>
+                      {suspectZeroCharges && (
+                        <span className="tdp-badge tdp-badge--warning" style={{ fontSize: '0.6rem', marginTop: '2px' }}>
+                          check charges
+                        </span>
+                      )}
                     </td>
                     )}
                     {visibleCols.psychology && (
@@ -1556,6 +1677,23 @@ export function TradeTable({
                     )}
 
                   </tr>
+                  {isExpanded && (
+                    <tr key={`detail-${trade.id}`} style={{ background: 'var(--surface-subtle)' }}>
+                      <td colSpan={10} style={{ padding: '8px 14px', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                        <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <span>Brokerage: <strong className="font-mono">{formatIndianTable(trade.brokerage || 0)}</strong></span>
+                          <span>Statutory Charges: <strong className="font-mono">{formatIndianTable(trade.taxes || 0)}</strong></span>
+                          {trade.actualRR !== null && trade.actualRR !== undefined && (
+                            <span>R:R: <strong className="font-mono">{trade.actualRR.toFixed(2)}</strong></span>
+                          )}
+                          <span>Mood: <strong>{trade.emotion || 'Calm'}</strong></span>
+                          {trade.tags && trade.tags.length > 0 && <span>Tags: {trade.tags.join(', ')}</span>}
+                          {trade.notes && <span>Notes: {trade.notes}</span>}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </>
                 );
               })}
             </tbody>

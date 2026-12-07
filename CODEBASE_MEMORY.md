@@ -68,3 +68,12 @@
 - **Top Metadata Active Account Selector**: Moved `Active Account` to the top metadata grid in `TradeLogger.tsx` so the active broker (e.g. Dhan) is always selected and drives real-time charge calculation across single, multi-leg, and all segments.
 - **All-in-One Performance & Tax Engine Update**: Updated Indian tax engine rates, added signed Risk-to-Reward (R:R) for losing trades, implemented Supabase cloud pagination batching (>1000 records), and memoized heavy metrics in `Dashboard.tsx`.
 - **Apple iOS & WalletPulse Glassmorphic Theme**: Applied Apple iOS pitch obsidian dark (`#000000`) & grouped light (`#f2f2f7`) palette, backdrop blur (`30px`), squircle corners (`18px-20px`), smooth page slide entrance animation (`ios-page-enter`), MS Excel smooth cell selection glide animation (`excelSelectionGlide`), and full Apple iOS Capsule Pill (`border-radius: 9999px`) styling across sidebar menu tabs, header dropdown selects, buttons, and tab controls with `iosPillGlide` spring animation.
+
+## Store Split Map (Future)
+- `src/store/useTradeStore.ts` currently combines 5 logical slices in one Zustand store (kept intact for stability and zero data-shape risk):
+  1. **trades**: `trades`, `addTrade`, `updateTrade`, `deleteTrade`, `addPartialExit`, `computeTradeCalculations`.
+  2. **ledger**: `bankTransactions`, `subscriptionExpenses`, `capitalAdjustments`, bank/ledger CRUD & account balance selectors.
+  3. **investments**: `investments`, `addInvestment`, `updateInvestment`, `deleteInvestment` (live quotes cached separately in `tdp_market_quotes_cache`).
+  4. **settings**: `brokerAccounts`, `strategies`, `userProfile`, `riskGuard`, `monthlyGoal`, `taxSettings`, `uiDensity`, `activeAccountScope`.
+  5. **sync**: Supabase cloud pull/push (`traders_diary_meta`, `trades`), `syncStatus`, DEV cloud-write guard, daily safety snapshots.
+- **Future IndexedDB Migration Note**: When `localStorage` usage exceeds ~3 MB (monitored read-only in Profile & Settings -> Data), future work can move large read/write blobs (`trades`, `safetySnapshots`, attachments) to IndexedDB via a one-time opt-in adapter while keeping `traders_diary_*` keys backward-compatible.

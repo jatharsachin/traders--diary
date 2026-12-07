@@ -83,6 +83,7 @@ export interface OfficialBrokerSchedule {
   optionsFlatFee: number | null;
   sourceUrl: string | null;
   fetchedAt: string | null;
+  needsReviewNote?: string;
 }
 
 export const OFFICIAL_BROKER_SCHEDULES: Record<string, OfficialBrokerSchedule> = {
@@ -118,6 +119,7 @@ export const OFFICIAL_BROKER_SCHEDULES: Record<string, OfficialBrokerSchedule> =
     optionsFlatFee: null,
     sourceUrl: null,
     fetchedAt: null,
+    needsReviewNote: 'Needs CA/Broker review (min ₹5 floor on equity orders)',
   },
   'Angel One': {
     deliveryRatePct: null,
@@ -129,28 +131,30 @@ export const OFFICIAL_BROKER_SCHEDULES: Record<string, OfficialBrokerSchedule> =
     optionsFlatFee: null,
     sourceUrl: null,
     fetchedAt: null,
+    needsReviewNote: 'Needs CA/Broker review (min ₹5 floor / tiered plans)',
   },
   Upstox: {
-    deliveryRatePct: null,
-    deliveryMaxFee: null,
-    intradayRatePct: null,
-    intradayMaxFee: null,
-    futuresRatePct: null,
-    futuresMaxFee: null,
-    optionsFlatFee: null,
-    sourceUrl: null,
-    fetchedAt: null,
+    deliveryRatePct: null, // ₹20 flat or 2.5% min cap
+    deliveryMaxFee: 20,
+    intradayRatePct: 0.10,
+    intradayMaxFee: 20,
+    futuresRatePct: 0.05,
+    futuresMaxFee: 20,
+    optionsFlatFee: 20,
+    sourceUrl: 'https://upstox.com/brokerage-charges/',
+    fetchedAt: '2026-12-07',
+    needsReviewNote: 'Delivery has 2.5% / ₹20 conditional cap — verify with broker',
   },
   Fyers: {
-    deliveryRatePct: null,
-    deliveryMaxFee: null,
-    intradayRatePct: null,
-    intradayMaxFee: null,
-    futuresRatePct: null,
-    futuresMaxFee: null,
-    optionsFlatFee: null,
-    sourceUrl: null,
-    fetchedAt: null,
+    deliveryRatePct: 0.30,
+    deliveryMaxFee: 20,
+    intradayRatePct: 0.03,
+    intradayMaxFee: 20,
+    futuresRatePct: 0.03,
+    futuresMaxFee: 20,
+    optionsFlatFee: 20,
+    sourceUrl: 'https://fyers.in/pricing/',
+    fetchedAt: '2026-12-07',
   },
   'Kotak Neo': {
     deliveryRatePct: null,
@@ -162,5 +166,6 @@ export const OFFICIAL_BROKER_SCHEDULES: Record<string, OfficialBrokerSchedule> =
     optionsFlatFee: null,
     sourceUrl: null,
     fetchedAt: null,
+    needsReviewNote: 'Needs CA/Broker review (Trade Free vs standard plan)',
   },
 };

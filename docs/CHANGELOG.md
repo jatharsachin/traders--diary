@@ -1,5 +1,21 @@
 # TradeDiary Pro — Changelog
 
+## 2026-12-07 — Combined Polish & Features Release (`master/combined-polish` -> `main`)
+
+### मराठी सारांश (Marathi Summary)
+- **डेटा सुरक्षा व डार्क टर्मिनल UI**: ॲप पूर्णपणे डार्क थीममध्ये पॉलिश केले आहे, एकसारखे `₹` फॉरमॅटिंग (`src/utils/indianCurrency.ts`) लागू केले आहे आणि `Settings > Data` मध्ये Read-Only `localStorage` वापर मोजमाप व `v2026.12` व्हर्जन फुटर जोडले आहे. जुन्या डेटाच्या संख्येत (`trades=2, ledger=2, subscriptions=1, accounts=2`) कोणताही बदल झालेला नाही.
+- **ब्रोकर व टॅक्स सुधारणा**: NSE 2025-26 सुट्ट्या (`expiryCalendar.ts`), Fyers व Upstox ब्रोकरेज दर (`chargeRates.ts`), तसेच `Setup × Broker/Account Matrix` (`StrategyManager.tsx`) व व्यक्तीनिहाय टॅक्स (`Taxation.tsx`) जोडले आहेत.
+- **लॉग्ज, डॅशबोर्ड व कॅलेंडर**: `TradeTable.tsx` मध्ये Hedged Spread Parent/Child ओळी, `Dashboard.tsx` मध्ये `Overview | Performance | Discipline | Review` टॅब्स, आणि मोबाईल कॅलेंडर (`TradingCalendar.tsx`) लिस्ट व्ह्यू सुधारले आहेत.
+- **इन्व्हेस्टमेंट्स व प्रो फीचर्स**: `tdp_market_quotes_cache` द्वारे ६०-सेकंद लाइव्ह कोट कॅशे (`marketQuotesCache.ts`) जुन्या नोंदींना हात न लावता जोडला आहे; तसेच Advance Tax, Risk Guard (`tdp_risk_guard`), Monthly Goal (`tdp_monthly_goal`), Instrument Lifetime P&L, Monthly Charges Leakage, आणि अद्ययावत `Help.tsx` जोडले आहेत.
+
+### English Technical Changelog
+- **Source Data & Proxy**: Added NSE 2025-26 holidays (`src/data/expiryCalendar.ts`), Fyers & Upstox schedules + `needsReviewNote` for Groww/Angel One/Kotak Neo (`src/data/chargeRates.ts`), and rate-limit + `Cache-Control` in `api/yahoo-proxy.js`.
+- **UI, Scope & Views**: Polished dark inputs/tabular-nums (`src/styles/ui.css`, `src/index.css`), unified `₹` (`src/utils/indianCurrency.ts`), added `Setup × Broker/Account Matrix` (`src/utils/setupMatrix.ts`, `StrategyManager.tsx`), parent/child hedged spread rows (`TradeTable.tsx`), Dashboard section tabs (`Dashboard.tsx`), and mobile calendar list defaults (`TradingCalendar.tsx`).
+- **Investments & Pro Features**: Added `src/utils/marketQuotesCache.ts` (`tdp_market_quotes_cache`, 60s TTL, batch v7 + v8 fallback, `>40%` split/source warning) and `src/utils/proFeatures.ts` (Advance Tax, Risk Guard, Monthly Goal, Instrument Lifetime P&L, Monthly Charges Leakage).
+- **Cleanup, Security & Docs**: Added `Store Split Map (Future)` (`CODEBASE_MEMORY.md`), read-only `localStorage` usage estimator (`ProfileSettingsModal.tsx`), footer version `v2026.12` (`App.tsx`), verified zero hardcoded secrets & `20261205_fix_rls.sql` RLS policies, and added `docs/COMBINED_RELEASE_REPORT.md`.
+
+---
+
 ## 2026-12-05 — Master Plan Release (`fix/master-plan` -> `main`)
 
 ### मराठी सारांश (Marathi Summary)

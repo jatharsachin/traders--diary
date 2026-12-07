@@ -2340,7 +2340,7 @@ export default function App() {
           color: 'var(--text-dim)' 
         }}
       >
-        <p>© 2026 TradeDiary Pro. All logs are stored locally client-side.</p>
+        <p>© 2026 TradeDiary Pro <span style={{ opacity: 0.75, marginLeft: '6px' }}>v2026.12</span> · All logs are stored locally client-side.</p>
       </footer>
     </div>
       </div>

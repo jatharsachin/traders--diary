@@ -30,7 +30,8 @@ type SectionId =
   | 'investments' 
   | 'ledger' 
   | 'taxation' 
-  | 'shortcuts';
+  | 'shortcuts'
+  | 'features';
 
 interface SectionItem {
   id: SectionId;
@@ -123,7 +124,16 @@ const SECTIONS: SectionItem[] = [
     subtitle: 'Hotkeys, Privacy Mode & Cloud Backup',
     icon: Zap,
     color: '#8b5cf6',
-    keywords: ['shortcuts', 'hotkeys', 'privacy eye', 'multi account', 'dhan sachin', 'rupali', 'cloud sync', 'supabase', 'backup']
+    keywords: ['shortcuts', 'hotkeys', 'privacy eye', 'multi account', 'global account scope', 'cloud sync', 'supabase', 'backup']
+  },
+  {
+    id: 'features',
+    title: '11. Pro Features & Safety',
+    subtitle: 'Risk Guard, Goals, Advance Tax & Sync',
+    icon: ShieldCheck,
+    color: '#10b981',
+    badge: 'NEW',
+    keywords: ['weekly review', 'mistakes journal', 'safety', 'backup', 'restore', 'contract notes', 'reconciliation', 'global account scope', 'investments price sync', 'advance tax', 'risk guard', 'monthly goal', 'setup matrix']
   }
 ];
 
@@ -372,7 +382,7 @@ export function Help() {
                       <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 600 }}>Top Header Bar</span>
                     </div>
                     <p style={{ fontSize: '0.76rem', color: 'var(--text-dim)', margin: '6px 0 0 0', lineHeight: 1.5 }}>
-                      Head to the top header and pick your active broker account (e.g. <strong>Dhan Sachin</strong>, <strong>Dhan Rupali</strong>, or <strong>Combined Multi-Account View</strong>). Ensure the active Financial Year (e.g. <strong>FY 2026-27</strong>) matches your current trading calendar so all P&L metrics align accurately.
+                      Head to the top header and pick your active broker account (e.g. <strong>Individual Account</strong> or <strong>Combined Multi-Account View</strong>). Ensure the active Financial Year (e.g. <strong>FY 2026-27</strong>) matches your current trading calendar so all P&L metrics align accurately.
                     </p>
                   </div>
                 </div>
@@ -786,7 +796,7 @@ export function Help() {
                   📝 Day Notes, Account Reflections & Tomorrow's Preparation:
                 </h3>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: '0 0 8px 0', lineHeight: 1.5 }}>
-                  Under <strong>Journal & Notes</strong>, daily notes are structured cleanly per broker account (e.g. Dhan Sachin, Dhan Rupali). Record 3 core takeaways daily:
+                  Under <strong>Journal & Notes</strong>, daily notes are structured cleanly per broker account. Record 3 core takeaways daily:
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.73rem', color: 'var(--text-dim)' }}>
                   <div>🔹 <strong>Lessons Learned:</strong> Key observations from session behavior (e.g. "Do not chase gap-ups beyond the opening range").</div>
@@ -1141,6 +1151,34 @@ export function Help() {
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.5 }}>
                   All your trade histories, journals, and notes are cached locally on your device for sub-millisecond response times. Enabling Supabase Cloud Sync automatically creates encrypted offsite backups, safeguarding your journal across hardware upgrades.
                 </p>
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'features' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+                <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>Pro Features, Safety &amp; Analytics</h2>
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-dim)', margin: '4px 0 0 0' }}>
+                  Updated guide covering latest risk, tax, reconciliation, and portfolio tools.
+                </p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
+                {[
+                  { t: 'Global Account Scope', d: 'Top header Account, FY, and Segment filters scope Dashboard, Logs, DayBook, Calendar, Ledger, Taxation, and Setups consistently.' },
+                  { t: 'Setup × Broker Matrix', d: 'Setups tab compares each strategy across broker accounts with trade count, Net P&L, Win %, Charges, and Expectancy.' },
+                  { t: 'Weekly Review & Mistakes Journal', d: 'Structured weekly summary with What Went Well, What Went Wrong, and Next Week Rule, plus Mistakes bar chart filtering.' },
+                  { t: 'Contract Notes & Reconciliation', d: 'Compares parsed broker contract notes against logged trades by date/symbol/account (Matched, Mismatched, Missing) without auto-editing trades.' },
+                  { t: 'Investments Live Quote Sync', d: 'Batches Yahoo Finance quotes into tdp_market_quotes_cache (60s TTL) with Fresh/Stale/Manual/Failed badges and >40% deviation warnings.' },
+                  { t: 'Advance Tax & Taxation Sources', d: 'FY-specific New Regime rules with 23 Jul 2024 CG split, 15%/45%/75%/100% advance tax instalments, and Source Verified / Needs CA Review badges.' },
+                  { t: 'Risk Guard & Monthly Goal', d: 'Configure daily max loss, max trades/day, and monthly P&L goal in Settings for non-blocking warnings and Dashboard progress tracking.' },
+                  { t: 'Safety, Backup & Restore', d: 'Daily automatic safety snapshots (up to 7 days), 1-click JSON export, and DELETE MY DATA guard on destructive actions.' },
+                ].map((item) => (
+                  <div key={item.t} className="glass-card" style={{ padding: '12px 14px', background: 'var(--surface-subtle)' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '4px' }}>{item.t}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', lineHeight: 1.45 }}>{item.d}</div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

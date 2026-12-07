@@ -9,6 +9,7 @@ import {
   parseFyStartYear,
 } from '../utils/taxationSummary';
 import { TAX_RULES_BY_FY, getTaxRuleForFY } from '../data/taxRules';
+import { computeAdvanceTaxSchedule } from '../utils/proFeatures';
 import { Modal } from './ui/Modal';
 import { Badge } from './ui/Badge';
 import {
@@ -921,8 +922,11 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   Person / PAN-Wise Independent Tax Summary
                 </h3>
               </div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                Same-person brokers merge under 1 PAN; different persons stay isolated
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span>Same-person brokers merge under 1 PAN; different persons stay isolated</span>
+                {brokerAccounts.some((a) => !a.accountName?.trim() || /^(main|default|primary|other)$/i.test(a.accountName.trim())) && (
+                  <Badge tone="warning">Needs account owner mapping</Badge>
+                )}
               </span>
             </div>
 
@@ -1026,6 +1030,32 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
         </div>
       )}
+
+      {/* Advance Tax Instalments (shown when estimated tax >= ₹10,000) */}
+      {(() => {
+        const instalments = computeAdvanceTaxSchedule(calc.totalEstimatedTax);
+        if (instalments.length === 0) return null;
+        return (
+          <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <h3 style={{ fontSize: '0.88rem', fontWeight: 800, margin: 0 }}>
+                Advance Tax Instalment Schedule (Sec 211)
+              </h3>
+              <Badge tone="warning">Estimate, verify with CA</Badge>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '8px' }}>
+              {instalments.map((inst) => (
+                <div key={inst.dueDateLabel} style={{ padding: '8px 10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', fontWeight: 700 }}>{inst.dueDateLabel} ({inst.cumulativePct}%)</div>
+                  <div style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', marginTop: '2px' }}>
+                    {formatCurrency(inst.cumulativeAmount)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Assumptions and Sources */}
       <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>

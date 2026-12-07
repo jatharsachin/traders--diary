@@ -7,6 +7,10 @@ import {
   BarChart2 as LucideBarChart
 } from 'lucide-react';
 import { toast } from '../utils/toast';
+import { buildSetupBrokerMatrix } from '../utils/setupMatrix';
+import { formatIndianTable } from '../utils/indianCurrency';
+import { BrokerBadge } from './BrokerBadge';
+import type { Broker } from '../types';
 import {
   ResponsiveContainer,
   BarChart,
@@ -490,6 +494,77 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
           </div>
         )}
       </div>
+
+      {/* Setup × Broker/Account Matrix */}
+      {(() => {
+        const { columns, rows } = buildSetupBrokerMatrix(scopedTrades, brokerAccounts);
+        if (rows.length === 0) return null;
+        return (
+          <div className="glass-card" style={{ padding: '20px', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+              <h3 style={{ fontSize: '0.96rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
+                Setup × Broker / Account Matrix ({selectedFY})
+              </h3>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                Trades • Net P&amp;L • Win % • Charges • Expectancy
+              </span>
+            </div>
+            <div className="table-scroll-box">
+              <table className="custom-table" style={{ width: '100%', fontSize: '0.76rem' }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'left' }}>Setup / Strategy</th>
+                    {columns.map((col) => (
+                      <th key={col.key} style={{ textAlign: 'right' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <BrokerBadge broker={col.broker as Broker} />
+                          <span>{col.label}</span>
+                        </span>
+                      </th>
+                    ))}
+                    <th style={{ textAlign: 'right' }}>Total Scope</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.setup}>
+                      <td style={{ fontWeight: 700 }}>{row.setup}</td>
+                      {columns.map((col) => {
+                        const cell = row.byAccount[col.key];
+                        if (!cell || cell.trades === 0) {
+                          return (
+                            <td key={col.key} style={{ textAlign: 'right', color: 'var(--text-dim)' }}>
+                              —
+                            </td>
+                          );
+                        }
+                        return (
+                          <td key={col.key} style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
+                            <div style={{ fontWeight: 700, color: cell.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                              {formatIndianTable(cell.netPnL)}
+                            </div>
+                            <div style={{ fontSize: '0.64rem', color: 'var(--text-dim)' }}>
+                              {cell.trades}T • {cell.winRate.toFixed(0)}% • Exp {formatIndianTable(cell.expectancy)} • Chg {formatIndianTable(cell.charges)}
+                            </div>
+                          </td>
+                        );
+                      })}
+                      <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
+                        <div style={{ fontWeight: 800, color: row.total.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                          {formatIndianTable(row.total.netPnL)}
+                        </div>
+                        <div style={{ fontSize: '0.64rem', color: 'var(--text-dim)' }}>
+                          {row.total.trades}T • {row.total.winRate.toFixed(0)}% • Exp {formatIndianTable(row.total.expectancy)}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );

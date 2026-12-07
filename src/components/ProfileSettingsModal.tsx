@@ -20,6 +20,13 @@ import {
   type SafetySnapshotSummary,
 } from '../utils/safetySnapshot';
 import { getStoredUiDensity, setStoredUiDensity, type UiDensity } from '../utils/uiDensity';
+import {
+  loadRiskGuardSettings,
+  saveRiskGuardSettings,
+  loadMonthlyGoal,
+  saveMonthlyGoal,
+  type RiskGuardSettings,
+} from '../utils/proFeatures';
 import { toast } from '../utils/toast';
 
 function BankLogoBadge({ bankName }: { bankName: string }) {
@@ -121,6 +128,11 @@ export function ProfileSettingsModal({
 
   // Profile forms
   const [uiDensity, setUiDensity] = useState<UiDensity>(() => getStoredUiDensity());
+  const [riskGuard, setRiskGuard] = useState<RiskGuardSettings>(() => loadRiskGuardSettings());
+  const [monthlyGoalInput, setMonthlyGoalInput] = useState<string>(() => {
+    const g = loadMonthlyGoal();
+    return g ? String(g) : '';
+  });
   const [profileNameInput, setProfileNameInput] = useState(userName);
   const [profileAvatarInput, setProfileAvatarInput] = useState(userAvatar);
   
@@ -705,6 +717,70 @@ export function ProfileSettingsModal({
                         {mode}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Risk Guard & Monthly Goal (stored under new tdp_* UI keys) */}
+                <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)' }}>Risk Guard &amp; Monthly P&amp;L Goal</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Non-blocking daily risk warnings &amp; monthly progress bar (stored under tdp_risk_guard / tdp_monthly_goal)</div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '10px' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Max Daily Loss (₹)</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 5000"
+                        value={riskGuard.maxDailyLoss ?? ''}
+                        onChange={(e) => setRiskGuard((p) => ({ ...p, maxDailyLoss: e.target.value ? Number(e.target.value) : null }))}
+                      />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Max Trades / Day</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 5"
+                        value={riskGuard.maxTradesPerDay ?? ''}
+                        onChange={(e) => setRiskGuard((p) => ({ ...p, maxTradesPerDay: e.target.value ? Number(e.target.value) : null }))}
+                      />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Max Daily Charges (₹)</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 1000"
+                        value={riskGuard.maxDailyCharges ?? ''}
+                        onChange={(e) => setRiskGuard((p) => ({ ...p, maxDailyCharges: e.target.value ? Number(e.target.value) : null }))}
+                      />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Monthly P&amp;L Target (₹)</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 50000"
+                        value={monthlyGoalInput}
+                        onChange={(e) => setMonthlyGoalInput(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ padding: '6px 14px', fontSize: '0.76rem' }}
+                      onClick={() => {
+                        saveRiskGuardSettings(riskGuard);
+                        saveMonthlyGoal(monthlyGoalInput ? Number(monthlyGoalInput) : null);
+                        toast.success('Risk Guard & Monthly Goal saved!');
+                      }}
+                    >
+                      Save Limits &amp; Goal
+                    </button>
                   </div>
                 </div>
 
@@ -1473,6 +1549,58 @@ export function ProfileSettingsModal({
                     </div>
                   )}
                 </div>
+
+                {(() => {
+                  let totalBytes = 0;
+                  try {
+                    for (let i = 0; i < localStorage.length; i += 1) {
+                      const key = localStorage.key(i);
+                      if (!key) continue;
+                      const val = localStorage.getItem(key) ?? '';
+                      totalBytes += (key.length + val.length) * 2;
+                    }
+                  } catch {
+                    totalBytes = 0;
+                  }
+                  const usedMb = totalBytes / (1024 * 1024);
+                  const isHighUsage = usedMb > 3;
+                  const pct = Math.min(100, Math.round((usedMb / 5) * 100));
+                  return (
+                    <div
+                      className="glass-card"
+                      style={{
+                        padding: '18px 20px',
+                        border: isHighUsage
+                          ? '1px solid rgba(245, 158, 11, 0.45)'
+                          : '1px solid var(--border-color)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                        <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
+                          Browser Storage Usage (Read-Only)
+                        </h3>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: isHighUsage ? '#fbbf24' : 'var(--text-muted)' }}>
+                          {usedMb.toFixed(2)} MB / ~5.00 MB ({pct}%)
+                        </span>
+                      </div>
+                      <div style={{ width: '100%', height: '6px', borderRadius: '999px', background: 'rgba(148, 163, 184, 0.16)', overflow: 'hidden', marginBottom: '8px' }}>
+                        <div
+                          style={{
+                            width: `${pct}%`,
+                            height: '100%',
+                            background: isHighUsage ? '#f59e0b' : '#38bdf8',
+                            borderRadius: '999px',
+                          }}
+                        />
+                      </div>
+                      <p style={{ fontSize: '0.74rem', color: isHighUsage ? '#fbbf24' : 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
+                        {isHighUsage
+                          ? 'Warning: Browser localStorage exceeds 3 MB. Export a JSON backup above and clear old safety snapshots if needed.'
+                          : 'Healthy storage headroom. All local keys remain untouched and read-only during inspection.'}
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
