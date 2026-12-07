@@ -39,7 +39,7 @@
 - [x] Phase 5: Logs & DayBook declutter (parent/child spread rows, density, mobile cards)
 - [x] Phase 6: Dashboard restructure & space management
 - [x] Phase 7: Calendar improvement
-- [ ] Phase 8: Investments live price sync (`tdp_market_quotes_cache`, batching, 60s cache, stale/suspicious badges)
+- [x] Phase 8: Investments live price sync (`tdp_market_quotes_cache`, batching, 60s cache, stale/suspicious badges)
 - [ ] Phase 9: Broker logos & brand assets audit
 - [ ] Phase 10: Help & guide update
 - [ ] Phase 11: Useful features (Advance tax, Risk guard, Contract note reconciliation, Analytics, Weekly review, Monthly goal, Trade replay, Break-even calc, Notes/tags search)
@@ -66,6 +66,7 @@
 - Phase 5 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 6 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 7 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
+- Phase 8 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 
 ## SCREENSHOT LOG
 - Phase 3 (`docs/ui-shots/combined/phase3-{390x844,1366x768,1920x1080}.png`): 0 overflow, 0 console errors.
