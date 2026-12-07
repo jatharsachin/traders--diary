@@ -42,6 +42,37 @@ export function DayBook({
   const [selectedPreset, setSelectedPreset] = useState<string>('month');
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
+  const [viewMode, setViewMode] = useState<'ledger' | 'replay'>('ledger');
+  const [daybookNotesMap, setDaybookNotesMap] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem('tdp_daybook_notes');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const activeNoteDate = endDate || todayStr;
+  const [draftDayNote, setDraftDayNote] = useState<string>(() => daybookNotesMap[activeNoteDate] || '');
+
+  useEffect(() => {
+    setDraftDayNote(daybookNotesMap[activeNoteDate] || '');
+  }, [activeNoteDate, daybookNotesMap]);
+
+  const handleSaveDayNote = () => {
+    try {
+      const next = { ...daybookNotesMap };
+      if (draftDayNote.trim()) {
+        next[activeNoteDate] = draftDayNote;
+      } else {
+        delete next[activeNoteDate];
+      }
+      localStorage.setItem('tdp_daybook_notes', JSON.stringify(next));
+      setDaybookNotesMap(next);
+      toast.success(`Saved DayBook note for ${activeNoteDate}`);
+    } catch {
+      toast.error('Failed to save DayBook note');
+    }
+  };
 
   useEffect(() => {
     if (initialDateFilter) {
@@ -778,6 +809,109 @@ export function DayBook({
           </span>
         </div>
       </div>
+
+      {/* DayBook Notes (tdp_daybook_notes) & Trade Replay / Daily Summary Controls */}
+      <div className="glass-card" style={{ padding: '14px 18px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn ${viewMode === 'ledger' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ height: '30px', padding: '0 12px', fontSize: '0.76rem' }}
+              onClick={() => setViewMode('ledger')}
+            >
+              Timeline Ledger
+            </button>
+            <button
+              type="button"
+              className={`btn ${viewMode === 'replay' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ height: '30px', padding: '0 12px', fontSize: '0.76rem' }}
+              onClick={() => setViewMode('replay')}
+            >
+              Trade Replay ({rangeTrades.length})
+            </button>
+          </div>
+          {rangeTrades.length > 0 && (() => {
+            const sumNet = rangeTrades.reduce((a, t) => a + (t.netPnL || 0), 0);
+            const sumCharges = rangeTrades.reduce((a, t) => a + (t.brokerage || 0) + (t.taxes || 0), 0);
+            const sortedByPnl = [...rangeTrades].sort((a, b) => (b.netPnL || 0) - (a.netPnL || 0));
+            const best = sortedByPnl[0];
+            const worst = sortedByPnl[sortedByPnl.length - 1];
+            const mistakes = Array.from(new Set(rangeTrades.flatMap((t) => t.mistakes || (t.mistake ? [t.mistake] : [])).filter(Boolean)));
+            const copySummary = () => {
+              const text = [
+                `TradeDiary Daily Summary (${startDate === endDate ? startDate : `${startDate} to ${endDate}`})`,
+                `Trades: ${rangeTrades.length} | Net P&L: Rs.${Math.round(sumNet)} | Charges: Rs.${Math.round(sumCharges)}`,
+                best ? `Best: ${best.symbol} (${Math.round(best.netPnL)})` : '',
+                worst ? `Worst: ${worst.symbol} (${Math.round(worst.netPnL)})` : '',
+                mistakes.length ? `Mistakes: ${mistakes.join(', ')}` : 'Mistakes: None',
+              ].filter(Boolean).join('\n');
+              navigator.clipboard?.writeText(text).then(() => toast.success('Daily summary copied!')).catch(() => toast.error('Copy failed'));
+            };
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '0.74rem' }}>
+                <span>Best: <strong style={{ color: 'var(--color-win)' }}>{best?.symbol}</strong></span>
+                <span>Worst: <strong style={{ color: 'var(--color-loss)' }}>{worst?.symbol}</strong></span>
+                {mistakes.length > 0 && <span style={{ color: '#fbbf24' }}>Mistakes: {mistakes.slice(0, 3).join(', ')}</span>}
+                <button type="button" className="btn btn-secondary" style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem' }} onClick={copySummary}>
+                  Copy Daily Summary
+                </button>
+              </div>
+            );
+          })()}
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <textarea
+            value={draftDayNote}
+            onChange={(e) => setDraftDayNote(e.target.value)}
+            placeholder={`DayBook note for ${activeNoteDate} (saved locally in tdp_daybook_notes only when you click Save)...`}
+            rows={2}
+            className="form-input"
+            style={{ flex: '1 1 260px', minHeight: '46px', fontSize: '0.78rem', resize: 'vertical' }}
+          />
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ height: '36px', padding: '0 14px', fontSize: '0.76rem' }}
+            onClick={handleSaveDayNote}
+          >
+            Save Note ({activeNoteDate})
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'replay' && (
+        <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '16px' }}>
+          <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: '0 0 10px 0' }}>
+            Chronological Trade Replay ({startDate === endDate ? startDate : `${startDate} to ${endDate}`})
+          </h3>
+          {rangeTrades.length === 0 ? (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', padding: '12px 0' }}>No trades in selected range to replay.</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {[...rangeTrades]
+                .sort((a, b) => `${a.date} ${a.entryTime || ''}`.localeCompare(`${b.date} ${b.entryTime || ''}`))
+                .map((t, idx) => (
+                  <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--surface-subtle)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>
+                        #{idx + 1} · {t.date} {t.entryTime ? formatTimeToAMPM(t.entryTime) : ''} · {t.symbol} ({t.action})
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        Setup: {t.strategy || 'N/A'} · Qty: {t.qty} · Entry: ₹{t.entryPrice} → Exit: ₹{t.exitPrice}
+                        {t.notes ? ` · Note: ${t.notes}` : ''}
+                      </div>
+                    </div>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.84rem', color: (t.netPnL || 0) >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                      {isPnlVisible ? `${(t.netPnL || 0) >= 0 ? '+' : ''}₹${Math.round(t.netPnL || 0).toLocaleString('en-IN')}` : '••••'}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Timeline Statement table */}
       <div className="glass-card" style={{ padding: '16px 20px', overflowX: 'auto', background: 'rgba(0,0,0,0.1)' }}>

@@ -1301,31 +1301,56 @@ export function Dashboard({
           const ddCard = formatIndianCard(maxDrawdown);
           return (
             <>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? netCard.full : undefined}>
+              <div
+                className="glass-card"
+                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                title={isPnlVisible ? `${netCard.full} — Click to open Logs` : 'Click to open Logs'}
+                onClick={() => onNavigateToTab?.('logs')}
+              >
                 <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Net P&amp;L</div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
                   {isPnlVisible ? netCard.short : '••••'}
                 </div>
               </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible && todayCard ? todayCard.full : undefined}>
+              <div
+                className="glass-card"
+                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                title={isPnlVisible && todayCard ? `${todayCard.full} — Click to open DayBook` : 'Click to open DayBook'}
+                onClick={() => onNavigateToTab?.('daybook')}
+              >
                 <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Today P&amp;L</div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
                   {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
                 </div>
               </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }}>
+              <div
+                className="glass-card"
+                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                title="Click to open Logs"
+                onClick={() => onNavigateToTab?.('logs')}
+              >
                 <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
                   {winRate.toFixed(1)}%
                 </div>
               </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? chargesCard.full : undefined}>
+              <div
+                className="glass-card"
+                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                title={isPnlVisible ? `${chargesCard.full} — Click to open Logs` : 'Click to open Logs'}
+                onClick={() => onNavigateToTab?.('logs')}
+              >
                 <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Charges</div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
                   {isPnlVisible ? chargesCard.short : '••••'}
                 </div>
               </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? ddCard.full : undefined}>
+              <div
+                className="glass-card"
+                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                title={isPnlVisible ? `${ddCard.full} — Click to open Calendar` : 'Click to open Calendar'}
+                onClick={() => onNavigateToTab?.('calendar')}
+              >
                 <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown</div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '2px' }}>
                   {isPnlVisible ? ddCard.short : '••••'}
@@ -2695,6 +2720,55 @@ export function Dashboard({
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Portfolio / Instrument Exposure Heatmap */}
+        {dashboardSection === 'performance' && activeInvestments.length > 0 && (
+          <div className="glass-card" style={{ padding: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0 }}>Portfolio Concentration Heatmap (Active Holdings)</h3>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                Total Invested: {isPnlVisible ? formatIndianTable(totalInvInvested) : '••••'}
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))', gap: '8px' }}>
+              {(() => {
+                const bySymbol: Record<string, { symbol: string; value: number; broker: string }> = {};
+                activeInvestments.forEach((inv) => {
+                  const sym = (inv.symbol || 'UNKNOWN').toUpperCase();
+                  const val = Math.max(0, (inv.buyPrice || 0) * (inv.qty || 0));
+                  if (!bySymbol[sym]) bySymbol[sym] = { symbol: sym, value: 0, broker: inv.broker || 'Account' };
+                  bySymbol[sym].value += val;
+                });
+                return Object.values(bySymbol)
+                  .sort((a, b) => b.value - a.value)
+                  .slice(0, 12)
+                  .map((item) => {
+                    const share = totalInvInvested > 0 ? (item.value / totalInvInvested) * 100 : 0;
+                    const intensity = Math.min(0.45, 0.1 + (share / 100) * 0.6);
+                    return (
+                      <div
+                        key={item.symbol}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: '1px solid rgba(56, 189, 248, 0.25)',
+                          background: `rgba(56, 189, 248, ${intensity.toFixed(2)})`,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', fontWeight: 700 }}>
+                          <span>{item.symbol}</span>
+                          <span style={{ fontFamily: 'var(--font-mono)', color: '#38bdf8' }}>{share.toFixed(1)}%</span>
+                        </div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
+                          {isPnlVisible ? formatIndianTable(item.value) : '••••'} · {item.broker}
+                        </div>
+                      </div>
+                    );
+                  });
+              })()}
             </div>
           </div>
         )}
