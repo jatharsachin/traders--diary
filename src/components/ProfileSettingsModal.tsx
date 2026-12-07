@@ -20,6 +20,13 @@ import {
   type SafetySnapshotSummary,
 } from '../utils/safetySnapshot';
 import { getStoredUiDensity, setStoredUiDensity, type UiDensity } from '../utils/uiDensity';
+import {
+  loadRiskGuardSettings,
+  saveRiskGuardSettings,
+  loadMonthlyGoal,
+  saveMonthlyGoal,
+  type RiskGuardSettings,
+} from '../utils/proFeatures';
 import { toast } from '../utils/toast';
 
 function BankLogoBadge({ bankName }: { bankName: string }) {
@@ -121,6 +128,11 @@ export function ProfileSettingsModal({
 
   // Profile forms
   const [uiDensity, setUiDensity] = useState<UiDensity>(() => getStoredUiDensity());
+  const [riskGuard, setRiskGuard] = useState<RiskGuardSettings>(() => loadRiskGuardSettings());
+  const [monthlyGoalInput, setMonthlyGoalInput] = useState<string>(() => {
+    const g = loadMonthlyGoal();
+    return g ? String(g) : '';
+  });
   const [profileNameInput, setProfileNameInput] = useState(userName);
   const [profileAvatarInput, setProfileAvatarInput] = useState(userAvatar);
   
@@ -705,6 +717,70 @@ export function ProfileSettingsModal({
                         {mode}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Risk Guard & Monthly Goal (stored under new tdp_* UI keys) */}
+                <div className="glass-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)' }}>Risk Guard &amp; Monthly P&amp;L Goal</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Non-blocking daily risk warnings &amp; monthly progress bar (stored under tdp_risk_guard / tdp_monthly_goal)</div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '10px' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Max Daily Loss (₹)</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 5000"
+                        value={riskGuard.maxDailyLoss ?? ''}
+                        onChange={(e) => setRiskGuard((p) => ({ ...p, maxDailyLoss: e.target.value ? Number(e.target.value) : null }))}
+                      />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Max Trades / Day</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 5"
+                        value={riskGuard.maxTradesPerDay ?? ''}
+                        onChange={(e) => setRiskGuard((p) => ({ ...p, maxTradesPerDay: e.target.value ? Number(e.target.value) : null }))}
+                      />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Max Daily Charges (₹)</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 1000"
+                        value={riskGuard.maxDailyCharges ?? ''}
+                        onChange={(e) => setRiskGuard((p) => ({ ...p, maxDailyCharges: e.target.value ? Number(e.target.value) : null }))}
+                      />
+                    </label>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>Monthly P&amp;L Target (₹)</span>
+                      <input
+                        type="number"
+                        className="form-input"
+                        placeholder="e.g. 50000"
+                        value={monthlyGoalInput}
+                        onChange={(e) => setMonthlyGoalInput(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ padding: '6px 14px', fontSize: '0.76rem' }}
+                      onClick={() => {
+                        saveRiskGuardSettings(riskGuard);
+                        saveMonthlyGoal(monthlyGoalInput ? Number(monthlyGoalInput) : null);
+                        toast.success('Risk Guard & Monthly Goal saved!');
+                      }}
+                    >
+                      Save Limits &amp; Goal
+                    </button>
                   </div>
                 </div>
 

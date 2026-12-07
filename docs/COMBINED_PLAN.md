@@ -42,7 +42,7 @@
 - [x] Phase 8: Investments live price sync (`tdp_market_quotes_cache`, batching, 60s cache, stale/suspicious badges)
 - [x] Phase 9: Broker logos & brand assets audit
 - [x] Phase 10: Help & guide update
-- [ ] Phase 11: Useful features (Advance tax, Risk guard, Contract note reconciliation, Analytics, Weekly review, Monthly goal, Trade replay, Break-even calc, Notes/tags search)
+- [x] Phase 11: Useful features (Advance tax, Risk guard, Contract note reconciliation, Analytics, Weekly review, Monthly goal, Trade replay, Break-even calc, Notes/tags search)
 - [ ] Phase 12: Technical & performance cleanup (store-map, storage size warning, safe splits)
 - [ ] Phase 13: Security & read-only DB audit
 - [ ] Phase 14: Final QA, screenshots (`390x844`, `844x390`, `1366x768`, `1920x1080`), docs & release
@@ -68,6 +68,7 @@
 - Phase 7 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 8 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 9-10 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
+- Phase 11 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 
 ## SCREENSHOT LOG
 - Phase 3 (`docs/ui-shots/combined/phase3-{390x844,1366x768,1920x1080}.png`): 0 overflow, 0 console errors.

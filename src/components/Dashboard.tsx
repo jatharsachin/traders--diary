@@ -19,7 +19,14 @@ import { toast } from '../utils/toast';
 import { NetPnLPrimaryCard } from './dashboard/NetPnLPrimaryCard';
 import { EquityCurveChart } from './dashboard/EquityCurveChart';
 import { BrokerPerformanceSection } from './dashboard/BrokerPerformanceSection';
-import { formatIndianCard } from '../utils/indianCurrency';
+import { formatIndianCard, formatIndianTable } from '../utils/indianCurrency';
+import {
+  loadRiskGuardSettings,
+  evaluateRiskGuard,
+  loadMonthlyGoal,
+  buildInstrumentLifetimeStats,
+  buildMonthlyChargesLeakage,
+} from '../utils/proFeatures';
 
 
 const parseLocalDate = (dateStr: string) => {
@@ -1150,6 +1157,20 @@ export function Dashboard({
     if (todayTrades.length === 0) return null;
     return todayTrades.reduce((sum, t) => sum + (t.netPnL || 0), 0);
   }, [trades]);
+  const riskGuardWarnings = useMemo(() => {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayTrades = trades.filter((t) => (t.exitDate || t.date) === todayStr);
+    return evaluateRiskGuard(todayTrades, loadRiskGuardSettings());
+  }, [trades]);
+  const monthlyGoal = useMemo(() => loadMonthlyGoal(), []);
+  const currentMonthNetPnL = useMemo(() => {
+    const now = new Date();
+    const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return trades.filter((t) => (t.exitDate || t.date).startsWith(prefix)).reduce((s, t) => s + (t.netPnL || 0), 0);
+  }, [trades]);
+  const instrumentStats = useMemo(() => buildInstrumentLifetimeStats(trades).slice(0, 8), [trades]);
+  const monthlyChargesLeakage = useMemo(() => buildMonthlyChargesLeakage(trades).slice(0, 6), [trades]);
 
   // Weekly retrospective panel state
   const [selectedRetroWeekId, setSelectedRetroWeekId] = useState<string>('');
@@ -1320,6 +1341,37 @@ export function Dashboard({
           );
         })()}
       </div>
+
+      {/* Risk Guard Non-Blocking Warnings */}
+      {riskGuardWarnings.length > 0 && (
+        <div className="glass-card" style={{ padding: '8px 14px', background: 'var(--loss-bg)', border: '1px solid var(--loss-border)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--color-loss)' }}>
+          <AlertTriangle size={15} />
+          <strong>Risk Guard:</strong>
+          <span>{riskGuardWarnings.join(' • ')}</span>
+        </div>
+      )}
+
+      {/* Monthly Goal Progress Bar */}
+      {monthlyGoal !== null && (
+        <div className="glass-card" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem' }}>
+            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Monthly P&amp;L Goal</span>
+            <span className="font-mono" style={{ fontWeight: 700, color: currentMonthNetPnL >= monthlyGoal ? 'var(--color-win)' : 'var(--text-main)' }}>
+              {isPnlVisible ? `${formatIndianTable(currentMonthNetPnL)} / ${formatIndianTable(monthlyGoal)}` : '••••'}
+            </span>
+          </div>
+          <div style={{ width: '100%', height: '6px', borderRadius: '9999px', background: 'var(--surface-subtle)', overflow: 'hidden' }}>
+            <div
+              style={{
+                width: `${Math.max(0, Math.min(100, (currentMonthNetPnL / monthlyGoal) * 100))}%`,
+                height: '100%',
+                background: currentMonthNetPnL >= 0 ? 'var(--profit)' : 'var(--loss)',
+                borderRadius: '9999px',
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* 12. Weekend/Holiday-Aware Coach Reminder (1-line collapsible strip) */}
       {missingLogDates.length > 0 && (
@@ -2585,6 +2637,67 @@ export function Dashboard({
           </div>
           )}
         </div>
+
+        {/* Instrument Lifetime P&L & Monthly Charges Leakage */}
+        {dashboardSection === 'performance' && instrumentStats.length > 0 && (
+          <div className="grid-2col-equal">
+            <div className="glass-card" style={{ padding: '16px' }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 10px 0' }}>Top Instruments (Lifetime Scope)</h3>
+              <div className="table-scroll-box">
+                <table className="custom-table" style={{ width: '100%', fontSize: '0.74rem' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ textAlign: 'left' }}>Symbol</th>
+                      <th style={{ textAlign: 'center' }}>Trades</th>
+                      <th style={{ textAlign: 'center' }}>Win %</th>
+                      <th style={{ textAlign: 'right' }}>Net P&amp;L</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instrumentStats.map((ins) => (
+                      <tr key={ins.symbol}>
+                        <td style={{ fontWeight: 700 }}>{ins.symbol}</td>
+                        <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)' }}>{ins.trades}</td>
+                        <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)' }}>{ins.winRate.toFixed(0)}%</td>
+                        <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: ins.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                          {isPnlVisible ? formatIndianTable(ins.netPnL) : '••••'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="glass-card" style={{ padding: '16px' }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 10px 0' }}>Monthly Charges Leakage</h3>
+              <div className="table-scroll-box">
+                <table className="custom-table" style={{ width: '100%', fontSize: '0.74rem' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ textAlign: 'left' }}>Month</th>
+                      <th style={{ textAlign: 'right' }}>Gross P&amp;L</th>
+                      <th style={{ textAlign: 'right' }}>Charges</th>
+                      <th style={{ textAlign: 'right' }}>Net P&amp;L</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthlyChargesLeakage.map((m) => (
+                      <tr key={m.month}>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{m.month}</td>
+                        <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{isPnlVisible ? formatIndianTable(m.grossPnL) : '••••'}</td>
+                        <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--color-loss)' }}>{isPnlVisible ? formatIndianTable(m.charges) : '••••'}</td>
+                        <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: m.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                          {isPnlVisible ? formatIndianTable(m.netPnL) : '••••'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
       )}
