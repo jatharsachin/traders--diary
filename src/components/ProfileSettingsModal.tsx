@@ -1549,6 +1549,58 @@ export function ProfileSettingsModal({
                     </div>
                   )}
                 </div>
+
+                {(() => {
+                  let totalBytes = 0;
+                  try {
+                    for (let i = 0; i < localStorage.length; i += 1) {
+                      const key = localStorage.key(i);
+                      if (!key) continue;
+                      const val = localStorage.getItem(key) ?? '';
+                      totalBytes += (key.length + val.length) * 2;
+                    }
+                  } catch {
+                    totalBytes = 0;
+                  }
+                  const usedMb = totalBytes / (1024 * 1024);
+                  const isHighUsage = usedMb > 3;
+                  const pct = Math.min(100, Math.round((usedMb / 5) * 100));
+                  return (
+                    <div
+                      className="glass-card"
+                      style={{
+                        padding: '18px 20px',
+                        border: isHighUsage
+                          ? '1px solid rgba(245, 158, 11, 0.45)'
+                          : '1px solid var(--border-color)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                        <h3 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
+                          Browser Storage Usage (Read-Only)
+                        </h3>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: isHighUsage ? '#fbbf24' : 'var(--text-muted)' }}>
+                          {usedMb.toFixed(2)} MB / ~5.00 MB ({pct}%)
+                        </span>
+                      </div>
+                      <div style={{ width: '100%', height: '6px', borderRadius: '999px', background: 'rgba(148, 163, 184, 0.16)', overflow: 'hidden', marginBottom: '8px' }}>
+                        <div
+                          style={{
+                            width: `${pct}%`,
+                            height: '100%',
+                            background: isHighUsage ? '#f59e0b' : '#38bdf8',
+                            borderRadius: '999px',
+                          }}
+                        />
+                      </div>
+                      <p style={{ fontSize: '0.74rem', color: isHighUsage ? '#fbbf24' : 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
+                        {isHighUsage
+                          ? 'Warning: Browser localStorage exceeds 3 MB. Export a JSON backup above and clear old safety snapshots if needed.'
+                          : 'Healthy storage headroom. All local keys remain untouched and read-only during inspection.'}
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
