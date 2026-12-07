@@ -158,7 +158,9 @@ export function TradingCalendar({
   const [selectedMonthNum, setSelectedMonthNum] = useState<number | null>(null);
   const [onlineHolidays, setOnlineHolidays] = useState<Record<string, string>>({});
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
-  const [calendarViewMode, setCalendarViewMode] = useState<'tile' | 'row'>('tile');
+  const [calendarViewMode, setCalendarViewMode] = useState<'tile' | 'row'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'row' : 'tile'
+  );
   const [isJournalOpen, setIsJournalOpen] = useState(false);
 
   // Reconcile / Contract Note Modal state
@@ -2921,11 +2923,11 @@ export function TradingCalendar({
           }
         }
         .calendar-day {
-          min-height: 52px;
+          min-height: 38px;
           border-radius: 10px;
           border: 1px solid var(--border-color);
           background: var(--bg-card);
-          padding: 6px 8px;
+          padding: 5px 7px;
           display: flex;
           flex-direction: column;
           justify-content: flex-end;
@@ -2937,7 +2939,19 @@ export function TradingCalendar({
           user-select: none;
         }
         .calendar-day.has-trades {
-          min-height: 64px;
+          min-height: 60px;
+        }
+        @media (max-width: 639px) {
+          .calendar-grid {
+            gap: 4px;
+          }
+          .calendar-day {
+            min-height: 34px;
+            padding: 3px 4px;
+          }
+          .calendar-day.has-trades {
+            min-height: 48px;
+          }
         }
         .calendar-day.weekly-day {
           height: 88px !important;

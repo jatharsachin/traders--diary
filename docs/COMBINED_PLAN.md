@@ -38,7 +38,7 @@
 - [x] Phase 4: Global broker/account scope, setup×broker matrix, person-wise tax
 - [x] Phase 5: Logs & DayBook declutter (parent/child spread rows, density, mobile cards)
 - [x] Phase 6: Dashboard restructure & space management
-- [ ] Phase 7: Calendar improvement
+- [x] Phase 7: Calendar improvement
 - [ ] Phase 8: Investments live price sync (`tdp_market_quotes_cache`, batching, 60s cache, stale/suspicious badges)
 - [ ] Phase 9: Broker logos & brand assets audit
 - [ ] Phase 10: Help & guide update
@@ -65,6 +65,7 @@
 - Phase 4 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 5 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 - Phase 6 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
+- Phase 7 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 
 ## SCREENSHOT LOG
 - Phase 3 (`docs/ui-shots/combined/phase3-{390x844,1366x768,1920x1080}.png`): 0 overflow, 0 console errors.
