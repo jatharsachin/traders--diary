@@ -19,13 +19,13 @@
 
 ## 5. Key File Paths
 - Store & Sync: `src/store/useTradeStore.ts`, `src/utils/supabaseClient.ts` (see `CODEBASE_MEMORY.md` `## Store Split Map (Future)`)
-- Taxation & Pro: `src/components/Taxation.tsx`, `src/utils/taxEngine.ts`, `src/utils/taxationSummary.ts`, `src/utils/proFeatures.ts`, `src/data/{chargeRates,lotSizes,expiryCalendar,taxRules}.ts`
+- Taxation & Pro: `src/components/Taxation.tsx`, `src/components/taxation/ItrHelperCard.tsx`, `src/utils/taxEngine.ts`, `src/utils/taxationSummary.ts`, `src/utils/proFeatures.ts`, `src/data/{chargeRates,lotSizes,expiryCalendar,taxRules}.ts`
 - Dashboard & Views: `src/components/Dashboard.tsx`, `src/components/TradeTable.tsx`, `src/components/TradingCalendar.tsx`, `src/components/AccountManager.tsx`, `src/components/StrategyManager.tsx`, `src/components/Help.tsx`
 - Design & Entry: `src/styles/{tokens,ui,print}.css`, `index.html`, `public/manifest.json`, `src/App.tsx`
 
 ## 6. Tests & Last Known Pass Count
-- 9 test files in `src/utils/__tests__/`: `taxEngine` (27), `taxationSummary` (10), `bugfixes` (10), `safetyLayer` (5), `phase2Fixes` (5), `proFeatures` (4), `marketQuotesCache` (3), `indianCurrency` (2), `setupMatrix` (1).
-- **Last run**: **67 / 67 passing** (`npm test`), `npm run typecheck`, `npm run lint` (0 errors), and `npm run build` all PASS.
+- 11 test files in `src/utils/__tests__/`: `taxEngine` (27), `taxationSummary` (10), `bugfixes` (10), `safetyLayer` (5), `phase2Fixes` (5), `accountScope` (5), `proFeatures` (4), `fyHelper` (3), `marketQuotesCache` (3), `indianCurrency` (2), `setupMatrix` (1).
+- **Last run**: **75 / 75 passing** (`npm test`), `npm run typecheck`, `npm run lint` (0 errors), and `npm run build` all PASS.
 
 ## 7. Open Items
 - **COULD NOT DO**: Authenticated live browser screenshots (requires real Supabase login; real account never used) and live DB SQL execution (forbidden by data safety rules).

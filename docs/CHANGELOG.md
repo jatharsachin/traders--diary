@@ -1,5 +1,18 @@
 # TradeDiary Pro — Changelog
 
+## 2026-12-07 — Roadmap Fixes, UI Enhancements & Features (`roadmap/bugs-ui-features` -> `main`)
+
+### मराठी सारांश (Marathi Summary)
+- **चाचण्या व बग दुरुस्ती**: `accountScope` (5 चाचण्या) आणि `fyHelper` (3 चाचण्या) साठी युनिट चाचण्या जोडल्या; एकूण 11 फाइल्स / 75 चाचण्या यशस्वी.
+- **UI सुधारणा व नवीन फीचर्स**: डॅशबोर्ड KPI क्लिक-टू-फिल्टर, पोर्टफोलिओ हीटमॅप, डुप्लिकेट ट्रेड चेतावणी, Quick Entry मोड, कॅलेंडर रेंज सिलेक्ट, DayBook नोट्स (`tdp_daybook_notes`), Trade Replay, Daily Summary, Break-Even कॅल्क्युलेटर, Trade Templates (`tdp_trade_templates`), ITR Helper (`ItrHelperCard.tsx`), आणि Broker PDF रिपोर्ट जोडले.
+- **डेटा सुरक्षा**: जुन्या डेटाच्या संख्येत (`trades=2, ledger=2, subscriptions=1, accounts=2`) कोणताही बदल केलेला नाही.
+
+### English Technical Changelog
+- **Tests**: Added `src/utils/__tests__/accountScope.test.ts` and `src/utils/__tests__/fyHelper.test.ts` (75/75 passing).
+- **UI & Features**: Added Dashboard KPI click-to-filter & Portfolio Concentration Heatmap (`Dashboard.tsx`), Broker PDF button (`BrokerPerformanceSection.tsx`), Duplicate warning, Quick Entry mode, Break-Even badge & Trade Templates (`TradeLogger.tsx`), Range Select summary (`TradingCalendar.tsx`), DayBook Notes, Trade Replay & Daily Summary (`DayBook.tsx`), ITR Helper (`src/components/taxation/ItrHelperCard.tsx`), and `Help.tsx` updates.
+
+---
+
 ## 2026-12-07 — Combined Polish & Features Release (`master/combined-polish` -> `main`)
 
 ### मराठी सारांश (Marathi Summary)
