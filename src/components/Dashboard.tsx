@@ -124,6 +124,8 @@ export function Dashboard({
   const [selectedChartMonth, setSelectedChartMonth] = useState<string>('');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isJournalModalOpen, setIsJournalModalOpen] = useState(false);
+  const [dashboardSection, setDashboardSection] = useState<'overview' | 'performance' | 'discipline' | 'review'>('overview');
+  const [isReportsMenuOpen, setIsReportsMenuOpen] = useState(false);
 
   // Calculate effective trading start date for active scope so accounts don't get nagged for dates before inception
   const effectiveTradingStartDate = useMemo(() => {
@@ -1644,138 +1646,186 @@ export function Dashboard({
         />
       </div>
 
-      {/* Portfolio Selector Control Bar */}
-      <div 
-        className="glass-card" 
-        style={{ 
-          padding: '12px 20px', 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+      {/* Compact Section Tabs & Actions Bar */}
+      <div
+        className="glass-card"
+        style={{
+          padding: '8px 14px',
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '12px'
+          gap: '10px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Briefcase size={18} color="var(--primary)" />
-          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-            {showCombined ? 'Combined Wealth View (Trading + Delivery Investments)' : 'Active Trading Account View'}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {(
+            [
+              { id: 'overview', label: 'Overview' },
+              { id: 'performance', label: 'Performance' },
+              { id: 'discipline', label: 'Discipline' },
+              { id: 'review', label: 'Review' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setDashboardSection(tab.id)}
+              className={`btn ${dashboardSection === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ padding: '5px 12px', fontSize: '0.76rem', height: '30px' }}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-        
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* Eyeball Toggle Button */}
-          <button 
+
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
             onClick={togglePnlVisibility}
             className="btn btn-secondary"
-            style={{ 
-              padding: '6px 12px', 
-              fontSize: '0.78rem', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px',
-              border: '1px solid var(--border-color)',
-              background: 'transparent',
-              color: 'var(--text-main)'
-            }}
-            title={isPnlVisible ? "Hide P&L Numbers" : "Show P&L Numbers"}
+            style={{ width: '32px', height: '30px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            title={isPnlVisible ? 'Hide P&L Numbers' : 'Show P&L Numbers'}
           >
-            {isPnlVisible ? <EyeOff size={16} /> : <Eye size={16} color="var(--primary)" />}
-            <span>{isPnlVisible ? 'Hide P&L' : 'Show P&L'}</span>
+            {isPnlVisible ? <EyeOff size={15} /> : <Eye size={15} color="var(--primary)" />}
           </button>
 
-          <button 
+          <button
+            type="button"
             onClick={() => setShowCombined(!showCombined)}
             className="btn btn-secondary"
-            style={{ 
-              padding: '6px 12px', 
-              fontSize: '0.78rem', 
-              display: 'flex', 
-              alignItems: 'center', 
+            style={{
+              padding: '4px 10px',
+              fontSize: '0.75rem',
+              height: '30px',
+              display: 'flex',
+              alignItems: 'center',
               gap: '6px',
               border: showCombined ? '1px solid var(--border-color-active)' : '1px solid var(--border-color)',
               background: showCombined ? 'var(--primary-glow)' : 'transparent',
-              color: showCombined ? 'var(--primary)' : 'var(--text-main)'
+              color: showCombined ? 'var(--primary)' : 'var(--text-main)',
             }}
           >
-            {showCombined ? <ToggleRight size={18} color="var(--primary)" /> : <ToggleLeft size={18} />}
+            {showCombined ? <ToggleRight size={16} color="var(--primary)" /> : <ToggleLeft size={16} />}
             <span>Combined View</span>
           </button>
 
-          <button 
-            onClick={() => setIsJournalModalOpen(true)}
-            className="btn btn-secondary"
-            style={{ 
-              padding: '6px 12px', 
-              fontSize: '0.78rem', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px',
-              border: '1px solid rgba(59, 130, 246, 0.3)',
-              background: 'rgba(59, 130, 246, 0.1)',
-              color: 'var(--primary)',
-              fontWeight: 650
-            }}
-            title="Open Weekend Review: Trade Notes & Mistakes Audit"
-          >
-            <BookOpen size={15} color="var(--primary)" />
-            <span>Weekend Review</span>
-          </button>
-
-          <button 
-            onClick={() => setIsReportModalOpen(true)}
-            className="btn btn-primary"
-            style={{ 
-              padding: '6px 14px', 
-              fontSize: '0.78rem', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px',
-              fontWeight: 650
-            }}
-            title="Generate & Export Executive Performance Card / PDF Report"
-          >
-            <Award size={15} />
-            <span>Executive Report</span>
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setIsReportsMenuOpen((p) => !p)}
+              className="btn btn-primary"
+              style={{ padding: '4px 12px', fontSize: '0.75rem', height: '30px', display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Award size={14} />
+              <span>Reports</span>
+            </button>
+            {isReportsMenuOpen && (
+              <div
+                className="glass-card"
+                style={{
+                  position: 'absolute',
+                  top: '36px',
+                  right: 0,
+                  zIndex: 60,
+                  minWidth: '175px',
+                  padding: '6px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  boxShadow: 'var(--shadow-lg)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsReportsMenuOpen(false);
+                    setIsJournalModalOpen(true);
+                  }}
+                  className="btn btn-secondary"
+                  style={{ justifyContent: 'flex-start', padding: '6px 10px', fontSize: '0.75rem', gap: '8px' }}
+                >
+                  <BookOpen size={14} color="var(--primary)" />
+                  <span>Weekend Review</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsReportsMenuOpen(false);
+                    setIsReportModalOpen(true);
+                  }}
+                  className="btn btn-secondary"
+                  style={{ justifyContent: 'flex-start', padding: '6px 10px', fontSize: '0.75rem', gap: '8px' }}
+                >
+                  <Award size={14} color="var(--primary)" />
+                  <span>Executive Report</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Broker-wise Performance Summary placed right at top after controls */}
-      <BrokerPerformanceSection
-        brokerStats={brokerStats}
-        selectedFY={selectedFY}
-        isPnlVisible={isPnlVisible}
-      />
+      {dashboardSection === 'overview' && (
+        <>
+          {/* Broker-wise Performance Summary */}
+          <BrokerPerformanceSection
+            brokerStats={brokerStats}
+            selectedFY={selectedFY}
+            isPnlVisible={isPnlVisible}
+          />
 
-      {/* Equity Curve Chart */}
-      <EquityCurveChart
-        buttonStats={buttonStats}
-        timeRange={timeRange}
-        setTimeRange={setTimeRange}
-        activeChartMonth={activeChartMonth}
-        setSelectedChartMonth={setSelectedChartMonth}
-        availableMonths={availableMonths}
-        selectedMonthPnL={selectedMonthPnL}
-        equityData={equityData}
-        isPnlVisible={isPnlVisible}
-        formatCurrency={formatCurrency}
-      />
+          {/* Equity Curve Chart */}
+          <EquityCurveChart
+            buttonStats={buttonStats}
+            timeRange={timeRange}
+            setTimeRange={setTimeRange}
+            activeChartMonth={activeChartMonth}
+            setSelectedChartMonth={setSelectedChartMonth}
+            availableMonths={availableMonths}
+            selectedMonthPnL={selectedMonthPnL}
+            equityData={equityData}
+            isPnlVisible={isPnlVisible}
+            formatCurrency={formatCurrency}
+          />
 
-      {/* GitHub-style Trading Performance Heatmap */}
-      <TradingHeatmap
-        rawTrades={rawTrades}
-        selectedFY={selectedFY}
-        selectedBroker={selectedBroker}
-        noTradeDays={noTradeDays}
-        isPnlVisible={isPnlVisible}
-        trades={trades}
-        investments={investments}
-        onSelectDateFilter={onSelectDateFilter}
-        onOpenDayBookDate={onSelectDayBookDate}
-      />
+          {/* GitHub-style Trading Performance Heatmap */}
+          <TradingHeatmap
+            rawTrades={rawTrades}
+            selectedFY={selectedFY}
+            selectedBroker={selectedBroker}
+            noTradeDays={noTradeDays}
+            isPnlVisible={isPnlVisible}
+            trades={trades}
+            investments={investments}
+            onSelectDateFilter={onSelectDateFilter}
+            onOpenDayBookDate={onSelectDayBookDate}
+          />
 
-      {/* Grid 2: Return Periods & Consistency Streaks */}
+          {/* Compact Weekly Review Summary Strip */}
+          {activeRetroWeek && (
+            <div className="glass-card" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', fontSize: '0.76rem' }}>
+              <span style={{ color: 'var(--text-muted)' }}>
+                <strong style={{ color: 'var(--text-main)' }}>Latest Week ({activeRetroWeek.formattedRange}):</strong>{' '}
+                {activeRetroWeek.trades.length} trades • WR {activeRetroWeek.winRate.toFixed(0)}% •{' '}
+                <strong style={{ fontFamily: 'var(--font-mono)', color: activeRetroWeek.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                  {isPnlVisible ? formatCurrency(activeRetroWeek.netPnL) : '••••'}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setDashboardSection('review')}
+                className="btn btn-secondary"
+                style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}
+              >
+                Open Review
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {(dashboardSection === 'performance' || dashboardSection === 'discipline') && (
       <div className="grid-2col-12-1" style={{ marginBottom: '16px' }}>
         
         {/* Card 1: Performance Returns Duration */}
@@ -1927,10 +1977,12 @@ export function Dashboard({
         </div>
 
       </div>
+      )}
 
-      {/* Profitability, Risk & Discipline Metric Groups (equal card heights) */}
+      {(dashboardSection === 'performance' || dashboardSection === 'discipline') && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Group 1: Profitability */}
+        {dashboardSection === 'performance' && (
         <div>
           <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
             Profitability
@@ -1982,8 +2034,10 @@ export function Dashboard({
             </div>
           </div>
         </div>
+        )}
 
         {/* Group 2: Risk */}
+        {dashboardSection === 'performance' && (
         <div>
           <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
             Risk
@@ -2049,31 +2103,15 @@ export function Dashboard({
             </div>
           </div>
         </div>
+        )}
 
-        {/* Group 3: Discipline */}
+        {/* Group 3: Discipline (Streak shown once in Consistency Audit) */}
+        {dashboardSection === 'discipline' && (
         <div>
           <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>
             Discipline
           </div>
           <div className="dashboard-metric-group-grid">
-            <div className="glass-card metric-card">
-              <div className="metric-title">
-                <Flame size={18} color="#fb923c" />
-                <span>Streak (Days)</span>
-              </div>
-              <div>
-                <div className="metric-value text-white" style={{ fontSize: '1.45rem' }}>
-                  <span style={{ color: 'var(--color-win)' }}>{maxConsecWins}W</span>
-                  <span style={{ color: 'var(--text-dim)', margin: '0 8px' }}>/</span>
-                  <span style={{ color: 'var(--color-loss)' }}>{maxConsecLosses}L</span>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: '6px' }}>Days</span>
-                </div>
-                <div className="metric-subtext">
-                  Consecutive winning vs losing trading days
-                </div>
-              </div>
-            </div>
-
             <div className="glass-card metric-card">
               <div className="metric-title">
                 <TrendingUp size={18} color="var(--primary)" />
@@ -2090,9 +2128,12 @@ export function Dashboard({
             </div>
           </div>
         </div>
+        )}
       </div>
+      )}
 
       {/* Weekly Trade Review & Retrospective Panel */}
+      {dashboardSection === 'review' && (
       <div className="glass-card" style={{ padding: '18px 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
@@ -2231,12 +2272,15 @@ export function Dashboard({
           </div>
         )}
       </div>
+      )}
 
 
       {/* Grid 3: Advanced Analytics Charts */}
+      {(dashboardSection === 'discipline' || dashboardSection === 'performance') && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
         {/* Behavioral Audit Grid (Mistake Cost & Discipline Scorecard) */}
+        {dashboardSection === 'discipline' && (
         <div className="grid-2col-equal">
           
           {/* Chart: Mistake Cost Analysis */}
@@ -2381,11 +2425,13 @@ export function Dashboard({
             </div>
           </div>
 
-        </div>
+          </div>
+        )}
 
         {/* Dynamic Behavioral & Allocation Insights */}
         <div className="grid-2col-12-1">
           {/* Emotions P&L Impact */}
+          {dashboardSection === 'discipline' && (
           <div className="glass-card" style={{ padding: '18px 20px' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <TrendingUp size={22} color="var(--primary)" />
@@ -2460,8 +2506,10 @@ export function Dashboard({
               </div>
             </div>
           </div>
+          )}
 
           {/* Asset Allocation or Segment Allocation (Horizontal Bars) */}
+          {dashboardSection === 'performance' && (
           <div className="glass-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Briefcase size={22} color="var(--primary)" />
@@ -2535,9 +2583,11 @@ export function Dashboard({
               </div>
             )}
           </div>
+          )}
         </div>
 
       </div>
+      )}
 
       {/* Category 5 Modals */}
       <ExecutiveReportModal 
