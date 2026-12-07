@@ -9,8 +9,8 @@
 - **D. statementParser edge cases**: `NEEDS REVIEW` (`src/utils/statementParser.ts`, `bugfixes.test.ts`) — add `CEAT`/`PERSISTENT`/`PETRONET` and broker edge-format tests.
 - **E. tradeGrouping UI**: `ALREADY EXISTS` (`src/utils/tradeGrouping.ts`, `src/components/TradeTable.tsx` parent/child spread rows).
 - **F. Yahoo proxy allow-list**: `ALREADY EXISTS` (`api/yahoo-proxy.js`, `src/utils/__tests__/phase2Fixes.test.ts`).
-- **G. accountScope**: `OPEN` — add dedicated unit tests (`accountScope.test.ts`) for All, single, multiple, empty, and unknown accounts.
-- **H. fyHelper**: `OPEN` — add dedicated unit tests (`fyHelper.test.ts`) for Jan-Mar FY assignment, 31 Mar, 1 Apr, and timezone-safe date parsing.
+- **G. accountScope**: `DONE` — added `src/utils/__tests__/accountScope.test.ts` (5 tests: Combined/empty, strict single-account isolation, multi-account, unknown account, legacy broker fallback).
+- **H. fyHelper**: `DONE` — added `src/utils/__tests__/fyHelper.test.ts` (3 tests: Jan-Mar FY, 31 Mar / 1 Apr boundary, timezone-safe local parsing/formatting).
 
 ### Phase 3: UI Enhancements
 - **A. Dashboard click-to-filter**: `OPEN` — wire Dashboard KPI cards to open Logs/Calendar/DayBook with existing filters.
