@@ -11,6 +11,7 @@ import {
 import { TAX_RULES_BY_FY, getTaxRuleForFY } from '../data/taxRules';
 import { computeAdvanceTaxSchedule } from '../utils/proFeatures';
 import { Modal } from './ui/Modal';
+import { ItrHelperCard } from './taxation/ItrHelperCard';
 import { Badge } from './ui/Badge';
 import {
   Coins, Percent, Briefcase, Scale,
@@ -1115,6 +1116,13 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           This is an estimate for planning. Verify with your CA before filing.
         </span>
       </div>
+
+      <ItrHelperCard
+        calc={calc}
+        selectedFY={selectedFY}
+        taxpayerLabel={selectedTaxpayer === 'ALL' ? 'Combined View' : selectedTaxpayer}
+        isPnlVisible={true}
+      />
 
       {/* ========================================================================= */}
       {/* MODAL: SECTION 37 TRADING EXPENSES */}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, ChevronDown, ChevronUp } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import { BROKER_LOGOS } from '../../utils/brandLogos';
 
 export interface BrokerStatItem {
@@ -51,6 +51,16 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
               <span className="badge" style={{ fontSize: '0.64rem', padding: '1px 7px', background: 'rgba(10, 132, 255, 0.12)', color: '#60a5fa', border: '1px solid rgba(10, 132, 255, 0.3)', fontWeight: 650 }}>
                 {brokerStats.length} {brokerStats.length === 1 ? 'Account' : 'Accounts'}
               </span>
+              <button
+                type="button"
+                className="btn btn-secondary no-print"
+                style={{ height: '26px', padding: '0 8px', fontSize: '0.7rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                onClick={() => window.print()}
+                title="Print or Save Broker-Wise Performance Report as PDF"
+              >
+                <Printer size={12} />
+                <span>Broker PDF</span>
+              </button>
             </div>
             {!isCollapsed && (
               <p style={{ fontSize: '0.68rem', color: 'var(--text-dim)', margin: '2px 0 0 0' }}>
