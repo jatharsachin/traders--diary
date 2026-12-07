@@ -34,7 +34,7 @@
 ## 3. Phases Checklist
 - [x] Phase 1: Current state audit and skip map
 - [x] Phase 2: Remaining source-data bug fixes (holidays, MCX lots, broker schedules, edge tests, proxy headers/tests)
-- [ ] Phase 3: Professional dark theme polish & consistent currency formatter
+- [x] Phase 3: Professional dark theme polish & consistent currency formatter
 - [ ] Phase 4: Global broker/account scope, setup×broker matrix, person-wise tax
 - [ ] Phase 5: Logs & DayBook declutter (parent/child spread rows, density, mobile cards)
 - [ ] Phase 6: Dashboard restructure & space management
@@ -61,6 +61,7 @@
 ## COUNT LOG
 - Baseline (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2
 - Phase 2 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
+- Phase 3 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 
 ## SCREENSHOT LOG
-- (to be recorded in Phases 3, 5, 6, 7, 14)
+- Phase 3 (`docs/ui-shots/combined/phase3-{390x844,1366x768,1920x1080}.png`): 0 overflow, 0 console errors.

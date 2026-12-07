@@ -1,12 +1,12 @@
 /**
- * Display-only Indian currency formatting helpers.
+ * Display-only Indian currency formatting helpers (unified ₹ symbol).
  * Never mutates stored values.
  */
 export function formatIndianTable(val: number): string {
   const safe = Number.isFinite(val) ? val : 0;
   const sign = safe < 0 ? '-' : '';
   const formatted = Math.round(Math.abs(safe)).toLocaleString('en-IN');
-  return `${sign}Rs ${formatted}`;
+  return `${sign}₹${formatted}`;
 }
 
 export function formatIndianCard(val: number): { short: string; full: string } {
