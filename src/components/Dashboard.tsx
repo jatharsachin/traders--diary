@@ -43,8 +43,7 @@ export function Dashboard({
   onSelectDateFilter,
   onSelectDayBookDate,
   onEditTrade,
-  selectedSegment: controlledSegment,
-  onSegmentChange
+  selectedSegment: controlledSegment
 }: { 
   activeAccountId?: string; 
   onNavigateToTab?: (tab: any) => void;
@@ -62,7 +61,6 @@ export function Dashboard({
     weeklyRetrospectives,
     saveWeeklyRetrospective,
     selectedFY,
-    activeBrokers,
     userName,
     userAvatar,
     brokerAccounts,
@@ -119,31 +117,13 @@ export function Dashboard({
     });
   }, [allInvestments, activeAccountIds, activeAccountId, brokerAccounts]);
   
-  const [selectedBroker, setSelectedBroker] = useState<string>('All');
-  const [internalSegment, setInternalSegment] = useState<string>('All');
+  const [selectedBroker] = useState<string>('All');
+  const [internalSegment] = useState<string>('All');
   const selectedSegment = controlledSegment ?? internalSegment;
-  const setSelectedSegment = onSegmentChange ?? setInternalSegment;
   const [showCombined, setShowCombined] = useState(false);
   const [selectedChartMonth, setSelectedChartMonth] = useState<string>('');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isJournalModalOpen, setIsJournalModalOpen] = useState(false);
-
-  // Filter brokers in the local dropdown to match selected accounts
-  const availableBrokersForSelection = useMemo(() => {
-    if (activeAccountId === 'Combined' || !activeAccountId) {
-      return activeBrokers;
-    }
-    const targetIds = activeAccountId.split(',').filter(Boolean);
-    const selectedAccs = brokerAccounts.filter(a => targetIds.includes(a.id));
-    const brokers = Array.from(new Set(selectedAccs.map(a => a.broker).filter(Boolean)));
-    return brokers.length > 0 ? brokers : activeBrokers;
-  }, [activeAccountId, brokerAccounts, activeBrokers]);
-
-  useEffect(() => {
-    if (selectedBroker !== 'All' && !availableBrokersForSelection.includes(selectedBroker as any)) {
-      setSelectedBroker('All');
-    }
-  }, [availableBrokersForSelection, selectedBroker]);
 
   // Calculate effective trading start date for active scope so accounts don't get nagged for dates before inception
   const effectiveTradingStartDate = useMemo(() => {
@@ -1684,60 +1664,6 @@ export function Dashboard({
         </div>
         
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* Broker Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 550 }}>Broker:</span>
-            <select
-              value={selectedBroker}
-              onChange={(e) => setSelectedBroker(e.target.value)}
-              className="form-select"
-              style={{
-                padding: '4px 14px',
-                fontSize: '0.78rem',
-                height: '32px',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '9999px',
-                color: 'var(--text-main)',
-                cursor: 'pointer',
-                minWidth: '120px'
-              }}
-            >
-              <option value="All">All Brokers</option>
-              {availableBrokersForSelection.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Segment Filter Dropdown */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 550 }}>Segment:</span>
-            <select
-              value={selectedSegment}
-              onChange={(e) => setSelectedSegment(e.target.value)}
-              className="form-select"
-              style={{
-                padding: '4px 14px',
-                fontSize: '0.78rem',
-                height: '32px',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '9999px',
-                color: 'var(--text-main)',
-                cursor: 'pointer',
-                minWidth: '135px'
-              }}
-            >
-              <option value="All">All Segments</option>
-              <option value="Options">Options</option>
-              <option value="Futures">Futures</option>
-              <option value="Equity">Equity Cash</option>
-              <option value="Commodity">Commodity</option>
-              <option value="Currency">Currency</option>
-            </select>
-          </div>
-
           {/* Eyeball Toggle Button */}
           <button 
             onClick={togglePnlVisibility}

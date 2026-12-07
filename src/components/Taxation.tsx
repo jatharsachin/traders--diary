@@ -921,8 +921,11 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   Person / PAN-Wise Independent Tax Summary
                 </h3>
               </div>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                Same-person brokers merge under 1 PAN; different persons stay isolated
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span>Same-person brokers merge under 1 PAN; different persons stay isolated</span>
+                {brokerAccounts.some((a) => !a.accountName?.trim() || /^(main|default|primary|other)$/i.test(a.accountName.trim())) && (
+                  <Badge tone="warning">Needs account owner mapping</Badge>
+                )}
               </span>
             </div>
 
