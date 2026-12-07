@@ -33,7 +33,7 @@
 
 ## 3. Phases Checklist
 - [x] Phase 1: Current state audit and skip map
-- [ ] Phase 2: Remaining source-data bug fixes (holidays, MCX lots, broker schedules, edge tests, proxy headers/tests)
+- [x] Phase 2: Remaining source-data bug fixes (holidays, MCX lots, broker schedules, edge tests, proxy headers/tests)
 - [ ] Phase 3: Professional dark theme polish & consistent currency formatter
 - [ ] Phase 4: Global broker/account scope, setup×broker matrix, person-wise tax
 - [ ] Phase 5: Logs & DayBook declutter (parent/child spread rows, density, mobile cards)
@@ -55,10 +55,12 @@
 - (none yet)
 
 ## NEEDS OFFICIAL SOURCE
-- (to be checked in Phase 2)
+- MCX lot sizes (`CRUDEOILM`, `CRUDEOIL`, `GOLDM`, `GOLD`, `SILVERM`, `SILVER`) in `src/data/lotSizes.ts`: kept `null` because direct `mcxindia.com` contract specs were not returned by search.
+- Tiered broker schedules (`Groww`, `Angel One`, `Kotak Neo`) in `src/data/chargeRates.ts`: kept `null` with `needsReviewNote` (`Needs CA/Broker review`).
 
 ## COUNT LOG
 - Baseline (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2
+- Phase 2 (`src/utils/__tests__/fixtures/legacy-storage.json`): trades=2, ledger=2, subscriptions=1, accounts=2 (unchanged)
 
 ## SCREENSHOT LOG
 - (to be recorded in Phases 3, 5, 6, 7, 14)
