@@ -1670,11 +1670,11 @@ export function Dashboard({
                 type="button"
                 onClick={() => onNavigateToTab?.('daybook')}
                 className="btn btn-secondary"
-                style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem', gap: '6px' }}
+                style={{ height: '32px', padding: '0 12px', fontSize: '0.72rem', gap: '7px' }}
                 title={isPnlVisible && todayCard ? `${todayCard.full} — Open DayBook` : 'Open DayBook'}
               >
-                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Today</span>
-                <strong style={{ fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase' }}>Today</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                   {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
                 </strong>
               </button>
@@ -1682,11 +1682,11 @@ export function Dashboard({
                 type="button"
                 onClick={() => onNavigateToTab?.('logs')}
                 className="btn btn-secondary"
-                style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem', gap: '6px' }}
+                style={{ height: '32px', padding: '0 12px', fontSize: '0.72rem', gap: '7px' }}
                 title="Open Logs"
               >
-                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Win Rate</span>
-                <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase' }}>Win Rate</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-main)' }}>
                   {winRate.toFixed(1)}%
                 </strong>
               </button>
@@ -1694,11 +1694,11 @@ export function Dashboard({
                 type="button"
                 onClick={() => onNavigateToTab?.('calendar')}
                 className="btn btn-secondary"
-                style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem', gap: '6px' }}
+                style={{ height: '32px', padding: '0 12px', fontSize: '0.72rem', gap: '7px' }}
                 title={isPnlVisible ? `${ddCard.full} — Open Calendar` : 'Open Calendar'}
               >
-                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Max DD</span>
-                <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-loss)' }}>
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase' }}>Max DD</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-loss)' }}>
                   {isPnlVisible ? ddCard.short : '••••'}
                 </strong>
               </button>
