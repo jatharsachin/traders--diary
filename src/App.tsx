@@ -17,11 +17,11 @@ import { AuthScreen } from './components/AuthScreen';
 
 import { useTradeStore } from './store/useTradeStore';
 import { AccountFilterDropdown } from './components/AccountFilterDropdown';
-import { Modal, SyncStatusBadge } from './components/ui';
+import { Modal } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
-  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText, Search
+  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
@@ -809,21 +809,22 @@ export default function App() {
                   <img 
                     src={userAvatar} 
                     alt="Avatar" 
-                    style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }} 
+                    style={{ width: '30px', height: '30px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-strong)', flexShrink: 0 }} 
                   />
                 ) : (
                   <div style={{
-                    width: '22px',
-                    height: '22px',
+                    width: '30px',
+                    height: '30px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, var(--primary) 0%, rgba(6, 182, 212, 0.4) 100%)',
-                    color: '#fff',
+                    background: 'var(--surface-hover)',
+                    color: 'var(--text)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 700,
-                    fontSize: '0.65rem',
-                    border: '1px solid rgba(255, 255, 255, 0.1)'
+                    fontSize: '0.76rem',
+                    border: '1px solid var(--border-strong)',
+                    flexShrink: 0
                   }}>
                     {(userName || 'Sachin').charAt(0).toUpperCase()}
                   </div>
@@ -1857,29 +1858,6 @@ export default function App() {
                   </div>
                 )}
               </div>
-
-              {/* V9: Header Sync Indicator */}
-              <SyncStatusBadge />
-
-              {/* Command Palette Trigger (Ctrl+K) */}
-              <button
-                type="button"
-                onClick={() => setIsCommandPaletteOpen(true)}
-                className="btn btn-secondary"
-                style={{
-                  height: '30px',
-                  padding: '0 10px',
-                  fontSize: '0.71rem',
-                  gap: '6px',
-                  color: 'var(--text-muted)',
-                  background: 'var(--surface-subtle)',
-                  border: '1px solid var(--border)',
-                }}
-                title="Open Quick Command Palette (Ctrl+K)"
-              >
-                <Search size={12} color="var(--primary)" />
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.67rem', opacity: 0.85 }}>Ctrl+K</span>
-              </button>
 
               {/* Vertical Divider */}
               <div style={{ width: '1px', height: '18px', background: 'var(--border-color)', margin: '0 4px' }} />

@@ -552,7 +552,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
   };
 
   const loadUserAvatar = (): string => {
-    return localStorage.getItem(getScopedKey('traders_diary_user_avatar')) || 'bull';
+    const scoped = localStorage.getItem(getScopedKey('traders_diary_user_avatar'));
+    if (scoped && scoped.trim()) return scoped;
+    const legacy = localStorage.getItem('traders_diary_user_avatar');
+    if (legacy && legacy.trim()) return legacy;
+    return 'bull';
   };
 
   const loadActiveBrokers = (): Broker[] => {

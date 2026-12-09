@@ -1612,27 +1612,27 @@ export function Dashboard({
                 src={userAvatar}
                 alt="Profile"
                 style={{
-                  width: '42px',
-                  height: '42px',
+                  width: '54px',
+                  height: '54px',
                   borderRadius: '50%',
                   objectFit: 'cover',
-                  border: '2px solid var(--primary)',
-                  boxShadow: 'var(--shadow-glow)'
+                  border: '2px solid var(--accent-light)',
+                  boxShadow: 'none'
                 }}
               />
             ) : (
               <div 
                 style={{
-                  width: '42px',
-                  height: '42px',
+                  width: '54px',
+                  height: '54px',
                   borderRadius: '50%',
                   backgroundColor: 'var(--primary-glow)',
-                  border: '2px solid var(--primary)',
+                  border: '2px solid var(--accent-light)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '1.4rem',
-                  boxShadow: 'var(--shadow-glow)'
+                  fontSize: '1.65rem',
+                  boxShadow: 'none'
                 }}
               >
                 {userAvatar === 'bull' ? '🐂' :
@@ -1644,27 +1644,6 @@ export function Dashboard({
                  userAvatar === 'rocket' ? '🚀' :
                  userAvatar === 'shield' ? '🛡️' : '👨‍💻'}
               </div>
-            )}
-            {isCustomAvatar && (
-              <span 
-                style={{ 
-                  position: 'absolute', 
-                  bottom: '-2px', 
-                  right: '-2px', 
-                  fontSize: '0.8rem',
-                  background: 'var(--bg-card)',
-                  borderRadius: '50%',
-                  width: '18px',
-                  height: '18px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid var(--border-color)',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                }}
-              >
-                👤
-              </span>
             )}
           </div>
 
