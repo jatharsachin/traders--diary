@@ -1433,7 +1433,8 @@ export function Dashboard({
                 className="btn btn-secondary btn-sm"
                 style={{ fontSize: '0.7rem', padding: '3px 8px', height: '26px' }}
               >
-                📅 Set Trading Start Date
+                <Calendar size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                <span>Set Trading Start Date</span>
               </button>
             </div>
           )}
@@ -1481,7 +1482,7 @@ export function Dashboard({
                 flexShrink: 0,
                 border: '1px solid rgba(10, 132, 255, 0.35)'
               }}>
-                🗓️
+                <Calendar size={18} color="var(--accent-light)" />
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>

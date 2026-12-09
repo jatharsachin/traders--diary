@@ -636,8 +636,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'dashboard' ? 'active' : '')}
               title="Dashboard"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(14, 165, 233, 0.12)', color: activeTab === 'dashboard' ? '#fff' : '#38bdf8' }}>
-                <LayoutDashboard size={15} />
+              <div className="sidebar-icon-pod">
+                <LayoutDashboard size={16} />
               </div>
               <span className="hide-collapsed">Dashboard</span>
             </button>
@@ -646,8 +646,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'calendar' ? 'active' : '')}
               title="Calendar"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(168, 85, 247, 0.12)', color: activeTab === 'calendar' ? '#fff' : '#c084fc' }}>
-                <Calendar size={15} />
+              <div className="sidebar-icon-pod">
+                <Calendar size={16} />
               </div>
               <span className="hide-collapsed">Calendar</span>
             </button>
@@ -656,8 +656,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'daybook' ? 'active' : '')}
               title="Day Book"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(56, 189, 248, 0.12)', color: activeTab === 'daybook' ? '#fff' : '#38bdf8' }}>
-                <CalendarRange size={15} />
+              <div className="sidebar-icon-pod">
+                <CalendarRange size={16} />
               </div>
               <span className="hide-collapsed">Day Book</span>
             </button>
@@ -667,8 +667,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'logs' ? 'active' : '')}
               title="Logs"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(52, 211, 153, 0.12)', color: activeTab === 'logs' ? '#fff' : '#34d399' }}>
-                <ScrollText size={15} />
+              <div className="sidebar-icon-pod">
+                <ScrollText size={16} />
               </div>
               <span className="hide-collapsed">Logs</span>
               <span className="hide-collapsed sidebar-counter-badge">
@@ -680,8 +680,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'mistakes' ? 'active' : '')}
               title="Journal & Notes"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(129, 140, 248, 0.12)', color: activeTab === 'mistakes' ? '#fff' : '#818cf8' }}>
-                <BookOpenCheck size={15} />
+              <div className="sidebar-icon-pod">
+                <BookOpenCheck size={16} />
               </div>
               <span className="hide-collapsed">Journal & Notes</span>
             </button>
@@ -697,8 +697,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'ledger' ? 'active' : '')}
               title="Ledger"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(245, 158, 11, 0.12)', color: activeTab === 'ledger' ? '#fff' : '#fbbf24' }}>
-                <Receipt size={15} />
+              <div className="sidebar-icon-pod">
+                <Receipt size={16} />
               </div>
               <span className="hide-collapsed">Ledger</span>
             </button>
@@ -707,8 +707,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'account' ? 'active' : '')}
               title="Investments"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(59, 130, 246, 0.12)', color: activeTab === 'account' ? '#fff' : '#60a5fa' }}>
-                <Briefcase size={15} />
+              <div className="sidebar-icon-pod">
+                <Briefcase size={16} />
               </div>
               <span className="hide-collapsed">Investments</span>
             </button>
@@ -717,8 +717,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'contractNotes' ? 'active' : '')}
               title="Contract Notes"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(16, 185, 129, 0.12)', color: activeTab === 'contractNotes' ? '#fff' : '#34d399' }}>
-                <FileSpreadsheet size={15} />
+              <div className="sidebar-icon-pod">
+                <FileSpreadsheet size={16} />
               </div>
               <span className="hide-collapsed">Contract Notes</span>
             </button>
@@ -734,8 +734,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'strategies' ? 'active' : '')}
               title="Setups"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(236, 72, 153, 0.12)', color: activeTab === 'strategies' ? '#fff' : '#f472b6' }}>
-                <Target size={15} />
+              <div className="sidebar-icon-pod">
+                <Target size={16} />
               </div>
               <span className="hide-collapsed">Setups</span>
             </button>
@@ -744,8 +744,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'taxation' ? 'active' : '')}
               title="Taxation"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(249, 115, 22, 0.12)', color: activeTab === 'taxation' ? '#fff' : '#fb923c' }}>
-                <Landmark size={15} />
+              <div className="sidebar-icon-pod">
+                <Landmark size={16} />
               </div>
               <span className="hide-collapsed">Taxation</span>
             </button>
@@ -761,8 +761,8 @@ export default function App() {
               className={"sidebar-tab-btn " + (activeTab === 'help' ? 'active' : '')}
               title="Help & Guides"
             >
-              <div className="sidebar-icon-pod" style={{ background: 'rgba(6, 182, 212, 0.12)', color: activeTab === 'help' ? '#fff' : '#22d3ee' }}>
-                <LifeBuoy size={15} />
+              <div className="sidebar-icon-pod">
+                <LifeBuoy size={16} />
               </div>
               <span className="hide-collapsed">Help & Guides</span>
             </button>
