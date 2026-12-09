@@ -241,7 +241,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 }}
               >
                 {label}{' '}
-                <span className="font-mono" style={{ marginLeft: '3px', fontSize: '0.71rem', color: isLoss ? 'var(--color-loss)' : 'var(--color-win)' }}>
+                <span className="font-mono" style={{ marginLeft: '4px', fontSize: '0.82rem', fontWeight: 700, color: isLoss ? 'var(--color-loss)' : 'var(--color-win)' }}>
                   {isPnlVisible ? `${sign}${stat.pct.toFixed(2)}%` : '••%'}
                 </span>
               </button>
@@ -252,7 +252,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {/* Peak & Max DD Mini Strip */}
           {equityData.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.72rem', padding: '4px 12px', borderRadius: '9999px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.82rem', padding: '4px 12px', borderRadius: '9999px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
               <span style={{ color: 'var(--text-muted)' }}>
                 Peak:{' '}
                 <strong className="font-mono" style={{ color: 'var(--text-main)' }}>
@@ -309,7 +309,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               )}
             </select>
             <div style={{ width: '1px', height: '12px', background: 'var(--border-color)' }} />
-            <span className="font-mono" style={{ fontSize: '0.76rem', fontWeight: 700, color: selectedMonthPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+            <span className="font-mono" style={{ fontSize: '0.88rem', fontWeight: 700, color: selectedMonthPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
               {isPnlVisible ? `${selectedMonthPnL >= 0 ? '+' : ''}${formatCurrency(selectedMonthPnL)}` : '••••'}
             </span>
           </div>

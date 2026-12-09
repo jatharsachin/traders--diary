@@ -2459,7 +2459,7 @@ export function TradingCalendar({
           const wins = ranged.filter((t) => (t.netPnL || 0) > 0).length;
           const wr = ranged.length > 0 ? (wins / ranged.length) * 100 : 0;
           return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', fontSize: '0.76rem', fontFamily: 'var(--font-mono)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', fontSize: '0.86rem', fontFamily: 'var(--font-mono)' }}>
               <span>Trades: <strong>{ranged.length}</strong></span>
               <span>Win Rate: <strong>{wr.toFixed(1)}%</strong></span>
               <span>Charges: <strong>{isPnlVisible ? `₹${Math.round(charges).toLocaleString('en-IN')}` : '••••'}</strong></span>

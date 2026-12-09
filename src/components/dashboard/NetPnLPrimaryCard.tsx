@@ -145,10 +145,10 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
               </div>
               {totalSubExpenses > 0 && (
                 <>
-                  <div style={{ width: '1px', height: '14px', background: 'var(--border-color)' }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                    <span style={{ fontSize: '0.52rem', color: '#f59e0b', fontWeight: 650, letterSpacing: '0.01em' }}>SUBS</span>
-                    <strong style={{ fontSize: '0.68rem', color: '#f59e0b', fontFamily: 'var(--font-mono)' }}>
+                  <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <span style={{ fontSize: '0.62rem', color: '#f59e0b', fontWeight: 650, letterSpacing: '0.015em' }}>SUBS</span>
+                    <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: '#f59e0b', fontFamily: 'var(--font-mono)' }}>
                       {isPnlVisible ? formatCurrency(totalSubExpenses) : '••••'}
                     </strong>
                   </div>

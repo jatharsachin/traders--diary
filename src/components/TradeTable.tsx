@@ -1732,12 +1732,12 @@ export function TradeTable({
                       <div className="font-mono" style={{ fontSize: '0.92rem', fontWeight: 750, color: isWin ? 'var(--color-win)' : 'var(--color-loss)' }}>
                         {isPnlVisible ? formatIndianTable(trade.netPnL) : '••••'}
                       </div>
-                      <div className="font-mono" style={{ fontSize: '0.66rem', color: 'var(--text-dim)' }}>
+                      <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
                         Qty: {trade.qty}
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: 'var(--text-muted)', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '6px' }}>
                     <span className="font-mono">₹{trade.entryPrice.toFixed(2)} → ₹{trade.exitPrice.toFixed(2)}</span>
                     <span>{trade.emotion} {trade.mistake && trade.mistake !== 'None' ? `• ${trade.mistake}` : ''}</span>
                   </div>
