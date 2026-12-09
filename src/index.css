@@ -574,21 +574,22 @@ select,
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: rgba(138, 180, 248, 0.35);
+  background: #253042;
+  color: #e8eaed;
+  border-color: rgba(138, 180, 248, 0.36);
   box-shadow: none;
   text-shadow: none;
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: #2e3c52;
+  color: #ffffff;
   border-color: rgba(138, 180, 248, 0.55);
   box-shadow: none;
 }
 
 .btn-primary:active {
-  background: #1765cc;
+  background: #1f2838;
   box-shadow: none;
 }
 

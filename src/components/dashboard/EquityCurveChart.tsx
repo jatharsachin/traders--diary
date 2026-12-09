@@ -315,19 +315,19 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
           </div>
 
           {/* Area / Daily Bars Segmented Toggle */}
-          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: '9999px', padding: '2px', border: '1px solid var(--border-color)' }}>
+          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: 'var(--radius-md)', padding: '2px', border: '1px solid var(--border-color)', gap: '2px' }}>
             <button
               type="button"
               onClick={() => setChartMode('area')}
               style={{
-                border: 'none',
-                borderRadius: '9999px',
+                border: chartMode === 'area' ? '1px solid rgba(138, 180, 248, 0.36)' : '1px solid transparent',
+                borderRadius: '6px',
                 padding: '4px 12px',
                 fontSize: '0.71rem',
-                fontWeight: 650,
+                fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'area' ? 'var(--primary)' : 'transparent',
-                color: chartMode === 'area' ? '#fff' : 'var(--text-dim)',
+                background: chartMode === 'area' ? '#253042' : 'transparent',
+                color: chartMode === 'area' ? '#e8eaed' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -337,14 +337,14 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               type="button"
               onClick={() => setChartMode('bar')}
               style={{
-                border: 'none',
-                borderRadius: '9999px',
+                border: chartMode === 'bar' ? '1px solid rgba(138, 180, 248, 0.36)' : '1px solid transparent',
+                borderRadius: '6px',
                 padding: '4px 12px',
                 fontSize: '0.71rem',
-                fontWeight: 650,
+                fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'bar' ? 'var(--primary)' : 'transparent',
-                color: chartMode === 'bar' ? '#fff' : 'var(--text-dim)',
+                background: chartMode === 'bar' ? '#253042' : 'transparent',
+                color: chartMode === 'bar' ? '#e8eaed' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
             >

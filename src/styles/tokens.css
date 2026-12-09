@@ -21,12 +21,12 @@
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
 
-  /* Brand Accent (Google Antigravity Blue) */
-  --accent: #1a73e8;
-  --accent-hover: #2b7de9;
+  /* Brand Accent (Google Antigravity Muted Slate-Blue) */
+  --accent: #3b557a;
+  --accent-hover: #486691;
   --accent-light: #8ab4f8;
   --accent-subtle: rgba(138, 180, 248, 0.14);
-  --accent-text: #ffffff;
+  --accent-text: #e8eaed;
 
   /* Semantic Data Colours (P&L / Status ONLY) */
   --profit: #34d399;

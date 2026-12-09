@@ -75,13 +75,13 @@ table th[data-numeric="true"] {
 }
 
 .tdp-btn--primary {
-  background: var(--accent);
+  background: #253042;
   color: var(--accent-text);
-  border-color: var(--accent);
+  border-color: rgba(138, 180, 248, 0.36);
 }
 .tdp-btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: #2e3c52;
+  border-color: rgba(138, 180, 248, 0.55);
 }
 
 .tdp-btn--secondary {
