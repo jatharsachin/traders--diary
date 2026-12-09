@@ -465,18 +465,23 @@ export function TradeTable({
         <head>
           <title>TradeDiary Pro - Performance Report</title>
           <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 30px; color: #333; }
-            h1 { font-size: 24px; color: #0a84ff; margin-bottom: 5px; }
-            p { font-size: 14px; margin-top: 0; color: #666; }
-            .summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0; }
-            .card { border: 1px solid #eee; padding: 15px; border-radius: 8px; background: #fafafa; }
-            .card-title { font-size: 12px; color: #666; text-transform: uppercase; }
-            .card-val { font-size: 18px; font-weight: bold; margin-top: 5px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
-            th, td { border: 1px solid #eee; padding: 8px 10px; text-align: left; }
-            th { background-color: #f3f4f6; color: #374151; font-weight: bold; }
-            tr:nth-child(even) { background-color: #f9fafb; }
+            @page { size: A4 landscape; margin: 10mm 12mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; margin: 0; color: #1e293b; font-size: 11px; }
+            h1 { font-size: 20px; color: #1e40af; margin: 0 0 4px 0; }
+            p { font-size: 11px; margin: 0; color: #475569; }
+            .summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+            .card { border: 1px solid #cbd5e1; padding: 10px 14px; border-radius: 6px; background: #f8fafc; break-inside: avoid; }
+            .card-title { font-size: 10px; color: #475569; text-transform: uppercase; font-weight: 700; }
+            .card-val { font-size: 16px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 10.5px; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; page-break-inside: avoid; }
+            th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; font-variant-numeric: tabular-nums; }
+            th { background-color: #f1f5f9; color: #0f172a; font-weight: 700; }
+            tr:nth-child(even) { background-color: #f8fafc; }
             @media print {
+              body { padding: 0; }
               .print-btn { display: none; }
             }
           </style>

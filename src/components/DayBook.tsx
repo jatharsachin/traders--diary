@@ -523,15 +523,20 @@ export function DayBook({
         <head>
           <title>TradeDiary Pro - Day Book Statement</title>
           <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #2d3748; padding: 20px; }
-            .header { border-bottom: 2px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 20px; }
-            .title { font-size: 20px; font-weight: 800; color: #2b6cb0; margin: 0; }
-            .meta { font-size: 11px; color: #718096; margin-top: 4px; }
-            .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-            .summary-table td { padding: 6px; border: 1px solid #cbd5e0; font-size: 11px; }
+            @page { size: A4 portrait; margin: 12mm 14mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1e293b; padding: 16px; margin: 0; font-size: 11px; }
+            .header { border-bottom: 2px solid #1e40af; padding-bottom: 10px; margin-bottom: 16px; }
+            .title { font-size: 18px; font-weight: 800; color: #1e40af; margin: 0; letter-spacing: -0.01em; }
+            .meta { font-size: 10.5px; color: #475569; margin-top: 4px; }
+            .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+            .summary-table td { padding: 6px 8px; border: 1px solid #cbd5e1; font-size: 10.5px; font-variant-numeric: tabular-nums; }
             .ledger-table { width: 100%; border-collapse: collapse; }
-            .ledger-table th { background: #edf2f7; padding: 8px 6px; border: 1px solid #cbd5e0; font-size: 11px; text-align: left; }
-            .ledger-table td { border: 1px solid #cbd5e0; }
+            .ledger-table thead { display: table-header-group; }
+            .ledger-table tr { break-inside: avoid; page-break-inside: avoid; }
+            .ledger-table th { background: #f1f5f9; padding: 7px 6px; border: 1px solid #cbd5e1; font-size: 10.5px; text-align: left; color: #0f172a; }
+            .ledger-table td { border: 1px solid #cbd5e1; padding: 6px; font-variant-numeric: tabular-nums; }
+            @media print { body { padding: 0; } }
           </style>
         </head>
         <body>
