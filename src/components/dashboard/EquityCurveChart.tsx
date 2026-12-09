@@ -320,14 +320,14 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               type="button"
               onClick={() => setChartMode('area')}
               style={{
-                border: chartMode === 'area' ? '1px solid rgba(138, 180, 248, 0.36)' : '1px solid transparent',
+                border: chartMode === 'area' ? '1px solid #5d87c9' : '1px solid transparent',
                 borderRadius: '6px',
                 padding: '4px 12px',
                 fontSize: '0.71rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'area' ? '#253042' : 'transparent',
-                color: chartMode === 'area' ? '#e8eaed' : 'var(--text-dim)',
+                background: chartMode === 'area' ? '#2f4b78' : 'transparent',
+                color: chartMode === 'area' ? '#f1f5f9' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -337,14 +337,14 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               type="button"
               onClick={() => setChartMode('bar')}
               style={{
-                border: chartMode === 'bar' ? '1px solid rgba(138, 180, 248, 0.36)' : '1px solid transparent',
+                border: chartMode === 'bar' ? '1px solid #5d87c9' : '1px solid transparent',
                 borderRadius: '6px',
                 padding: '4px 12px',
                 fontSize: '0.71rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'bar' ? '#253042' : 'transparent',
-                color: chartMode === 'bar' ? '#e8eaed' : 'var(--text-dim)',
+                background: chartMode === 'bar' ? '#2f4b78' : 'transparent',
+                color: chartMode === 'bar' ? '#f1f5f9' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
             >
