@@ -241,7 +241,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 }}
               >
                 {label}{' '}
-                <span className="font-mono" style={{ marginLeft: '3px', fontSize: '0.71rem', color: isLoss ? 'var(--color-loss)' : 'var(--color-win)' }}>
+                <span className="font-mono" style={{ marginLeft: '4px', fontSize: '0.82rem', fontWeight: 700, color: isLoss ? 'var(--color-loss)' : 'var(--color-win)' }}>
                   {isPnlVisible ? `${sign}${stat.pct.toFixed(2)}%` : '••%'}
                 </span>
               </button>
@@ -252,7 +252,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {/* Peak & Max DD Mini Strip */}
           {equityData.length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.72rem', padding: '4px 12px', borderRadius: '9999px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.82rem', padding: '4px 12px', borderRadius: '9999px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)' }}>
               <span style={{ color: 'var(--text-muted)' }}>
                 Peak:{' '}
                 <strong className="font-mono" style={{ color: 'var(--text-main)' }}>
@@ -309,25 +309,25 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               )}
             </select>
             <div style={{ width: '1px', height: '12px', background: 'var(--border-color)' }} />
-            <span className="font-mono" style={{ fontSize: '0.76rem', fontWeight: 700, color: selectedMonthPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+            <span className="font-mono" style={{ fontSize: '0.88rem', fontWeight: 700, color: selectedMonthPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
               {isPnlVisible ? `${selectedMonthPnL >= 0 ? '+' : ''}${formatCurrency(selectedMonthPnL)}` : '••••'}
             </span>
           </div>
 
           {/* Area / Daily Bars Segmented Toggle */}
-          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: '9999px', padding: '2px', border: '1px solid var(--border-color)' }}>
+          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: 'var(--radius-md)', padding: '2px', border: '1px solid var(--border-color)', gap: '2px' }}>
             <button
               type="button"
               onClick={() => setChartMode('area')}
               style={{
-                border: 'none',
-                borderRadius: '9999px',
+                border: chartMode === 'area' ? '1px solid #5d87c9' : '1px solid transparent',
+                borderRadius: '6px',
                 padding: '4px 12px',
                 fontSize: '0.71rem',
-                fontWeight: 650,
+                fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'area' ? 'var(--primary)' : 'transparent',
-                color: chartMode === 'area' ? '#fff' : 'var(--text-dim)',
+                background: chartMode === 'area' ? '#2f4b78' : 'transparent',
+                color: chartMode === 'area' ? '#f1f5f9' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
             >
@@ -337,14 +337,14 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               type="button"
               onClick={() => setChartMode('bar')}
               style={{
-                border: 'none',
-                borderRadius: '9999px',
+                border: chartMode === 'bar' ? '1px solid #5d87c9' : '1px solid transparent',
+                borderRadius: '6px',
                 padding: '4px 12px',
                 fontSize: '0.71rem',
-                fontWeight: 650,
+                fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'bar' ? 'var(--primary)' : 'transparent',
-                color: chartMode === 'bar' ? '#fff' : 'var(--text-dim)',
+                background: chartMode === 'bar' ? '#2f4b78' : 'transparent',
+                color: chartMode === 'bar' ? '#f1f5f9' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
             >

@@ -3,7 +3,17 @@
    Screen theme remains dark-only.
    ========================================================================== */
 
+@page {
+  size: A4 portrait;
+  margin: 12mm 14mm;
+}
+
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   :root,
   [data-theme="dark"],
   html,
@@ -11,6 +21,10 @@
     background: #ffffff !important;
     background-color: #ffffff !important;
     color: #111827 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
     --bg: #ffffff !important;
     --surface: #ffffff !important;
     --surface-elevated: #f9fafb !important;
@@ -36,8 +50,40 @@
   .main-content-header,
   .no-print,
   .mobile-bottom-nav,
-  nav {
+  nav,
+  button,
+  .btn {
     display: none !important;
+  }
+
+  .app-shell,
+  .main-content,
+  .dashboard-wrapper {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .table-scroll-box,
+  .modal-body {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .modal-content {
+    max-height: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
   }
 
   .glass-card,
@@ -47,10 +93,20 @@
     border: 1px solid #d1d5db !important;
     background: #ffffff !important;
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .print-page-break {
     break-before: page;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   table,

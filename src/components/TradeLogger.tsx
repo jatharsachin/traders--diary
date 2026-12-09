@@ -8,6 +8,16 @@ import { getFinancialYear } from '../utils/fyHelper';
 import { getLotSize, extractSymbolRoot } from '../utils/lotSizeHelper';
 import { savePastedChartImage, deleteChartImage } from '../utils/chartStorage';
 import { ChartPreview } from './ui/ChartPreview';
+import { calculateBreakEvenPoints } from '../utils/proFeatures';
+
+interface TradeTemplate {
+  name: string;
+  symbol: string;
+  segment: Segment;
+  product: Product;
+  brokerAccountId: string;
+  strategy: string;
+}
 
 interface TradeLoggerProps {
   isOpen: boolean;
@@ -165,6 +175,103 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [keepOpenAfterSave, setKeepOpenAfterSave] = useState(false);
+  const [isQuickEntry, setIsQuickEntry] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tdp_quick_entry_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [tradeTemplates, setTradeTemplates] = useState<TradeTemplate[]>(() => {
+    try {
+      const raw = localStorage.getItem('tdp_trade_templates');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleQuickEntryMode = () => {
+    const next = !isQuickEntry;
+    setIsQuickEntry(next);
+    setShowMoreOptions(false);
+    try {
+      localStorage.setItem('tdp_quick_entry_mode', String(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSaveTemplate = () => {
+    const sym = (formData.symbol || '').trim().toUpperCase();
+    if (!sym) return;
+    const label = `${sym} (${formData.segment}${formData.strategy ? ` · ${formData.strategy}` : ''})`;
+    const nextTpl: TradeTemplate = {
+      name: label,
+      symbol: sym,
+      segment: formData.segment,
+      product: formData.product,
+      brokerAccountId: formData.brokerAccountId,
+      strategy: formData.strategy || '',
+    };
+    const nextList = [nextTpl, ...tradeTemplates.filter((t) => t.name !== label)].slice(0, 12);
+    setTradeTemplates(nextList);
+    try {
+      localStorage.setItem('tdp_trade_templates', JSON.stringify(nextList));
+    } catch {
+      // ignore storage errors
+    }
+    setSuccessMessage(`Template "${label}" saved (prefills symbol/segment/account/setup only).`);
+    setTimeout(() => setSuccessMessage(''), 3000);
+  };
+
+  const handleApplyTemplate = (name: string) => {
+    const tpl = tradeTemplates.find((t) => t.name === name);
+    if (!tpl) return;
+    setFormData((prev) => ({
+      ...prev,
+      symbol: tpl.symbol,
+      segment: tpl.segment,
+      product: tpl.product,
+      brokerAccountId: tpl.brokerAccountId || prev.brokerAccountId,
+      strategy: tpl.strategy,
+    }));
+  };
+
+  const duplicateWarning = useMemo(() => {
+    if (editTradeId) return '';
+    const sym = (formData.symbol || '').trim().toUpperCase();
+    if (!sym || !formData.date) return '';
+    const qty = Number(formData.qty) || 0;
+    const price = Number(formData.entryPrice) || 0;
+    const match = trades.find((t) => {
+      if (t.date !== formData.date) return false;
+      if ((t.symbol || '').trim().toUpperCase() !== sym) return false;
+      if (formData.brokerAccountId && t.brokerAccountId && t.brokerAccountId !== formData.brokerAccountId) return false;
+      const qtySimilar = qty > 0 && t.qty > 0 && Math.abs(t.qty - qty) / Math.max(t.qty, qty) <= 0.2;
+      const priceSimilar = price > 0 && t.entryPrice > 0 && Math.abs(t.entryPrice - price) / Math.max(t.entryPrice, price) <= 0.02;
+      return qtySimilar || priceSimilar;
+    });
+    if (!match) return '';
+    return `Possible duplicate trade: ${match.symbol} on ${match.date} (Qty ${match.qty} @ ₹${match.entryPrice}) already exists. You can still save if intentional.`;
+  }, [editTradeId, formData.date, formData.symbol, formData.brokerAccountId, formData.qty, formData.entryPrice, trades]);
+
+  const breakEvenInfo = useMemo(() => {
+    const qty = Number(formData.qty) || 0;
+    const price = Number(formData.entryPrice) || 0;
+    if (qty <= 0 || price <= 0) return null;
+    return calculateBreakEvenPoints({
+      segment: formData.segment,
+      product: formData.product,
+      action: formData.action,
+      symbol: formData.symbol || 'NIFTY',
+      qty,
+      price,
+      optionType: formData.optionType,
+    });
+  }, [formData.segment, formData.product, formData.action, formData.symbol, formData.qty, formData.entryPrice, formData.optionType]);
 
   const toggleMistakeTag = (m: Mistake) => {
     if (m === 'None') {
@@ -1211,7 +1318,43 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 : (isMultiLeg ? 'Log Hedged Spread (2 Legs)' : 'Log Options/Equity Trade')
             }
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`tdp-btn tdp-btn--sm ${isQuickEntry ? 'tdp-btn--primary' : 'tdp-btn--secondary'}`}
+              onClick={toggleQuickEntryMode}
+              title="Toggle compact Quick Entry mode (advanced fields collapse under More)"
+            >
+              <Zap size={13} />
+              <span>{isQuickEntry ? 'Quick Mode' : 'Full Form'}</span>
+            </button>
+            {!editTradeId && tradeTemplates.length > 0 && (
+              <select
+                aria-label="Apply trade template"
+                className="form-input"
+                style={{ width: 'auto', height: '30px', padding: '2px 8px', fontSize: '0.74rem' }}
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) handleApplyTemplate(e.target.value);
+                  e.target.value = '';
+                }}
+              >
+                <option value="">Templates ({tradeTemplates.length})</option>
+                {tradeTemplates.map((tpl) => (
+                  <option key={tpl.name} value={tpl.name}>{tpl.name}</option>
+                ))}
+              </select>
+            )}
+            {!editTradeId && formData.symbol.trim() && (
+              <button
+                type="button"
+                className="tdp-btn tdp-btn--secondary tdp-btn--sm"
+                onClick={handleSaveTemplate}
+                title="Save symbol, segment, product, account & setup as a reusable template (no qty/price/date)"
+              >
+                <span>Save Template</span>
+              </button>
+            )}
             {!editTradeId && trades.length > 0 && (
               <button
                 type="button"
@@ -1272,6 +1415,49 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 </span>
               </div>
             )}
+            {duplicateWarning && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                  color: '#fbbf24',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  marginBottom: '12px',
+                  fontSize: '0.78rem'
+                }}
+              >
+                <AlertTriangle size={16} />
+                <span>{duplicateWarning}</span>
+              </div>
+            )}
+
+            {breakEvenInfo && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  backgroundColor: 'rgba(56, 189, 248, 0.08)',
+                  border: '1px solid rgba(56, 189, 248, 0.25)',
+                  color: '#7dd3fc',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  marginBottom: '12px',
+                  fontSize: '0.75rem',
+                  fontFamily: 'var(--font-mono)'
+                }}
+              >
+                <span>Break-Even Move: <strong>+{breakEvenInfo.pointsRequired.toFixed(2)} pts ({breakEvenInfo.pctRequired.toFixed(2)}%)</strong></span>
+                <span>Est. Round-Trip Charges: <strong>₹{breakEvenInfo.totalCharges.toFixed(2)}</strong></span>
+              </div>
+            )}
+
             {error && (
               <div 
                 style={{ 
@@ -2281,6 +2467,21 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
               </div>
             </div>
 
+            {isQuickEntry && (
+              <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px', marginBottom: '12px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ height: '30px', padding: '0 12px', fontSize: '0.75rem' }}
+                  onClick={() => setShowMoreOptions((prev) => !prev)}
+                >
+                  {showMoreOptions ? 'Hide Advanced Psychology & Notes' : 'More (Psychology, Notes, Tags & Chart)'}
+                </button>
+              </div>
+            )}
+
+            {(!isQuickEntry || showMoreOptions) && (
+            <>
             {/* Psychology: Emotions & Mistakes */}
             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px', marginBottom: '16px' }}>
               <h3 style={{ fontSize: '0.95rem', marginBottom: '12px' }}>Trading Psychology & Emotions</h3>
@@ -2535,6 +2736,8 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 </div>
               )}
             </div>
+            </>
+            )}
           </div>
           
           <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>

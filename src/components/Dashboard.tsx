@@ -1290,57 +1290,7 @@ export function Dashboard({
   }, [trades]);
 
   return (
-    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-
-      {/* Compact 6-Value Executive Strip */}
-      <div className="dashboard-exec-strip">
-        {(() => {
-          const netCard = formatIndianCard(displayNetPnL);
-          const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
-          const chargesCard = formatIndianCard(totalBrokerage + totalTaxes);
-          const ddCard = formatIndianCard(maxDrawdown);
-          return (
-            <>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? netCard.full : undefined}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Net P&amp;L</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
-                  {isPnlVisible ? netCard.short : '••••'}
-                </div>
-              </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible && todayCard ? todayCard.full : undefined}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Today P&amp;L</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
-                  {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
-                </div>
-              </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
-                  {winRate.toFixed(1)}%
-                </div>
-              </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? chargesCard.full : undefined}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Charges</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
-                  {isPnlVisible ? chargesCard.short : '••••'}
-                </div>
-              </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }} title={isPnlVisible ? ddCard.full : undefined}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '2px' }}>
-                  {isPnlVisible ? ddCard.short : '••••'}
-                </div>
-              </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>FY</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', marginTop: '2px' }}>
-                  {selectedFY}
-                </div>
-              </div>
-            </>
-          );
-        })()}
-      </div>
+    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 
       {/* Risk Guard Non-Blocking Warnings */}
       {riskGuardWarnings.length > 0 && (
@@ -1483,7 +1433,8 @@ export function Dashboard({
                 className="btn btn-secondary btn-sm"
                 style={{ fontSize: '0.7rem', padding: '3px 8px', height: '26px' }}
               >
-                📅 Set Trading Start Date
+                <Calendar size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                <span>Set Trading Start Date</span>
               </button>
             </div>
           )}
@@ -1531,7 +1482,7 @@ export function Dashboard({
                 flexShrink: 0,
                 border: '1px solid rgba(10, 132, 255, 0.35)'
               }}>
-                🗓️
+                <Calendar size={18} color="var(--accent-light)" />
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -1566,7 +1517,7 @@ export function Dashboard({
       <div 
         className="glass-card animate-tab-panel" 
         style={{ 
-          padding: '10px 16px', 
+          padding: '7px 14px', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
@@ -1587,27 +1538,27 @@ export function Dashboard({
                 src={userAvatar}
                 alt="Profile"
                 style={{
-                  width: '42px',
-                  height: '42px',
+                  width: '64px',
+                  height: '64px',
                   borderRadius: '50%',
                   objectFit: 'cover',
-                  border: '2px solid var(--primary)',
-                  boxShadow: 'var(--shadow-glow)'
+                  border: '2px solid var(--accent-light)',
+                  boxShadow: 'none'
                 }}
               />
             ) : (
               <div 
                 style={{
-                  width: '42px',
-                  height: '42px',
+                  width: '64px',
+                  height: '64px',
                   borderRadius: '50%',
                   backgroundColor: 'var(--primary-glow)',
-                  border: '2px solid var(--primary)',
+                  border: '2px solid var(--accent-light)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '1.4rem',
-                  boxShadow: 'var(--shadow-glow)'
+                  fontSize: '1.95rem',
+                  boxShadow: 'none'
                 }}
               >
                 {userAvatar === 'bull' ? '🐂' :
@@ -1619,27 +1570,6 @@ export function Dashboard({
                  userAvatar === 'rocket' ? '🚀' :
                  userAvatar === 'shield' ? '🛡️' : '👨‍💻'}
               </div>
-            )}
-            {isCustomAvatar && (
-              <span 
-                style={{ 
-                  position: 'absolute', 
-                  bottom: '-2px', 
-                  right: '-2px', 
-                  fontSize: '0.8rem',
-                  background: 'var(--bg-card)',
-                  borderRadius: '50%',
-                  width: '18px',
-                  height: '18px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid var(--border-color)',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                }}
-              >
-                👤
-              </span>
             )}
           </div>
 
@@ -1731,6 +1661,52 @@ export function Dashboard({
           ))}
         </div>
 
+        {/* Inline KPI Pills (combined into single row to save vertical space) */}
+        {(() => {
+          const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
+          const ddCard = formatIndianCard(maxDrawdown);
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab?.('daybook')}
+                className="btn btn-secondary"
+                style={{ height: '32px', padding: '0 12px', fontSize: '0.72rem', gap: '7px' }}
+                title={isPnlVisible && todayCard ? `${todayCard.full} — Open DayBook` : 'Open DayBook'}
+              >
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase' }}>Today</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                  {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab?.('logs')}
+                className="btn btn-secondary"
+                style={{ height: '32px', padding: '0 12px', fontSize: '0.72rem', gap: '7px' }}
+                title="Open Logs"
+              >
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase' }}>Win Rate</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                  {winRate.toFixed(1)}%
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab?.('calendar')}
+                className="btn btn-secondary"
+                style={{ height: '32px', padding: '0 12px', fontSize: '0.72rem', gap: '7px' }}
+                title={isPnlVisible ? `${ddCard.full} — Open Calendar` : 'Open Calendar'}
+              >
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase' }}>Max DD</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-loss)' }}>
+                  {isPnlVisible ? ddCard.short : '••••'}
+                </strong>
+              </button>
+            </div>
+          );
+        })()}
+
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -1820,7 +1796,7 @@ export function Dashboard({
 
       {dashboardSection === 'overview' && (
         <>
-          {/* Broker-wise Performance Summary */}
+          {/* Broker-wise Performance Summary (Top position preserved) */}
           <BrokerPerformanceSection
             brokerStats={brokerStats}
             selectedFY={selectedFY}
@@ -2695,6 +2671,55 @@ export function Dashboard({
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Portfolio / Instrument Exposure Heatmap */}
+        {dashboardSection === 'performance' && activeInvestments.length > 0 && (
+          <div className="glass-card" style={{ padding: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0 }}>Portfolio Concentration Heatmap (Active Holdings)</h3>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                Total Invested: {isPnlVisible ? formatIndianTable(totalInvInvested) : '••••'}
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))', gap: '8px' }}>
+              {(() => {
+                const bySymbol: Record<string, { symbol: string; value: number; broker: string }> = {};
+                activeInvestments.forEach((inv) => {
+                  const sym = (inv.symbol || 'UNKNOWN').toUpperCase();
+                  const val = Math.max(0, (inv.buyPrice || 0) * (inv.qty || 0));
+                  if (!bySymbol[sym]) bySymbol[sym] = { symbol: sym, value: 0, broker: inv.broker || 'Account' };
+                  bySymbol[sym].value += val;
+                });
+                return Object.values(bySymbol)
+                  .sort((a, b) => b.value - a.value)
+                  .slice(0, 12)
+                  .map((item) => {
+                    const share = totalInvInvested > 0 ? (item.value / totalInvInvested) * 100 : 0;
+                    const intensity = Math.min(0.45, 0.1 + (share / 100) * 0.6);
+                    return (
+                      <div
+                        key={item.symbol}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: '1px solid rgba(56, 189, 248, 0.25)',
+                          background: `rgba(56, 189, 248, ${intensity.toFixed(2)})`,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', fontWeight: 700 }}>
+                          <span>{item.symbol}</span>
+                          <span style={{ fontFamily: 'var(--font-mono)', color: '#38bdf8' }}>{share.toFixed(1)}%</span>
+                        </div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
+                          {isPnlVisible ? formatIndianTable(item.value) : '••••'} · {item.broker}
+                        </div>
+                      </div>
+                    );
+                  });
+              })()}
             </div>
           </div>
         )}

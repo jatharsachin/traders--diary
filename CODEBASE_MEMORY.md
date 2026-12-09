@@ -77,3 +77,4 @@
   4. **settings**: `brokerAccounts`, `strategies`, `userProfile`, `riskGuard`, `monthlyGoal`, `taxSettings`, `uiDensity`, `activeAccountScope`.
   5. **sync**: Supabase cloud pull/push (`traders_diary_meta`, `trades`), `syncStatus`, DEV cloud-write guard, daily safety snapshots.
 - **Future IndexedDB Migration Note**: When `localStorage` usage exceeds ~3 MB (monitored read-only in Profile & Settings -> Data), future work can move large read/write blobs (`trades`, `safetySnapshots`, attachments) to IndexedDB via a one-time opt-in adapter while keeping `traders_diary_*` keys backward-compatible.
+- **Taxation UI Split**: `src/components/taxation/ItrHelperCard.tsx` renders the CA/ITR planning summary & print/copy controls, keeping all calculations in `src/utils/taxationSummary.ts`.

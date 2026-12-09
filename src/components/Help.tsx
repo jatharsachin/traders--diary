@@ -1146,10 +1146,10 @@ export function Help() {
               {/* Cloud Sync & Security */}
               <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'rgba(255,255,255,0.015)' }}>
                 <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 6px 0' }}>
-                  ☁️ Local-First Storage & Supabase Cloud Backup:
+                  Local-First Storage &amp; Supabase Cloud Backup (v2026.12):
                 </h3>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.5 }}>
-                  All your trade histories, journals, and notes are cached locally on your device for sub-millisecond response times. Enabling Supabase Cloud Sync automatically creates encrypted offsite backups, safeguarding your journal across hardware upgrades.
+                  All your trade histories, journals, and notes are cached locally on your device for sub-millisecond response times. New productivity tools include <strong>DayBook Notes</strong> (<code>tdp_daybook_notes</code>), <strong>Trade Templates</strong> (<code>tdp_trade_templates</code>), <strong>Quick Entry Mode</strong>, live <strong>Break-Even Calculator</strong>, <strong>Trade Replay &amp; Daily Summary</strong>, <strong>ITR Helper</strong> (verify with CA), and <strong>Broker PDF Report</strong>.
                 </p>
               </div>
             </div>

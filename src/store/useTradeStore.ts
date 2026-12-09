@@ -547,12 +547,43 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     return {};
   };
 
+  const unwrapStoredString = (raw: string | null): string | null => {
+    if (!raw) return raw;
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'string') return parsed;
+      } catch {
+        // return trimmed if not valid JSON string
+      }
+    }
+    return trimmed;
+  };
+
   const loadUserName = (): string => {
-    return localStorage.getItem(getScopedKey('traders_diary_user_name')) || 'Sachin';
+    return unwrapStoredString(localStorage.getItem(getScopedKey('traders_diary_user_name'))) || 'Sachin';
   };
 
   const loadUserAvatar = (): string => {
-    return localStorage.getItem(getScopedKey('traders_diary_user_avatar')) || 'bull';
+    const scoped = unwrapStoredString(localStorage.getItem(getScopedKey('traders_diary_user_avatar')));
+    if (scoped && scoped.trim()) return scoped;
+    const legacy = unwrapStoredString(localStorage.getItem('traders_diary_user_avatar'));
+    if (legacy && legacy.trim()) return legacy;
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('traders_diary_user_avatar_')) {
+          const val = unwrapStoredString(localStorage.getItem(k));
+          if (val && (val.startsWith('data:image/') || val.startsWith('http'))) {
+            return val;
+          }
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'bull';
   };
 
   const loadActiveBrokers = (): Broker[] => {
@@ -1076,7 +1107,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
               // Cloud has data: use it to overwrite local data (priority)
               storeSetter(cloudVal);
               try {
-                localStorage.setItem(localKey, JSON.stringify(cloudVal));
+                localStorage.setItem(localKey, typeof cloudVal === 'string' ? cloudVal : JSON.stringify(cloudVal));
               } catch {}
             } else {
               // Cloud is empty/new: push local data to cloud if it has custom values
@@ -1145,10 +1176,16 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
           // Profile Name & Avatar (prevents profile pic reset across updates/reloads)
           await processMetaKey('user_name', (val) => {
-            if (typeof val === 'string' && val.trim()) set({ userName: val });
+            if (typeof val === 'string') {
+              const clean = unwrapStoredString(val);
+              if (clean && clean.trim()) set({ userName: clean });
+            }
           }, `traders_diary_user_name_${userId}`, 'Sachin');
           await processMetaKey('user_avatar', (val) => {
-            if (typeof val === 'string' && val.trim()) set({ userAvatar: val });
+            if (typeof val === 'string') {
+              const clean = unwrapStoredString(val);
+              if (clean && clean.trim()) set({ userAvatar: clean });
+            }
           }, `traders_diary_user_avatar_${userId}`, 'bull');
 
           // Mark the sync initialization as completed
@@ -1396,8 +1433,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
       
 
-      const userName = localStorage.getItem(`traders_diary_user_name_${userId}`) || localStorage.getItem('traders_diary_user_name') || 'Sachin';
-      const userAvatar = localStorage.getItem(`traders_diary_user_avatar_${userId}`) || localStorage.getItem('traders_diary_user_avatar') || 'bull';
+      const userName = unwrapStoredString(localStorage.getItem(`traders_diary_user_name_${userId}`)) || unwrapStoredString(localStorage.getItem('traders_diary_user_name')) || 'Sachin';
+      const userAvatar = unwrapStoredString(localStorage.getItem(`traders_diary_user_avatar_${userId}`)) || unwrapStoredString(localStorage.getItem('traders_diary_user_avatar')) || 'bull';
       const activeBrokers = getOrMigrate('traders_diary_active_brokers', ['Zerodha', 'Groww', 'Angel One', 'Upstox', 'Fyers', 'Dhan', 'Kotak Neo', 'Other']);
       const defaultBroker = localStorage.getItem(`traders_diary_default_broker_${userId}`) || localStorage.getItem('traders_diary_default_broker') || 'Zerodha';
 

@@ -162,6 +162,8 @@ export function TradingCalendar({
     typeof window !== 'undefined' && window.innerWidth < 640 ? 'row' : 'tile'
   );
   const [isJournalOpen, setIsJournalOpen] = useState(false);
+  const [customRangeStart, setCustomRangeStart] = useState('');
+  const [customRangeEnd, setCustomRangeEnd] = useState('');
 
   // Reconcile / Contract Note Modal state
   const [reconcileDate, setReconcileDate] = useState<string | null>(null);
@@ -2411,6 +2413,62 @@ export function TradingCalendar({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Custom Date Range Select Summary (Phase 3 F) */}
+      <div className="glass-card" style={{ padding: '10px 16px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.76rem' }}>
+          <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>Range Select:</span>
+          <input
+            type="date"
+            value={customRangeStart}
+            onChange={(e) => setCustomRangeStart(e.target.value)}
+            className="form-input"
+            style={{ width: 'auto', height: '30px', padding: '2px 8px', fontSize: '0.74rem' }}
+            aria-label="Range start date"
+          />
+          <span style={{ color: 'var(--text-dim)' }}>to</span>
+          <input
+            type="date"
+            value={customRangeEnd}
+            onChange={(e) => setCustomRangeEnd(e.target.value)}
+            className="form-input"
+            style={{ width: 'auto', height: '30px', padding: '2px 8px', fontSize: '0.74rem' }}
+            aria-label="Range end date"
+          />
+          {(customRangeStart || customRangeEnd) && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ height: '28px', padding: '0 8px', fontSize: '0.72rem' }}
+              onClick={() => { setCustomRangeStart(''); setCustomRangeEnd(''); }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {customRangeStart && customRangeEnd && (() => {
+          const lo = customRangeStart <= customRangeEnd ? customRangeStart : customRangeEnd;
+          const hi = customRangeStart <= customRangeEnd ? customRangeEnd : customRangeStart;
+          const ranged = trades.filter((t) => {
+            const d = (t.exitDate || t.date || '').substring(0, 10);
+            return d >= lo && d <= hi;
+          });
+          const net = ranged.reduce((s, t) => s + (t.netPnL || 0), 0);
+          const charges = ranged.reduce((s, t) => s + (t.brokerage || 0) + (t.taxes || 0), 0);
+          const wins = ranged.filter((t) => (t.netPnL || 0) > 0).length;
+          const wr = ranged.length > 0 ? (wins / ranged.length) * 100 : 0;
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', fontSize: '0.86rem', fontFamily: 'var(--font-mono)' }}>
+              <span>Trades: <strong>{ranged.length}</strong></span>
+              <span>Win Rate: <strong>{wr.toFixed(1)}%</strong></span>
+              <span>Charges: <strong>{isPnlVisible ? `₹${Math.round(charges).toLocaleString('en-IN')}` : '••••'}</strong></span>
+              <span style={{ fontWeight: 700, color: net >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                Net: {isPnlVisible ? `${net >= 0 ? '+' : ''}₹${Math.round(net).toLocaleString('en-IN')}` : '••••'}
+              </span>
+            </div>
+          );
+        })()}
       </div>
 
       {calendarViewMode === 'tile' ? (

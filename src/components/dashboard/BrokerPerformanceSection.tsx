@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, ChevronDown, ChevronUp } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import { BROKER_LOGOS } from '../../utils/brandLogos';
 
 export interface BrokerStatItem {
@@ -27,8 +27,8 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '16px', transition: 'all 0.25s ease' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isCollapsed ? 0 : '14px', flexWrap: 'wrap', gap: '8px' }}>
+    <div className="glass-card" style={{ padding: '10px 14px', marginBottom: '0px', transition: 'all 0.25s ease' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isCollapsed ? 0 : '8px', flexWrap: 'wrap', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div style={{
             width: '28px',
@@ -51,9 +51,19 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
               <span className="badge" style={{ fontSize: '0.64rem', padding: '1px 7px', background: 'rgba(10, 132, 255, 0.12)', color: '#60a5fa', border: '1px solid rgba(10, 132, 255, 0.3)', fontWeight: 650 }}>
                 {brokerStats.length} {brokerStats.length === 1 ? 'Account' : 'Accounts'}
               </span>
+              <button
+                type="button"
+                className="btn btn-secondary no-print"
+                style={{ height: '26px', padding: '0 8px', fontSize: '0.7rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                onClick={() => window.print()}
+                title="Print or Save Broker-Wise Performance Report as PDF"
+              >
+                <Printer size={12} />
+                <span>Broker PDF</span>
+              </button>
             </div>
             {!isCollapsed && (
-              <p style={{ fontSize: '0.68rem', color: 'var(--text-dim)', margin: '2px 0 0 0' }}>
+              <p style={{ fontSize: '0.68rem', color: 'var(--text-dim)', margin: '2px 0 0 0', display: 'none' }}>
                 Live trading results, success rates, and charge leakage per broker account for the active financial year.
               </p>
             )}
@@ -111,10 +121,10 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                   background: 'rgba(255,255,255,0.025)',
                   border: '1px solid var(--border-color)',
                   borderRadius: '10px',
-                  padding: '14px',
+                  padding: '8px 12px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '8px',
+                  gap: '4px',
                   position: 'relative',
                   overflow: 'hidden',
                   transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease'
@@ -160,17 +170,17 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.8rem' }}>
-                  <span style={{ color: 'var(--text-dim)', fontSize: '0.74rem' }}>Net P&L:</span>
-                  <strong style={{ fontSize: '0.96rem', fontFamily: 'var(--font-mono)', color: stat.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.82rem' }}>
+                  <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Net P&L:</span>
+                  <strong style={{ fontSize: '1.04rem', fontFamily: 'var(--font-mono)', color: stat.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                     {stat.netPnL >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(stat.netPnL).toLocaleString('en-IN') : '••••'}
                   </strong>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-                    <span style={{ color: 'var(--text-dim)' }}>Win Rate:</span>
-                    <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{stat.winRate.toFixed(1)}%</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                    <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Win Rate:</span>
+                    <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.86rem' }}>{stat.winRate.toFixed(1)}%</strong>
                   </div>
                   <div style={{ height: '4px', background: 'rgba(255,255,255,0.06)', borderRadius: '9999px', overflow: 'hidden' }}>
                     <div 
@@ -185,25 +195,25 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-                  <span style={{ color: 'var(--text-dim)' }}>Charges:</span>
-                  <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                  <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Charges:</span>
+                  <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.84rem', fontWeight: 600 }}>
                     ₹{isPnlVisible ? Math.round(stat.charges).toLocaleString('en-IN') : '••••'}
                   </span>
                 </div>
 
                 {(stat.investmentPnL !== 0 || stat.activeInvestmentValue !== 0) && (
                   <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', borderTop: '1px dashed var(--border-color)', paddingTop: '6px', marginTop: '2px' }}>
-                      <span style={{ color: 'var(--text-dim)' }}>Investment Return:</span>
-                      <strong style={{ color: stat.investmentPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', borderTop: '1px dashed var(--border-color)', paddingTop: '6px', marginTop: '2px' }}>
+                      <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Investment Return:</span>
+                      <strong style={{ fontSize: '0.86rem', color: stat.investmentPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                         {stat.investmentPnL >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(stat.investmentPnL).toLocaleString('en-IN') : '••••'}
                       </strong>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-                      <span style={{ color: 'var(--text-dim)' }}>Holding Value:</span>
-                      <span style={{ color: 'var(--text-main)', fontWeight: 650, fontFamily: 'var(--font-mono)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                      <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Holding Value:</span>
+                      <span style={{ fontSize: '0.86rem', color: 'var(--text-main)', fontWeight: 650, fontFamily: 'var(--font-mono)' }}>
                         ₹{isPnlVisible ? Math.round(stat.activeInvestmentValue).toLocaleString('en-IN') : '••••'}
                       </span>
                     </div>

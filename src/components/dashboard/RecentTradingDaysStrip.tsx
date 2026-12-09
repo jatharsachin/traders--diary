@@ -116,13 +116,13 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: '3px 6px',
+                padding: '4px 8px',
                 borderRadius: '6px',
                 background: bgStyle,
                 border: `1.2px solid ${borderColor}`,
                 cursor: 'pointer',
                 transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                minWidth: '50px'
+                minWidth: '58px'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-1px)';
@@ -132,14 +132,14 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
               }}
               title={`${d.dayName}, ${d.dayNum} ${d.monthShort}: ${d.isNoTrade ? 'Disciplined No-Trade Day' : `${d.count} trade(s), Net P&L: ₹${d.netPnL.toLocaleString('en-IN')}, Chgs: ₹${d.charges.toLocaleString('en-IN')}`}\n(Click to view details)`}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                 <span>{d.dayName}</span>
                 <span style={{ opacity: 0.85 }}>{d.dayNum}</span>
               </div>
 
-              <div style={{ fontSize: '0.7rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: textColor, marginTop: '1px', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: textColor, marginTop: '1px', whiteSpace: 'nowrap' }}>
                 {d.isNoTrade ? (
-                  <span style={{ fontSize: '0.62rem' }}>🛡️ No-Trd</span>
+                  <span style={{ fontSize: '0.66rem' }}>🛡️ No-Trd</span>
                 ) : !isPnlVisible ? (
                   '••••'
                 ) : (
@@ -148,7 +148,7 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
               </div>
 
               {!d.isNoTrade && (
-                <div style={{ fontSize: '0.52rem', color: 'var(--text-dim)' }}>
+                <div style={{ fontSize: '0.6rem', color: 'var(--text-dim)' }}>
                   {d.count} trd{d.count > 1 ? 's' : ''}
                 </div>
               )}
@@ -163,7 +163,7 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
-          padding: '3px 8px',
+          padding: '4px 10px',
           marginLeft: '2px',
           borderLeft: '1px solid var(--border-color)',
           background: recentDaysTotal.tradeCount === 0 
@@ -183,12 +183,12 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
         title={`Total of Recent ${recentDaysTotal.daysCount} Days\nGross P&L: ₹${recentDaysTotal.grossPnL.toLocaleString('en-IN')}\nCharges: ₹${recentDaysTotal.charges.toLocaleString('en-IN')}\nNet P&L: ₹${recentDaysTotal.netPnL.toLocaleString('en-IN')}\nTotal Trades: ${recentDaysTotal.tradeCount}\n(Click to view full Calendar)`}
       >
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span style={{ fontSize: '0.56rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
             Total P&L
           </span>
           <span 
             style={{ 
-              fontSize: '0.76rem', 
+              fontSize: '0.92rem', 
               fontWeight: 850, 
               fontFamily: 'var(--font-mono)', 
               color: recentDaysTotal.tradeCount === 0 

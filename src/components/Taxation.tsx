@@ -11,6 +11,7 @@ import {
 import { TAX_RULES_BY_FY, getTaxRuleForFY } from '../data/taxRules';
 import { computeAdvanceTaxSchedule } from '../utils/proFeatures';
 import { Modal } from './ui/Modal';
+import { ItrHelperCard } from './taxation/ItrHelperCard';
 import { Badge } from './ui/Badge';
 import {
   Coins, Percent, Briefcase, Scale,
@@ -782,14 +783,14 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   Slab Breakdown ({calc.isBudget2025Plus ? 'Budget 2025 Sec 115BAC' : 'Budget 2024 Sec 115BAC'})
                 </h3>
               </div>
-              <span style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)' }}>
+              <span style={{ fontSize: '0.82rem', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)' }}>
                 Taxable Business: {formatCurrency(calc.netTaxableBusiness)}
               </span>
             </div>
 
             {calc.businessTaxCalc.tiers.length > 0 ? (
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                   <thead>
                     <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Slab</th>
@@ -932,7 +933,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
 
             {personSummaries.length > 0 ? (
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                   <thead>
                     <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Taxpayer (PAN)</th>
@@ -993,7 +994,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
 
             {accountSummaryList.length > 0 ? (
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
                   <thead>
                     <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', color: 'var(--text-muted)' }}>Broker Account</th>
@@ -1115,6 +1116,13 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           This is an estimate for planning. Verify with your CA before filing.
         </span>
       </div>
+
+      <ItrHelperCard
+        calc={calc}
+        selectedFY={selectedFY}
+        taxpayerLabel={selectedTaxpayer === 'ALL' ? 'Combined View' : selectedTaxpayer}
+        isPnlVisible={true}
+      />
 
       {/* ========================================================================= */}
       {/* MODAL: SECTION 37 TRADING EXPENSES */}

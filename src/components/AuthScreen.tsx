@@ -146,7 +146,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'var(--bg)',
+        background: 'radial-gradient(circle at 50% 0%, rgba(138, 180, 248, 0.08) 0%, var(--bg) 58%)',
         padding: 'var(--space-6)',
         fontFamily: 'var(--font-sans)',
         color: 'var(--text)',
@@ -157,10 +157,12 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
         className="glass-card"
         style={{
           width: '100%',
-          maxWidth: '400px',
+          maxWidth: '410px',
           padding: 'var(--space-8) var(--space-6)',
           textAlign: 'center',
-          boxShadow: 'var(--shadow-md)',
+          background: 'var(--surface)',
+          border: '1px solid var(--border-strong)',
+          boxShadow: 'var(--shadow-lg)',
         }}
       >
         {/* Logo and Brand */}
@@ -179,16 +181,16 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
           />
           <h2
             style={{
-              fontSize: '1.5rem',
-              fontWeight: 800,
-              letterSpacing: '-0.025em',
+              fontSize: '1.42rem',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
               color: 'var(--text)',
               marginBottom: '6px',
             }}
           >
             {view === 'recovery' ? 'Reset Password' : 'TradeDiary Pro'}
           </h2>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--muted)', fontWeight: 400 }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--muted)', fontWeight: 400, marginBottom: (view === 'signin' || view === 'signup') ? '16px' : '0' }}>
             {view === 'recovery' 
               ? 'Enter your new credentials to secure your account' 
               : view === 'forgot'
@@ -196,6 +198,42 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
                 : 'Trading journal & cognitive audit workspace'
             }
           </p>
+          {(view === 'signin' || view === 'signup') && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '4px', borderRadius: 'var(--radius-md)', background: '#11141a', border: '1px solid var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => { setError(null); setSuccessMessage(null); setView('signin'); }}
+                style={{
+                  height: '32px',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: view === 'signin' ? 'var(--surface-hover)' : 'transparent',
+                  color: view === 'signin' ? 'var(--text)' : 'var(--muted)',
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => { setError(null); setSuccessMessage(null); setView('signup'); }}
+                style={{
+                  height: '32px',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: view === 'signup' ? 'var(--surface-hover)' : 'transparent',
+                  color: view === 'signup' ? 'var(--text)' : 'var(--muted)',
+                }}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Error Notification */}
@@ -548,11 +586,11 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--primary)',
+                  color: 'var(--accent-light)',
                   fontWeight: 600,
                   cursor: 'pointer',
                   padding: 0,
-                  textDecoration: 'underline'
+                  textDecoration: 'none'
                 }}
               >
                 Sign In
@@ -568,11 +606,11 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--primary)',
+                  color: 'var(--accent-light)',
                   fontWeight: 600,
                   cursor: 'pointer',
                   padding: 0,
-                  textDecoration: 'underline'
+                  textDecoration: 'none'
                 }}
               >
                 Register Here
@@ -588,11 +626,11 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--primary)',
+                  color: 'var(--accent-light)',
                   fontWeight: 600,
                   cursor: 'pointer',
                   padding: 0,
-                  textDecoration: 'underline'
+                  textDecoration: 'none'
                 }}
               >
                 Back to Login
