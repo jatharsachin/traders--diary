@@ -93,35 +93,35 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
         </div>
 
         {/* Right Part: Detailed Breakdown Items */}
-        <div style={{ display: 'flex', gap: '7px', alignItems: 'center', background: 'rgba(255,255,255,0.02)', padding: '3px 8px', borderRadius: '6px', border: '1px solid var(--border-color)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', background: 'rgba(255,255,255,0.025)', padding: '5px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', flexShrink: 0 }}>
           {!showCombined ? (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.01em' }}>GROSS P&L</span>
-                <strong style={{ fontSize: '0.68rem', color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.015em' }}>GROSS P&L</span>
+                <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
                   {isPnlVisible ? formatCurrency(totalGrossPnL) : '••••'}
                 </strong>
               </div>
-              <div style={{ width: '1px', height: '14px', background: 'var(--border-color)' }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.01em' }}>BROKERAGE</span>
-                <strong style={{ fontSize: '0.68rem', color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.015em' }}>BROKERAGE</span>
+                <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                   {isPnlVisible ? formatCurrency(totalBrokerage) : '••••'}
                 </strong>
               </div>
-              <div style={{ width: '1px', height: '14px', background: 'var(--border-color)' }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.01em' }}>TAXES & FEES</span>
-                <strong style={{ fontSize: '0.68rem', color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.015em' }}>TAXES & FEES</span>
+                <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                   {isPnlVisible ? formatCurrency(totalTaxes) : '••••'}
                 </strong>
               </div>
               {totalSubExpenses > 0 && (
                 <>
-                  <div style={{ width: '1px', height: '14px', background: 'var(--border-color)' }} />
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                    <span style={{ fontSize: '0.52rem', color: '#f59e0b', fontWeight: 650, letterSpacing: '0.01em' }}>SUBS</span>
-                    <strong style={{ fontSize: '0.68rem', color: '#f59e0b', fontFamily: 'var(--font-mono)' }}>
+                  <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <span style={{ fontSize: '0.62rem', color: '#f59e0b', fontWeight: 650, letterSpacing: '0.015em' }}>SUBS</span>
+                    <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: '#f59e0b', fontFamily: 'var(--font-mono)' }}>
                       {isPnlVisible ? formatCurrency(totalSubExpenses) : '••••'}
                     </strong>
                   </div>
@@ -130,16 +130,16 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
             </>
           ) : (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.01em' }}>TRADING NET</span>
-                <strong style={{ fontSize: '0.68rem', color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.015em' }}>TRADING NET</span>
+                <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                   {isPnlVisible ? formatCurrency(totalNetPnL) : '••••'}
                 </strong>
               </div>
-              <div style={{ width: '1px', height: '14px', background: 'var(--border-color)' }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                <span style={{ fontSize: '0.52rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.01em' }}>INV. RETURNS</span>
-                <strong style={{ fontSize: '0.68rem', color: totalInvReturns >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
+              <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.015em' }}>INV. RETURNS</span>
+                <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: totalInvReturns >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                   {isPnlVisible ? formatCurrency(totalInvReturns) : '••••'}
                 </strong>
               </div>
