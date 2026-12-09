@@ -1290,10 +1290,10 @@ export function Dashboard({
   }, [trades]);
 
   return (
-    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
       {/* Compact 6-Value Executive Strip */}
-      <div className="dashboard-exec-strip">
+      <div className="dashboard-exec-strip" style={{ gap: '8px' }}>
         {(() => {
           const netCard = formatIndianCard(displayNetPnL);
           const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
@@ -1303,64 +1303,64 @@ export function Dashboard({
             <>
               <div
                 className="glass-card"
-                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
                 title={isPnlVisible ? `${netCard.full} — Click to open Logs` : 'Click to open Logs'}
                 onClick={() => onNavigateToTab?.('logs')}
               >
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Net P&amp;L</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Net P&amp;L</span>
+                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                   {isPnlVisible ? netCard.short : '••••'}
-                </div>
+                </span>
               </div>
               <div
                 className="glass-card"
-                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
                 title={isPnlVisible && todayCard ? `${todayCard.full} — Click to open DayBook` : 'Click to open DayBook'}
                 onClick={() => onNavigateToTab?.('daybook')}
               >
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Today P&amp;L</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '2px' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Today</span>
+                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                   {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
-                </div>
+                </span>
               </div>
               <div
                 className="glass-card"
-                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
                 title="Click to open Logs"
                 onClick={() => onNavigateToTab?.('logs')}
               >
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Win Rate</span>
+                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
                   {winRate.toFixed(1)}%
-                </div>
+                </span>
               </div>
               <div
                 className="glass-card"
-                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
                 title={isPnlVisible ? `${chargesCard.full} — Click to open Logs` : 'Click to open Logs'}
                 onClick={() => onNavigateToTab?.('logs')}
               >
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Charges</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '2px' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Charges</span>
+                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
                   {isPnlVisible ? chargesCard.short : '••••'}
-                </div>
+                </span>
               </div>
               <div
                 className="glass-card"
-                style={{ padding: '10px 14px', cursor: onNavigateToTab ? 'pointer' : 'default' }}
+                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
                 title={isPnlVisible ? `${ddCard.full} — Click to open Calendar` : 'Click to open Calendar'}
                 onClick={() => onNavigateToTab?.('calendar')}
               >
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '2px' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Max DD</span>
+                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)' }}>
                   {isPnlVisible ? ddCard.short : '••••'}
-                </div>
+                </span>
               </div>
-              <div className="glass-card" style={{ padding: '10px 14px' }}>
-                <div style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>FY</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', marginTop: '2px' }}>
+              <div className="glass-card" style={{ padding: '7px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>FY</span>
+                <span style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--accent-light)' }}>
                   {selectedFY}
-                </div>
+                </span>
               </div>
             </>
           );
@@ -1845,14 +1845,7 @@ export function Dashboard({
 
       {dashboardSection === 'overview' && (
         <>
-          {/* Broker-wise Performance Summary */}
-          <BrokerPerformanceSection
-            brokerStats={brokerStats}
-            selectedFY={selectedFY}
-            isPnlVisible={isPnlVisible}
-          />
-
-          {/* Equity Curve Chart */}
+          {/* Equity Curve Chart (Above the fold for instant P&L curve visibility) */}
           <EquityCurveChart
             buttonStats={buttonStats}
             timeRange={timeRange}
@@ -1864,6 +1857,13 @@ export function Dashboard({
             equityData={equityData}
             isPnlVisible={isPnlVisible}
             formatCurrency={formatCurrency}
+          />
+
+          {/* Broker-wise Performance Summary */}
+          <BrokerPerformanceSection
+            brokerStats={brokerStats}
+            selectedFY={selectedFY}
+            isPnlVisible={isPnlVisible}
           />
 
           {/* GitHub-style Trading Performance Heatmap */}
