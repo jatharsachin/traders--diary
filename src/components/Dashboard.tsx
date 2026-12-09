@@ -1292,81 +1292,6 @@ export function Dashboard({
   return (
     <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 
-      {/* Compact 6-Value Executive Strip */}
-      <div className="dashboard-exec-strip" style={{ gap: '6px' }}>
-        {(() => {
-          const netCard = formatIndianCard(displayNetPnL);
-          const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
-          const chargesCard = formatIndianCard(totalBrokerage + totalTaxes);
-          const ddCard = formatIndianCard(maxDrawdown);
-          return (
-            <>
-              <div
-                className="glass-card"
-                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-                title={isPnlVisible ? `${netCard.full} — Click to open Logs` : 'Click to open Logs'}
-                onClick={() => onNavigateToTab?.('logs')}
-              >
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Net P&amp;L</span>
-                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                  {isPnlVisible ? netCard.short : '••••'}
-                </span>
-              </div>
-              <div
-                className="glass-card"
-                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-                title={isPnlVisible && todayCard ? `${todayCard.full} — Click to open DayBook` : 'Click to open DayBook'}
-                onClick={() => onNavigateToTab?.('daybook')}
-              >
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Today</span>
-                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                  {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
-                </span>
-              </div>
-              <div
-                className="glass-card"
-                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-                title="Click to open Logs"
-                onClick={() => onNavigateToTab?.('logs')}
-              >
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Win Rate</span>
-                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
-                  {winRate.toFixed(1)}%
-                </span>
-              </div>
-              <div
-                className="glass-card"
-                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-                title={isPnlVisible ? `${chargesCard.full} — Click to open Logs` : 'Click to open Logs'}
-                onClick={() => onNavigateToTab?.('logs')}
-              >
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Charges</span>
-                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
-                  {isPnlVisible ? chargesCard.short : '••••'}
-                </span>
-              </div>
-              <div
-                className="glass-card"
-                style={{ padding: '7px 12px', cursor: onNavigateToTab ? 'pointer' : 'default', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-                title={isPnlVisible ? `${ddCard.full} — Click to open Calendar` : 'Click to open Calendar'}
-                onClick={() => onNavigateToTab?.('calendar')}
-              >
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>Max DD</span>
-                <span style={{ fontSize: '0.96rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)' }}>
-                  {isPnlVisible ? ddCard.short : '••••'}
-                </span>
-              </div>
-              <div className="glass-card" style={{ padding: '7px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, whiteSpace: 'nowrap' }}>FY</span>
-                <span style={{ fontSize: '0.96rem', fontWeight: 800, color: 'var(--accent-light)' }}>
-                  {selectedFY}
-                </span>
-              </div>
-            </>
-          );
-        })()}
-      </div>
-
       {/* Risk Guard Non-Blocking Warnings */}
       {riskGuardWarnings.length > 0 && (
         <div className="glass-card" style={{ padding: '8px 14px', background: 'var(--loss-bg)', border: '1px solid var(--loss-border)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--color-loss)' }}>
@@ -1734,6 +1659,52 @@ export function Dashboard({
             </button>
           ))}
         </div>
+
+        {/* Inline KPI Pills (combined into single row to save vertical space) */}
+        {(() => {
+          const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
+          const ddCard = formatIndianCard(maxDrawdown);
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab?.('daybook')}
+                className="btn btn-secondary"
+                style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem', gap: '6px' }}
+                title={isPnlVisible && todayCard ? `${todayCard.full} — Open DayBook` : 'Open DayBook'}
+              >
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Today</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', color: todayPnL === null ? 'var(--text-muted)' : todayPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                  {todayCard === null ? 'No Trades' : (isPnlVisible ? todayCard.short : '••••')}
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab?.('logs')}
+                className="btn btn-secondary"
+                style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem', gap: '6px' }}
+                title="Open Logs"
+              >
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Win Rate</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
+                  {winRate.toFixed(1)}%
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateToTab?.('calendar')}
+                className="btn btn-secondary"
+                style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem', gap: '6px' }}
+                title={isPnlVisible ? `${ddCard.full} — Open Calendar` : 'Open Calendar'}
+              >
+                <span style={{ color: 'var(--text-dim)', fontWeight: 600 }}>Max DD</span>
+                <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-loss)' }}>
+                  {isPnlVisible ? ddCard.short : '••••'}
+                </strong>
+              </button>
+            </div>
+          );
+        })()}
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button
