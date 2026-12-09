@@ -9,10 +9,12 @@ export function getStoredUiTheme(): UiThemeMode {
 }
 
 export function resolveUiTheme(_mode?: string): 'dark' {
+  void _mode;
   return 'dark';
 }
 
 export function applyUiTheme(_mode?: string): 'dark' {
+  void _mode;
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.setAttribute('data-theme', 'dark');
@@ -23,6 +25,7 @@ export function applyUiTheme(_mode?: string): 'dark' {
 }
 
 export function setStoredUiTheme(_mode?: string): 'dark' {
+  void _mode;
   try {
     localStorage.setItem(UI_THEME_STORAGE_KEY, 'dark');
   } catch {

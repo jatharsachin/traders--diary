@@ -176,7 +176,9 @@ export default function App() {
       if (savedActiveId && savedActiveId !== 'Combined') {
         return savedActiveId.split(',');
       }
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
     return [];
   });
   const [activeAccountId, setActiveAccountId] = useState<string>(() => {
@@ -185,7 +187,9 @@ export default function App() {
       const saved = localStorage.getItem(`traders_diary_active_account_${userKey}`) || 
                     localStorage.getItem('traders_diary_active_account');
       if (saved) return saved;
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
     return 'Combined';
   });
   const [selectedDateFilter, setSelectedDateFilter] = useState<string | null>(null);
