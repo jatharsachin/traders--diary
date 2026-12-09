@@ -1612,8 +1612,8 @@ export function Dashboard({
                 src={userAvatar}
                 alt="Profile"
                 style={{
-                  width: '54px',
-                  height: '54px',
+                  width: '64px',
+                  height: '64px',
                   borderRadius: '50%',
                   objectFit: 'cover',
                   border: '2px solid var(--accent-light)',
@@ -1623,15 +1623,15 @@ export function Dashboard({
             ) : (
               <div 
                 style={{
-                  width: '54px',
-                  height: '54px',
+                  width: '64px',
+                  height: '64px',
                   borderRadius: '50%',
                   backgroundColor: 'var(--primary-glow)',
                   border: '2px solid var(--accent-light)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '1.65rem',
+                  fontSize: '1.95rem',
                   boxShadow: 'none'
                 }}
               >

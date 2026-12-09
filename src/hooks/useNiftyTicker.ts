@@ -10,9 +10,27 @@ export function isMarketOpen(): boolean {
   return currentMinutes >= 9 * 60 + 15 && currentMinutes < 15 * 60 + 30;
 }
 
+const NIFTY_CACHE_KEY = 'tdp_nifty_last_quote';
+
 export function useNiftyTicker() {
-  const [niftyPrice, setNiftyPrice] = useState<number | null>(null);
-  const [niftyChange, setNiftyChange] = useState<number | null>(null);
+  const [niftyPrice, setNiftyPrice] = useState<number | null>(() => {
+    try {
+      const raw = localStorage.getItem(NIFTY_CACHE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return typeof parsed?.price === 'number' ? parsed.price : null;
+    } catch {
+      return null;
+    }
+  });
+  const [niftyChange, setNiftyChange] = useState<number | null>(() => {
+    try {
+      const raw = localStorage.getItem(NIFTY_CACHE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return typeof parsed?.change === 'number' ? parsed.change : null;
+    } catch {
+      return null;
+    }
+  });
   const [niftyFlash, setNiftyFlash] = useState<'up' | 'down' | null>(null);
 
   useEffect(() => {
@@ -44,7 +62,8 @@ export function useNiftyTicker() {
 
           const meta = data?.chart?.result?.[0]?.meta;
           const chartPrice = meta?.regularMarketPrice;
-          const chartChange = meta ? meta.regularMarketPrice - meta.previousClose : 0;
+          const prevClose = meta?.chartPreviousClose ?? meta?.previousClose;
+          const chartChange = meta && typeof prevClose === 'number' ? chartPrice - prevClose : 0;
           if (chartPrice && typeof chartPrice === 'number') {
             return { price: chartPrice, change: chartChange };
           }
@@ -71,6 +90,11 @@ export function useNiftyTicker() {
         return live.price;
       });
       setNiftyChange(live.change);
+      try {
+        localStorage.setItem(NIFTY_CACHE_KEY, JSON.stringify({ price: live.price, change: live.change, updatedAt: Date.now() }));
+      } catch {
+        // ignore storage errors
+      }
     };
 
     const scheduleNextPoll = () => {

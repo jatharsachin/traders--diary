@@ -556,6 +556,19 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     if (scoped && scoped.trim()) return scoped;
     const legacy = localStorage.getItem('traders_diary_user_avatar');
     if (legacy && legacy.trim()) return legacy;
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('traders_diary_user_avatar_')) {
+          const val = localStorage.getItem(k);
+          if (val && (val.startsWith('data:image/') || val.startsWith('http'))) {
+            return val;
+          }
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
     return 'bull';
   };
 
