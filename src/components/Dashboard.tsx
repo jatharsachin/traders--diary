@@ -1290,10 +1290,10 @@ export function Dashboard({
   }, [trades]);
 
   return (
-    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 
       {/* Compact 6-Value Executive Strip */}
-      <div className="dashboard-exec-strip" style={{ gap: '8px' }}>
+      <div className="dashboard-exec-strip" style={{ gap: '6px' }}>
         {(() => {
           const netCard = formatIndianCard(displayNetPnL);
           const todayCard = todayPnL !== null ? formatIndianCard(todayPnL) : null;
@@ -1591,7 +1591,7 @@ export function Dashboard({
       <div 
         className="glass-card animate-tab-panel" 
         style={{ 
-          padding: '10px 16px', 
+          padding: '7px 14px', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
@@ -1845,7 +1845,14 @@ export function Dashboard({
 
       {dashboardSection === 'overview' && (
         <>
-          {/* Equity Curve Chart (Above the fold for instant P&L curve visibility) */}
+          {/* Broker-wise Performance Summary (Top position preserved) */}
+          <BrokerPerformanceSection
+            brokerStats={brokerStats}
+            selectedFY={selectedFY}
+            isPnlVisible={isPnlVisible}
+          />
+
+          {/* Equity Curve Chart */}
           <EquityCurveChart
             buttonStats={buttonStats}
             timeRange={timeRange}
@@ -1857,13 +1864,6 @@ export function Dashboard({
             equityData={equityData}
             isPnlVisible={isPnlVisible}
             formatCurrency={formatCurrency}
-          />
-
-          {/* Broker-wise Performance Summary */}
-          <BrokerPerformanceSection
-            brokerStats={brokerStats}
-            selectedFY={selectedFY}
-            isPnlVisible={isPnlVisible}
           />
 
           {/* GitHub-style Trading Performance Heatmap */}

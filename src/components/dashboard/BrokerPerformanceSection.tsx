@@ -27,8 +27,8 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
-    <div className="glass-card" style={{ padding: '12px 16px', marginBottom: '4px', transition: 'all 0.25s ease' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isCollapsed ? 0 : '10px', flexWrap: 'wrap', gap: '8px' }}>
+    <div className="glass-card" style={{ padding: '10px 14px', marginBottom: '0px', transition: 'all 0.25s ease' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isCollapsed ? 0 : '8px', flexWrap: 'wrap', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div style={{
             width: '28px',
@@ -121,10 +121,10 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                   background: 'rgba(255,255,255,0.025)',
                   border: '1px solid var(--border-color)',
                   borderRadius: '10px',
-                  padding: '10px 12px',
+                  padding: '8px 12px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '6px',
+                  gap: '4px',
                   position: 'relative',
                   overflow: 'hidden',
                   transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease'
