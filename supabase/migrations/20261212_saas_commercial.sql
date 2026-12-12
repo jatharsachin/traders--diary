@@ -6,17 +6,19 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT,
   full_name TEXT,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. Subscriptions (14-day Pro Trial + Free / Pro plans)
+-- 2. Subscriptions (30-day / 1-month Pro Trial + Free / Pro plans)
 CREATE TABLE IF NOT EXISTS public.subscriptions (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
   billing_cycle TEXT CHECK (billing_cycle IN ('monthly', 'yearly')),
   status TEXT NOT NULL DEFAULT 'trialing' CHECK (status IN ('trialing', 'active', 'expired', 'cancelled')),
-  trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '14 days'),
+  trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days'),
   current_period_end TIMESTAMPTZ,
   razorpay_customer_id TEXT,
   razorpay_subscription_id TEXT,
@@ -73,3 +75,49 @@ CREATE POLICY "subscriptions_select_own" ON public.subscriptions
 DROP POLICY IF EXISTS "payments_select_own" ON public.payments;
 CREATE POLICY "payments_select_own" ON public.payments
   FOR SELECT USING (auth.uid() = user_id);
+
+-- 5. Discount Coupons (Admin managed)
+CREATE TABLE IF NOT EXISTS public.coupons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT UNIQUE NOT NULL,
+  discount_type TEXT NOT NULL CHECK (discount_type IN ('percent', 'flat_inr')),
+  discount_value INTEGER NOT NULL CHECK (discount_value > 0),
+  max_uses INTEGER,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  expires_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 6. Global Announcements (Admin managed, users can read active)
+CREATE TABLE IF NOT EXISTS public.announcements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'info' CHECK (severity IN ('info', 'warning', 'success')),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 7. Dynamic Subscription Pricing Config (Admin managed, public read)
+CREATE TABLE IF NOT EXISTS public.platform_pricing (
+  id TEXT PRIMARY KEY DEFAULT 'default',
+  pro_monthly_inr INTEGER NOT NULL DEFAULT 149,
+  pro_yearly_inr INTEGER NOT NULL DEFAULT 1499,
+  trial_days INTEGER NOT NULL DEFAULT 30,
+  free_max_monthly_trades INTEGER NOT NULL DEFAULT 30,
+  free_max_broker_accounts INTEGER NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_pricing ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "announcements_read_active" ON public.announcements;
+CREATE POLICY "announcements_read_active" ON public.announcements
+  FOR SELECT USING (is_active = TRUE);
+
+DROP POLICY IF EXISTS "pricing_read_all" ON public.platform_pricing;
+CREATE POLICY "pricing_read_all" ON public.platform_pricing
+  FOR SELECT USING (TRUE);

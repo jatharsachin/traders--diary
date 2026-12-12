@@ -8,14 +8,14 @@ import {
 describe('subscriptionEntitlements', () => {
   const now = Date.parse('2026-12-12T12:00:00Z');
 
-  it('grants Pro access during valid 14-day trial and computes days remaining', () => {
+  it('grants Pro access during valid 30-day (1 month) trial and computes days remaining', () => {
     const sub = {
       plan: 'free' as const,
       status: 'trialing' as const,
-      trialEndsAt: '2026-12-20T12:00:00Z',
+      trialEndsAt: '2027-01-11T12:00:00Z',
     };
     expect(isProEntitled(sub, now)).toBe(true);
-    expect(getTrialDaysRemaining(sub, now)).toBe(8);
+    expect(getTrialDaysRemaining(sub, now)).toBe(30);
     expect(getPlanLimits(sub, now).maxMonthlyTrades).toBe(Infinity);
   });
 

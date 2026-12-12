@@ -75,6 +75,7 @@ interface TradeStore {
   setSessionUser: (user: any) => void;
   signUpUser: (email: string, pass: string, metadata?: { first_name?: string; last_name?: string; mobile?: string }) => Promise<{ error: any }>;
   signInUser: (email: string, pass: string) => Promise<{ error: any }>;
+  signInWithGoogle: () => Promise<{ error: any }>;
   signOutUser: () => Promise<{ error: any }>;
   sendPasswordResetEmail: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
@@ -2145,6 +2146,23 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       if (!client) return { error: new Error('Supabase client not configured') };
       try {
         const { error } = await client.auth.signInWithPassword({ email, password: pass });
+        if (error) return { error };
+        return { error: null };
+      } catch (e: any) {
+        return { error: e };
+      }
+    },
+
+    signInWithGoogle: async () => {
+      const client = getSupabaseClient();
+      if (!client) return { error: new Error('Supabase client not configured') };
+      try {
+        const { error } = await client.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin,
+          },
+        });
         if (error) return { error };
         return { error: null };
       } catch (e: any) {

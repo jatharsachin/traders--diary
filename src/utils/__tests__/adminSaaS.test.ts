@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest';
+import {
+  getDefaultAdminSaaSState,
+  computeAdminMetrics,
+  extendCustomerSubscription,
+  isAdminUser,
+} from '../adminSaaS';
+
+describe('adminSaaS helpers', () => {
+  it('computes user counts and revenue metrics accurately', () => {
+    const state = getDefaultAdminSaaSState();
+    const metrics = computeAdminMetrics(state);
+    expect(metrics.totalUsers).toBe(4);
+    expect(metrics.activePaid).toBe(2);
+    expect(metrics.trialing).toBe(1);
+    expect(metrics.expired).toBe(1);
+    expect(metrics.monthlyRevenueInr).toBe(149);
+    expect(metrics.yearlyRevenueInr).toBe(1499);
+    expect(metrics.totalRevenueInr).toBe(1648);
+  });
+
+  it('extends customer subscription without mutating original object', () => {
+    const state = getDefaultAdminSaaSState();
+    const expiredUser = state.customers.find((c) => c.status === 'expired')!;
+    const now = Date.parse('2026-12-12T00:00:00Z');
+    const updated = extendCustomerSubscription(expiredUser, 30, 'pro', now);
+    expect(expiredUser.status).toBe('expired');
+    expect(updated.plan).toBe('pro');
+    expect(updated.status).toBe('active');
+    expect(updated.billingCycle).toBe('monthly');
+    expect(updated.currentPeriodEnd).toBe('2027-01-11T00:00:00.000Z');
+  });
+
+  it('recognizes owner or admin metadata role safely', () => {
+    expect(isAdminUser({ email: 'jatharsachin@gmail.com' })).toBe(true);
+    expect(isAdminUser({ email: 'random@example.com', app_metadata: { role: 'admin' } })).toBe(true);
+    expect(isAdminUser({ email: 'random@example.com' })).toBe(false);
+  });
+});

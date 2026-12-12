@@ -158,8 +158,9 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
               </p>
               <h4 style={{ margin: '8px 0 0' }}>3. Subscriptions &amp; Access</h4>
               <p>
-                New accounts receive a 14-day Pro trial. After the trial, you may continue on the Free plan or upgrade
-                to Pro. If a Pro subscription expires, your existing data remains safe and readable/exportable.
+                New accounts receive a 1-month (30-day) Pro trial. After the trial, you may continue on the Free plan
+                or upgrade to Pro. If a Pro subscription expires, your existing data remains safe, readable, and
+                exportable in JSON format.
               </p>
               <h4 style={{ margin: '8px 0 0' }}>4. Limitation of Liability</h4>
               <p>
@@ -172,10 +173,10 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
           {activeDoc === 'refund' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <p><strong>Effective Date:</strong> December 2026</p>
-              <h4 style={{ margin: '8px 0 0' }}>1. 14-Day Free Trial</h4>
+              <h4 style={{ margin: '8px 0 0' }}>1. 1-Month (30-Day) Free Trial</h4>
               <p>
-                Every new user gets a full 14-day Pro trial before any payment is required, allowing you to evaluate all
-                features risk-free.
+                Every new user gets a full 1-month (30-day) Pro trial before any payment is required, allowing you to
+                evaluate all features risk-free.
               </p>
               <h4 style={{ margin: '8px 0 0' }}>2. Cancellation</h4>
               <p>
@@ -193,41 +194,68 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
           )}
 
           {activeDoc === 'contact' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h4 style={{ margin: '4px 0 0' }}>Customer Support &amp; Grievance Contact</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <h4 style={{ margin: '4px 0 0' }}>Customer Support, Billing &amp; Grievance Desk</h4>
               <p>
-                For billing inquiries, refund requests, data export assistance, or technical support, please reach out:
+                TradeDiary Pro provides dedicated support for account security (including 2FA recovery), Razorpay
+                billing/refund inquiries, data export requests, and technical assistance.
               </p>
-              <ul style={{ paddingLeft: '20px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <li><strong>Product:</strong> TradeDiary Pro</li>
-                <li><strong>Support Email:</strong> support@tradediarypro.in</li>
-                <li><strong>Support Hours:</strong> Monday to Saturday, 10:00 AM – 6:00 PM IST</li>
-                <li><strong>Typical Response Time:</strong> Within 24–48 business hours</li>
-              </ul>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                When writing about a payment or subscription issue, please include your registered email address and
-                Razorpay payment reference ID.
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Primary Support Email</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>support@tradediarypro.in</div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Support Hours (IST)</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Mon–Sat, 10:00 AM – 6:00 PM</div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Response SLA</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Within 24 Business Hours</div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Grievance Resolution</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Within 3–5 Business Days</div>
+                </div>
+              </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
+                For faster resolution on payment or refund queries, please include your registered email address,
+                transaction date, and Razorpay Payment ID.
               </p>
             </div>
           )}
 
           {activeDoc === 'disclaimer' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h4 style={{ margin: '4px 0 0' }}>Trading Risk &amp; Tax Disclaimer</h4>
+              <h4 style={{ margin: '4px 0 0' }}>SEBI Non-Advisory, Market Risk &amp; Tax Disclaimer</h4>
               <p>
-                <strong>No Investment Advice:</strong> TradeDiary Pro is strictly a journaling, analytics, and
-                record-keeping application. Nothing inside this software constitutes buy/sell recommendations, tips,
-                research reports, or SEBI-registered investment advisory.
+                <strong>1. Not a SEBI-Registered Advisor or Broker:</strong> TradeDiary Pro is strictly a personal
+                trading journal, portfolio ledger, and analytical record-keeping software. We are not registered with
+                SEBI as an Investment Adviser, Research Analyst, or Stock Broker. Nothing in this software should be
+                construed as buy, sell, or hold advice, stock tips, or automated trade execution.
               </p>
               <p>
-                <strong>Market Risk:</strong> Trading in Equities, Futures &amp; Options (F&amp;O), Commodities, and
-                Currencies involves substantial risk of capital loss. Past performance recorded in your journal does
-                not guarantee future returns.
+                <strong>2. High Risk of Capital Loss:</strong> Trading in Equities, Futures &amp; Options (F&amp;O),
+                Commodities (MCX), and Currency derivatives carries substantial risk of loss and may not be suitable
+                for every individual. Historical P&amp;L and analytics shown in your journal are user-recorded figures
+                and do not guarantee future performance.
               </p>
               <p>
-                <strong>Tax &amp; Brokerage Estimates:</strong> All STT, stamp duty, exchange transaction charges, GST,
-                capital gains, and income tax figures shown in TradeDiary Pro are estimates for personal planning only.
-                Consult a qualified Chartered Accountant (CA) before making tax filings or financial decisions.
+                <strong>3. Accuracy of User Entries &amp; Manual Quotes:</strong> P&amp;L, investment valuations, and
+                contract note reconciliations depend on the trade logs and manual prices entered by you. Always verify
+                critical figures against your official broker contract notes and demat statements.
+              </p>
+              <p>
+                <strong>4. Statutory Tax &amp; Brokerage Estimates:</strong> All STT, exchange transaction fees, stamp
+                duty, SEBI charges, GST, STCG/LTCG, F&amp;O turnover, and advance tax figures generated by TradeDiary
+                Pro are indicative estimates for planning only. Always consult a qualified Chartered Accountant (CA)
+                before filing Income Tax Returns (ITR) or paying advance tax.
               </p>
             </div>
           )}

@@ -23,8 +23,9 @@ import { Modal } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, NotebookPen,
-  BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText
+  BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText, ShieldCheck, Megaphone
 } from 'lucide-react';
+import { isAdminUser, loadAdminSaaSState, type AdminAnnouncementRecord } from './utils/adminSaaS';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
 import { financialYearOptions, formatLocalYYYYMMDD } from './utils/fyHelper';
@@ -33,7 +34,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { useNiftyTicker, isMarketOpen } from './hooks/useNiftyTicker';
 import { useNotifications } from './hooks/useNotifications';
 
-type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help';
+type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help' | 'admin';
 
 const TAB_TO_PATH: Record<Tab, string> = {
   dashboard: '/dashboard',
@@ -48,6 +49,7 @@ const TAB_TO_PATH: Record<Tab, string> = {
   contractNotes: '/contract-notes',
   account: '/accounts',
   help: '/help',
+  admin: '/admin',
 };
 
 const PATH_TO_TAB: Record<string, Tab> = Object.entries(TAB_TO_PATH).reduce(
@@ -129,6 +131,7 @@ const Help = safeLazy(() => import('./components/Help').then(m => ({ default: m.
 const MistakesJournal = safeLazy(() => import('./components/MistakesJournal').then(m => ({ default: m.MistakesJournal })));
 const DailyNotesModal = safeLazy(() => import('./components/DailyNotesModal').then(m => ({ default: m.DailyNotesModal })));
 const CapitalBreakdownModal = safeLazy(() => import('./components/CapitalBreakdownModal').then(m => ({ default: m.CapitalBreakdownModal })));
+const AdminPanel = safeLazy(() => import('./components/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
 export default function App() {
   const location = useLocation();
@@ -154,8 +157,11 @@ export default function App() {
     setIsDailyNotesOpen(true);
   };
   const [isRecoveryActive, setIsRecoveryActive] = useState(false);
+  const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [showAuthScreen, setShowAuthScreen] = useState(false);
   const [authInitialView, setAuthInitialView] = useState<'signin' | 'signup'>('signin');
+  const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>(() => loadAdminSaaSState().announcements);
+  const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
 
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -402,6 +408,16 @@ export default function App() {
     let isMounted = true;
     let initialLoadedUserId: string | null = null;
 
+    const checkMfaStatus = async () => {
+      try {
+        const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (!isMounted) return;
+        setIsMfaRequired(Boolean(aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2'));
+      } catch {
+        // Ignore MFA check error
+      }
+    };
+
     // Check active session
     client.auth.getSession().then(({ data }: any) => {
       if (!isMounted) return;
@@ -410,8 +426,10 @@ export default function App() {
         initialLoadedUserId = session.user.id;
         setSessionUser(session.user);
         loadUserData(session.user.id);
+        checkMfaStatus();
       } else {
         setSessionUser(null);
+        setIsMfaRequired(false);
       }
     }).catch(() => {});
 
@@ -427,9 +445,11 @@ export default function App() {
         initialLoadedUserId = session.user.id;
         setSessionUser(session.user);
         loadUserData(session.user.id);
+        checkMfaStatus();
       } else {
         initialLoadedUserId = null;
         setSessionUser(null);
+        setIsMfaRequired(false);
       }
     });
 
@@ -540,6 +560,10 @@ export default function App() {
   // Auth gate blocking access if not authenticated OR if recovery is active
   if (isRecoveryActive) {
     return <AuthScreen recoveryMode={true} onRecoveryComplete={() => setIsRecoveryActive(false)} />;
+  }
+
+  if (isMfaRequired && sessionUser) {
+    return <AuthScreen mfaMode={true} onMfaVerified={() => setIsMfaRequired(false)} />;
   }
 
   if (!sessionUser) {
@@ -821,6 +845,21 @@ export default function App() {
               </div>
               <span className="hide-collapsed">Help & Guides</span>
             </button>
+
+            {isAdminUser(sessionUser) && (
+              <button
+                onClick={() => { setActiveTab('admin'); setIsMobileSidebarOpen(false); }}
+                ref={activeTab === 'admin' ? slideSelection : undefined}
+                aria-current={activeTab === 'admin' ? 'page' : undefined}
+                className={"sidebar-tab-btn " + (activeTab === 'admin' ? 'active' : '')}
+                title="Super Admin Panel"
+              >
+                <div className="sidebar-icon-pod">
+                  <ShieldCheck size={18} aria-hidden />
+                </div>
+                <span className="hide-collapsed">Admin Panel</span>
+              </button>
+            )}
           </div>
 
           {/* Bottom Live Status Widget */}
@@ -1616,6 +1655,18 @@ export default function App() {
                 <HelpCircle size={15} color={activeTab === 'help' ? '#fff' : '#06b6d4'} />
                 Help
               </button>
+
+              {isAdminUser(sessionUser) && (
+                <button
+                  onClick={() => setActiveTab('admin')}
+                  ref={activeTab === 'admin' ? slideSelection : undefined}
+                  className={"nav-tab " + (activeTab === 'admin' ? 'active' : '')}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <ShieldCheck size={15} color={activeTab === 'admin' ? '#fff' : '#10b981'} />
+                  Admin
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -2132,6 +2183,40 @@ export default function App() {
                 </button>
               </div>
             )}
+            {announcements
+              .filter((a) => a.isActive && !dismissedAnnIds.includes(a.id))
+              .slice(0, 1)
+              .map((a) => (
+                <div
+                  key={a.id}
+                  style={{
+                    marginBottom: '12px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: `1px solid ${a.severity === 'warning' ? 'rgba(245, 158, 11, 0.4)' : a.severity === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
+                    background: a.severity === 'warning' ? 'rgba(245, 158, 11, 0.1)' : a.severity === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.84rem' }}>
+                    <Megaphone size={16} />
+                    <span>
+                      <strong>{a.title}:</strong> {a.message}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedAnnIds((prev) => [...prev, a.id])}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
+                    aria-label="Dismiss announcement"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
             {activeTab === 'dashboard' && (
               <ErrorBoundary fallbackTitle="The Dashboard failed to render">
                 <Dashboard 
@@ -2227,6 +2312,15 @@ export default function App() {
             {activeTab === 'help' && (
               <ErrorBoundary fallbackTitle="Help & Guides failed to render">
                 <Help />
+              </ErrorBoundary>
+            )}
+            {activeTab === 'admin' && isAdminUser(sessionUser) && (
+              <ErrorBoundary fallbackTitle="Admin Panel failed to render">
+                <AdminPanel
+                  localTradesCount={trades.length}
+                  localAccountsCount={brokerAccounts.length}
+                  onAnnouncementsChange={setAnnouncements}
+                />
               </ErrorBoundary>
             )}
           </div>

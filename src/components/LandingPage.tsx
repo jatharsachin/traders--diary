@@ -42,15 +42,15 @@ const FEATURES = [
   },
   {
     icon: <ShieldCheck size={20} />,
-    title: 'Your Data, Always Exportable',
-    desc: 'Row-level isolated cloud sync with instant JSON backup and export — your history stays yours even if a plan expires.',
+    title: '2FA Security & Always-Exportable Data',
+    desc: 'Protect your journal with Google Sign-In, TOTP Two-Factor Authentication (2FA), row-level isolation, and instant JSON export.',
   },
 ];
 
 const FAQS = [
   {
-    q: 'How does the 14-day Free Trial work?',
-    a: 'When you sign up, you automatically get 14 days of Pro features with no payment required upfront. Afterwards, you can upgrade to Pro or continue on the Free plan.',
+    q: 'How does the 1-Month (30-Day) Free Trial work?',
+    a: 'When you sign up with Email or Google, you automatically get a full 30-day (1-month) Pro trial with no card required upfront. Afterwards, you can upgrade to Pro or continue on the Free plan.',
   },
   {
     q: 'Will my old trades be deleted if my Pro plan expires?',
@@ -128,7 +128,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               onClick={() => onGetStarted('signup')}
               style={{ padding: '7px 14px', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              Start Free Trial <ArrowRight size={15} />
+              Start 1-Month Trial <ArrowRight size={15} />
             </button>
           </div>
         </div>
@@ -192,7 +192,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               onClick={() => onGetStarted('signup')}
               style={{ padding: '12px 22px', fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
-              Start 14-Day Free Trial <ArrowRight size={17} />
+              Start 1-Month Free Trial <ArrowRight size={17} />
             </button>
             <button
               type="button"
@@ -204,7 +204,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </button>
           </div>
           <p style={{ marginTop: '12px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            No card required for trial • Free plan available • Export your data anytime
+            30-Day Pro Trial • Google Sign-In &amp; 2FA Protected • Export your data anytime
           </p>
         </section>
 
@@ -244,7 +244,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
             <h2 style={{ fontSize: '1.7rem', fontWeight: 700, margin: '0 0 10px' }}>Simple, Transparent Pricing</h2>
             <p style={{ color: 'var(--text-muted)', margin: '0 0 18px', fontSize: '0.95rem' }}>
-              Start with a 14-day Pro trial. Switch or cancel anytime.
+              Start with a 1-month (30-day) Pro trial. Switch or cancel anytime.
             </p>
             <div
               style={{
@@ -340,7 +340,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                       color: 'var(--accent-primary)',
                     }}
                   >
-                    14-Day Free Trial
+                    1-Month Free Trial
                   </span>
                 </div>
                 <div style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '16px', fontVariantNumeric: 'tabular-nums' }}>
@@ -359,7 +359,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 </ul>
               </div>
               <button type="button" className="btn-primary" onClick={() => onGetStarted('signup')} style={{ width: '100%', padding: '10px' }}>
-                Start 14-Day Pro Trial
+                Start 1-Month Pro Trial
               </button>
             </div>
           </div>
