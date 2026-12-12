@@ -468,13 +468,14 @@ export default function App() {
   useEffect(() => {
     if (!sessionUser?.id) return;
     let active = true;
-    fetchMySubscriptionSnapshot(sessionUser.created_at).then((snap) => {
+    const owner = isAdminUser(sessionUser);
+    fetchMySubscriptionSnapshot(sessionUser.created_at, owner).then((snap) => {
       if (active) setSubscription(snap);
     });
     return () => {
       active = false;
     };
-  }, [sessionUser?.id, sessionUser?.created_at]);
+  }, [sessionUser]);
 
   // Global 'Ctrl+K', 'N', '/', '?', and 'Esc' keyboard shortcuts
   useEffect(() => {
@@ -872,11 +873,13 @@ export default function App() {
                 <Crown size={18} color="#10b981" aria-hidden />
               </div>
               <span className="hide-collapsed">
-                {subscription.status === 'trialing' && getTrialDaysRemaining(subscription) > 0
-                  ? `Trial (${getTrialDaysRemaining(subscription)}d)`
-                  : isProEntitled(subscription)
-                    ? 'Pro Plan'
-                    : 'Free Plan'}
+                {subscription.isOwnerLifetime || isAdminUser(sessionUser)
+                  ? 'Lifetime Pro'
+                  : subscription.status === 'trialing' && getTrialDaysRemaining(subscription) > 0
+                    ? `Trial (${getTrialDaysRemaining(subscription)}d)`
+                    : isProEntitled(subscription)
+                      ? 'Pro Plan'
+                      : 'Free Plan'}
               </span>
             </button>
 
@@ -1699,11 +1702,13 @@ export default function App() {
                 <Crown size={18} color="#10b981" aria-hidden />
               </div>
               <span className="hide-collapsed">
-                {subscription.status === 'trialing' && getTrialDaysRemaining(subscription) > 0
-                  ? `Trial (${getTrialDaysRemaining(subscription)}d)`
-                  : isProEntitled(subscription)
-                    ? 'Pro Plan'
-                    : 'Free Plan'}
+                {subscription.isOwnerLifetime || isAdminUser(sessionUser)
+                  ? 'Lifetime Pro'
+                  : subscription.status === 'trialing' && getTrialDaysRemaining(subscription) > 0
+                    ? `Trial (${getTrialDaysRemaining(subscription)}d)`
+                    : isProEntitled(subscription)
+                      ? 'Pro Plan'
+                      : 'Free Plan'}
               </span>
             </button>
 

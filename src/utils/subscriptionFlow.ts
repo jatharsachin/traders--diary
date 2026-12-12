@@ -4,6 +4,7 @@ import { getTrialDaysRemaining, isProEntitled, type SubscriptionSnapshot } from 
 export interface ExtendedSubscriptionSnapshot extends SubscriptionSnapshot {
   billingCycle?: 'quarterly' | 'yearly' | null;
   autopayEnabled?: boolean;
+  isOwnerLifetime?: boolean;
 }
 
 export interface RenewalReminderState {
@@ -30,7 +31,7 @@ export function getRenewalReminderState(
   sub: ExtendedSubscriptionSnapshot | null | undefined,
   nowMs: number = Date.now()
 ): RenewalReminderState {
-  if (!sub) {
+  if (!sub || sub.isOwnerLifetime) {
     return { showReminder: false, daysLeft: 0, kind: 'ok', message: '' };
   }
 
@@ -89,14 +90,21 @@ export function getRenewalReminderState(
   return { showReminder: false, daysLeft: 0, kind: 'ok', message: '' };
 }
 
-export async function fetchMySubscriptionSnapshot(userCreatedAt?: string | null): Promise<ExtendedSubscriptionSnapshot> {
+export async function fetchMySubscriptionSnapshot(
+  userCreatedAt?: string | null,
+  isOwner: boolean = false
+): Promise<ExtendedSubscriptionSnapshot> {
+  if (isOwner) {
+    return { plan: 'pro', status: 'active', currentPeriodEnd: null, isOwnerLifetime: true };
+  }
+
   const client = getSupabaseClient();
   const fallbackTrialEnd = userCreatedAt
     ? new Date(Date.parse(userCreatedAt) + 30 * 24 * 60 * 60 * 1000).toISOString()
     : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
   if (!client) {
-    return { plan: 'free', status: 'trialing', trialEndsAt: fallbackTrialEnd };
+    return { plan: 'pro', status: 'active', currentPeriodEnd: null, isOwnerLifetime: true };
   }
 
   try {
@@ -116,10 +124,11 @@ export async function fetchMySubscriptionSnapshot(userCreatedAt?: string | null)
       };
     }
   } catch {
-    // Table may not yet exist in personal DB; fall back safely without writing
+    // Table may not yet exist in personal DB; fall back safely without nagging
   }
 
-  return { plan: 'free', status: 'trialing', trialEndsAt: fallbackTrialEnd };
+  // Personal / non-commercial DB fallback: never nag existing personal user to pay
+  return { plan: 'pro', status: 'active', currentPeriodEnd: null, isOwnerLifetime: true };
 }
 
 export function loadRazorpayCheckoutScript(): Promise<boolean> {
