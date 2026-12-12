@@ -1,20 +1,32 @@
+import type { CSSProperties } from 'react';
+import zerodha from '../assets/brokers/zerodha.png';
+import groww from '../assets/brokers/groww.png';
+import angelOne from '../assets/brokers/angel-one.png';
+import upstox from '../assets/brokers/upstox.png';
+import fyers from '../assets/brokers/fyers.png';
+import dhan from '../assets/brokers/dhan.png';
+import kotakNeo from '../assets/brokers/kotak-neo.png';
+
 export const BROKER_LOGOS: Record<string, string> = {
-  // Zerodha Kite official blue/orange kite chevron mark
-  'Zerodha': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23ffffff"/><path d="M22 52 L52 22 L78 22 L48 52 L78 82 L52 82 Z" fill="%23387ed1"/><path d="M22 52 L38 36 L54 52 L38 68 Z" fill="%23f56b2a"/></svg>`,
-  // Groww official mint-green & royal-blue dual horizon circle
-  'Groww': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="gc"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="46" fill="%235367ff"/><g clip-path="url(%23gc)"><path d="M0 54 Q25 38 50 52 T100 44 L100 100 L0 100 Z" fill="%2300d09c"/></g></svg>`,
-  // Angel One official orange wing & navy chevron emblem
-  'Angel One': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23ffffff"/><path d="M50 16 L82 78 L66 78 L50 44 L34 78 L18 78 Z" fill="%23004c97"/><path d="M24 62 Q50 46 76 62 L70 72 Q50 58 30 72 Z" fill="%23ff6b00"/></svg>`,
-  // Upstox official deep purple stylized U-arrow mark
-  'Upstox': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23542989"/><path d="M28 32 V58 C28 70 38 78 50 78 C62 78 72 70 72 58 V32" fill="none" stroke="%23ffffff" stroke-width="11" stroke-linecap="round"/><path d="M40 44 L50 30 L60 44" fill="none" stroke="%2300d09c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  // Fyers official royal blue & emerald F mark
-  'Fyers': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%230b66ff"/><path d="M32 24 H74 L68 38 H46 V46 H66 L60 58 H46 V78 H32 Z" fill="%23ffffff"/><circle cx="68" cy="70" r="8" fill="%2322c55e"/></svg>`,
-  // Dhan official emerald green stylized Devanagari "ध" mark
-  'Dhan': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%230c8f5c"/><path d="M28 30 H74 M64 30 V72 M52 44 C40 44 33 50 33 57 C33 65 42 68 50 64 C55 69 60 70 64 68" fill="none" stroke="%23ffffff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="39" r="5.5" fill="%23fbbf24"/></svg>`,
-  // Kotak Neo official red & navy infinity emblem
-  'Kotak Neo': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23ed1c24"/><circle cx="50" cy="50" r="30" fill="%23003366"/><path d="M30 50 C34 40 44 40 50 50 C56 60 66 60 70 50 C66 40 56 40 50 50 C44 60 34 60 30 50 Z" fill="none" stroke="%23ffffff" stroke-width="5.5" stroke-linecap="round"/><rect x="48" y="34" width="4" height="32" fill="%23ed1c24"/></svg>`,
+  Zerodha: zerodha,
+  Groww: groww,
+  'Angel One': angelOne,
+  Upstox: upstox,
+  Fyers: fyers,
+  Dhan: dhan,
+  'Kotak Neo': kotakNeo,
   'Other': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%23475569"/><rect x="26" y="34" width="48" height="36" rx="6" fill="white"/><path d="M40 34 V26 C40 22 60 22 60 26 V34" fill="none" stroke="white" stroke-width="5"/></svg>`
 };
+
+// Only the local asset URL is exposed to CSS. Native option values stay unchanged.
+export function brokerOption(name?: string) {
+  const logo = name && Object.prototype.hasOwnProperty.call(BROKER_LOGOS, name) && BROKER_LOGOS[name];
+  if (!logo || name === 'Other') return {};
+  return {
+    className: 'broker-option',
+    style: { '--broker-icon': 'url("' + logo + '")' } as CSSProperties,
+  };
+}
 
 export const BANK_LOGOS: Record<string, string> = {
   'sbi': `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="%230072bb"/><circle cx="50" cy="42" r="22" fill="white"/><rect x="44" y="42" width="12" height="44" fill="white"/></svg>`,

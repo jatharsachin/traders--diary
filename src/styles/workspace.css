@@ -322,3 +322,21 @@
 .trade-options-input input { flex: 1; min-width: 0; }
 button.trade-choice { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
 button.trade-choice > :is(svg, div) { flex-shrink: 0; }
+
+.broker-charge-icon,
+select option.broker-option::before {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 20%;
+  background: white;
+  object-fit: contain;
+  padding: 1px;
+}
+@supports (appearance: base-select) {
+  select option.broker-option::before {
+    content: '';
+    box-sizing: border-box;
+    background: white var(--broker-icon) center / 14px 14px no-repeat;
+  }
+}

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Broker, BrokerChargesConfig } from '../types';
 import { filterTradesByFY } from '../utils/fyHelper';
-import { BROKER_LOGOS, getBankLogoSvg } from '../utils/brandLogos';
+import { brokerOption, BROKER_LOGOS, getBankLogoSvg } from '../utils/brandLogos';
 import { syncMetaToCloud, syncTradeToCloud } from '../utils/supabaseClient';
 import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, parseDhanTradebook } from '../utils/statementParser';
 import {
@@ -62,10 +62,10 @@ function BrokerLogoIcon({ broker }: { broker: Broker }) {
         style={{
           width: '16px',
           height: '16px',
-          borderRadius: '50%',
+          borderRadius: '20%',
           objectFit: 'contain',
           background: '#fff',
-          padding: '1.5px',
+          padding: '1px',
           border: '1px solid var(--border-color)'
         }}
       />
@@ -978,14 +978,9 @@ export function ProfileSettingsModal({
                     <div className="form-group" style={{ marginBottom: 0, flex: 1, minWidth: '100px' }}>
                       <label style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Broker</label>
                       <select value={newAccBroker} onChange={(e) => setNewAccBroker(e.target.value as Broker)} className="form-select" style={{ height: '28px', fontSize: '0.72rem', padding: '2px 8px' }}>
-                        <option value="Zerodha">🪁 Zerodha</option>
-                        <option value="Groww">🌿 Groww</option>
-                        <option value="Angel One">😇 Angel One</option>
-                        <option value="Upstox">📈 Upstox</option>
-                        <option value="Fyers">Fyers</option>
-                        <option value="Dhan">🎯 Dhan</option>
-                        <option value="Kotak Neo">🦁 Kotak Neo</option>
-                        <option value="Other">💼 Other</option>
+                        {Object.keys(BROKER_LOGOS).map(name => (
+                          <option key={name} value={name} {...brokerOption(name)}>{name}</option>
+                        ))}
                       </select>
                     </div>
                     <div className="form-group" style={{ marginBottom: 0, flex: 2, minWidth: '120px' }}>
@@ -1178,6 +1173,7 @@ export function ProfileSettingsModal({
                           className={`btn ${selectedChargesBroker === b ? 'btn-primary' : 'btn-secondary'}`}
                           style={{ border: 'none', justifyContent: 'flex-start', padding: '6px 10px', fontSize: '0.72rem', height: '28px' }}
                         >
+                          <img src={BROKER_LOGOS[b]} alt="" className="broker-charge-icon" />
                           {b}
                         </button>
                       ))}
@@ -1924,9 +1920,9 @@ export function ProfileSettingsModal({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
                       <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-dim)' }}>Select Format:</span>
                       <select value={importFormat} onChange={(e) => setImportFormat(e.target.value as any)} className="form-select" style={{ fontSize: '0.75rem', height: '32px', padding: '4px 8px' }}>
-                        <option value="Zerodha">Zerodha Tradebook CSV (Kite / Console)</option>
-                        <option value="Dhan">Dhan Tradebook CSV</option>
-                        <option value="KotakNeo">Kotak Neo Transaction Statement (Excel Columns)</option>
+                        <option value="Zerodha" {...brokerOption('Zerodha')}>Zerodha Tradebook CSV (Kite / Console)</option>
+                        <option value="Dhan" {...brokerOption('Dhan')}>Dhan Tradebook CSV</option>
+                        <option value="KotakNeo" {...brokerOption('Kotak Neo')}>Kotak Neo Transaction Statement (Excel Columns)</option>
                       </select>
                     </div>
 

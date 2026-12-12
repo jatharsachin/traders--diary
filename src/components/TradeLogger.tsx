@@ -1,3 +1,4 @@
+import { brokerOption } from '../utils/brandLogos';
 import { exitDialog, slideSelection } from '../utils/motion';
 import { TradeOptionEditor, useTradeChoices } from './ui/TradeOptionEditor';
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -1568,7 +1569,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                           ? brokerAccounts.filter(a => a.active && (selectedIds.includes(a.id) || a.id === formData.brokerAccountId))
                           : brokerAccounts.filter(a => a.active);
                         return visibleAccounts.map((acc) => (
-                          <option key={acc.id} value={acc.id}>
+                          <option key={acc.id} value={acc.id} {...brokerOption(acc.broker)}>
                             {acc.accountName} ({acc.broker})
                           </option>
                         ));

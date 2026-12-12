@@ -152,7 +152,7 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                     <img 
                       src={BROKER_LOGOS[stat.brokerName] || BROKER_LOGOS['Other']} 
                       alt={stat.brokerName} 
-                      style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'contain', background: '#fff', padding: '1px', border: '1px solid var(--border-color)' }} 
+                      style={{ width: '18px', height: '18px', borderRadius: '20%', objectFit: 'contain', background: '#fff', padding: '1px', border: '1px solid var(--border-color)' }}
                     />
                     <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)', letterSpacing: '-0.01em' }}>{stat.name}</strong>
                   </div>

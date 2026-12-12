@@ -8,7 +8,7 @@ import {
   RefreshCw, Save, Eye, EyeOff
 } from 'lucide-react';
 import logoImg from '../assets/tradediary_logo.webp';
-import { BROKER_LOGOS } from '../utils/brandLogos';
+import { brokerOption, BROKER_LOGOS } from '../utils/brandLogos';
 import {
   loadQuoteCache,
   syncQuotesToCache,
@@ -415,7 +415,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                   <select value={invBroker} onChange={(e) => setInvBroker(e.target.value)} className="form-input" style={{ height: '32px', padding: '0 8px' }}>
                     <option value="Other">Other / External</option>
                     {brokerAccounts.map((acc) => (
-                      <option key={acc.id} value={acc.broker}>
+                      <option key={acc.id} value={acc.broker} {...brokerOption(acc.broker)}>
                         {acc.broker} ({acc.accountName})
                       </option>
                     ))}
@@ -588,7 +588,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                                 <img 
                                   src={BROKER_LOGOS[brokerName] || BROKER_LOGOS['Other']} 
                                   alt={brokerName} 
-                                  style={{ width: '15px', height: '15px', borderRadius: '50%', objectFit: 'contain', background: '#fff', padding: '1px', border: '1px solid var(--border-color)' }} 
+                                  style={{ width: '15px', height: '15px', borderRadius: '20%', objectFit: 'contain', background: '#fff', padding: '1px', border: '1px solid var(--border-color)' }}
                                 />
                                 <span>{acc ? `${acc.accountName} (${brokerName})` : brokerName}</span>
                               </span>
@@ -675,7 +675,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                                 <img 
                                   src={BROKER_LOGOS[brokerName] || BROKER_LOGOS['Other']} 
                                   alt={brokerName} 
-                                  style={{ width: '15px', height: '15px', borderRadius: '50%', objectFit: 'contain', background: '#fff', padding: '1px', border: '1px solid var(--border-color)' }} 
+                                  style={{ width: '15px', height: '15px', borderRadius: '20%', objectFit: 'contain', background: '#fff', padding: '1px', border: '1px solid var(--border-color)' }}
                                 />
                                 <span>{acc ? `${acc.accountName} (${brokerName})` : brokerName}</span>
                               </span>

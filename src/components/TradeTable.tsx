@@ -1,3 +1,4 @@
+import { brokerOption } from '../utils/brandLogos';
 import { exitMenu, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import { Fragment, useState, useMemo } from 'react';
@@ -983,7 +984,7 @@ export function TradeTable({
               >
                 <option value="All">All Brokers</option>
                 {activeBrokers.map((b) => (
-                  <option key={b} value={b}>{b}</option>
+                  <option key={b} value={b} {...brokerOption(b)}>{b}</option>
                 ))}
               </select>
             </div>

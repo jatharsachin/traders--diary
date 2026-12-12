@@ -97,7 +97,7 @@ export function AccountFilterDropdown({
             <img 
               src={logo} 
               alt={matched.broker} 
-              style={{ width: '16px', height: '16px', borderRadius: '50%', objectFit: 'contain', background: '#fff', padding: '1px' }} 
+              style={{ width: '16px', height: '16px', borderRadius: '20%', objectFit: 'contain', background: '#fff', padding: '1px' }}
             />
           )
         };
@@ -311,10 +311,10 @@ export function AccountFilterDropdown({
                     style={{ 
                       width: '20px', 
                       height: '20px', 
-                      borderRadius: '50%', 
+                      borderRadius: '20%',
                       objectFit: 'contain', 
                       background: '#fff', 
-                      padding: '1.5px',
+                      padding: '1px',
                       border: '1px solid var(--border-color)',
                       flexShrink: 0
                     }} 

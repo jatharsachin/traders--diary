@@ -41,7 +41,7 @@ export function BrokerBadge({ broker }: { broker?: Broker }) {
         style={{
           width: '13px',
           height: '13px',
-          borderRadius: '50%',
+          borderRadius: '20%',
           objectFit: 'contain',
           background: '#fff',
           padding: '1px',

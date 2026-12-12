@@ -9,7 +9,7 @@ import {
   Coins, TrendingUp, TrendingDown, Wallet, Scale, Landmark, ArrowDownLeft, ArrowUpRight
 } from 'lucide-react';
 import { filterTradesByFY, formatTimeToAMPM, formatLocalYYYYMMDD } from '../utils/fyHelper';
-import { getBankLogoSvg } from '../utils/brandLogos';
+import { brokerOption, getBankLogoSvg } from '../utils/brandLogos';
 import type { BankTransaction } from '../types';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
@@ -920,7 +920,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                 >
                   <option value="All">All Brokers</option>
                   {activeBrokers.map(b => (
-                    <option key={b} value={b}>{b}</option>
+                    <option key={b} value={b} {...brokerOption(b)}>{b}</option>
                   ))}
                 </select>
               )}
@@ -1823,7 +1823,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                   <select value={adjBrokerAccId} onChange={(e) => setAdjBrokerAccId(e.target.value)} className="form-select" required>
                     <option value="">Select Account</option>
                     {brokerAccounts.filter(a => a.active).map(acc => (
-                      <option key={acc.id} value={acc.id}>{acc.accountName || 'Account'} ({acc.broker || 'Broker'})</option>
+                      <option key={acc.id} value={acc.id} {...brokerOption(acc.broker)}>{acc.accountName || 'Account'} ({acc.broker || 'Broker'})</option>
                     ))}
                   </select>
                 </div>
@@ -1947,7 +1947,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                     >
                       <option value="">Select Account</option>
                       {brokerAccounts.filter(a => a.active).map(a => (
-                        <option key={a.id} value={a.id}>{a.accountName || 'Account'} ({a.broker || 'Broker'})</option>
+                        <option key={a.id} value={a.id} {...brokerOption(a.broker)}>{a.accountName || 'Account'} ({a.broker || 'Broker'})</option>
                       ))}
                     </select>
                   </div>
@@ -2064,7 +2064,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                     >
                       <option value="">Select Account</option>
                       {brokerAccounts.filter(a => a.active).map(a => (
-                        <option key={a.id} value={a.id}>{a.accountName || 'Account'} ({a.broker || 'Broker'})</option>
+                        <option key={a.id} value={a.id} {...brokerOption(a.broker)}>{a.accountName || 'Account'} ({a.broker || 'Broker'})</option>
                       ))}
                     </select>
                   </div>
@@ -2328,7 +2328,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                     >
                       <option value="">Select Broker Account</option>
                       {brokerAccounts.filter(a => a.active).map(acc => (
-                        <option key={acc.id} value={acc.id}>
+                        <option key={acc.id} value={acc.id} {...brokerOption(acc.broker)}>
                           {acc.accountName || 'Account'} ({acc.broker || 'Broker'})
                         </option>
                       ))}
