@@ -272,14 +272,14 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
   const totalAllocationWealth = pieChartData.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="animate-tab-panel grid-2col-12-2" style={{ alignItems: 'start', gap: '24px' }}>
+    <div className="animate-tab-panel grid-2col-12-2" style={{ alignItems: 'start', gap: '14px' }}>
       
       {/* Left Column: Wealth Metrics, Allocation Pie Chart & Calculators */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         
         {/* Wealth overview */}
-        <div className="glass-card" style={{ padding: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+        <div className="glass-card" style={{ padding: '12px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
             <div style={{
               width: '40px',
               height: '40px',
@@ -300,7 +300,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
             </div>
           </div>
 
-          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
               <span style={{ color: 'var(--text-muted)' }}>Trading Capital:</span>
               <strong style={{ fontFamily: 'var(--font-mono)' }}>₹{isPnlVisible ? Math.round(currentCapital).toLocaleString('en-IN') : '••••'}</strong>
@@ -319,12 +319,12 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
         </div>
 
         {/* Allocation Pie Chart */}
-        <div className="glass-card" style={{ padding: '20px', position: 'relative', overflow: 'hidden' }}>
+        <div className="glass-card" style={{ padding: '12px 14px', position: 'relative', overflow: 'hidden' }}>
           <h3 style={{ fontSize: '0.88rem', fontWeight: 700, marginBottom: '12px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <BarChart2 size={15} color="var(--primary)" />
             Asset Allocation Ratio
           </h3>
-          <div style={{ height: '145px' }}>
+          <div style={{ height: pieChartData.length ? '126px' : 'auto' }}>
             {pieChartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>

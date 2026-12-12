@@ -1,5 +1,5 @@
 ﻿.btn.theme-switch {
-  width: 34px;
+  width: 32px;
   min-height: 32px;
   padding: 0;
   color: var(--text);
@@ -32,7 +32,7 @@
   background: var(--surface-elevated);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   font-size: var(--text-sm);
   padding: 6px 9px;
   cursor: pointer;
@@ -83,3 +83,253 @@
   .theme-switch, .widget-editor, .widget-head, .analytics-filters { display: none !important; }
   .analytics-table { overflow: visible; max-height: none; }
 }
+
+/* Trade logs and Day Book share a dense, tabular layout. */
+.logs-panel { padding: 12px 14px; container-type: inline-size; }
+.logs-panel h2 { font-size: 1.15rem; letter-spacing: -0.02em; }
+.log-totals {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.trade-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.daybook-totals { grid-template-columns: 1fr 1fr 1fr 1.28fr 1fr; }
+.journal-metric {
+  --metric-color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 9px 12px;
+  background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.journal-metric[data-tone="profit"] { --metric-color: var(--profit); }
+.journal-metric[data-tone="loss"] { --metric-color: var(--loss); }
+.journal-metric[data-tone="warning"] { --metric-color: var(--warning); }
+.journal-metric[data-tone="accent"] { --metric-color: var(--accent-light); background: var(--accent-subtle); }
+.journal-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--metric-color);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.journal-figure { display: grid; gap: 2px; font-size: var(--text-xs); line-height: 1.25; color: var(--muted); }
+.journal-figure strong { font: 650 1rem/1.2 var(--font-mono); color: var(--metric-color); }
+.journal-metric small { grid-column: 1 / -1; font-size: 0.7rem; line-height: 1.3; color: var(--dim); }
+.posting-details svg { vertical-align: -1px; }
+@container (min-width: 1080px) {
+  .trade-totals .journal-metric { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .trade-totals small { grid-column: 3; max-width: 130px; text-align: right; }
+}
+@container (max-width: 960px) {
+  .daybook-totals { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .daybook-totals > div { grid-column: span 2; }
+  .daybook-totals > div:nth-child(n+4) { grid-column: span 3; }
+}
+@container (max-width: 600px) {
+  .log-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .log-totals { gap: 6px; }
+  .log-totals > .journal-metric:nth-child(n) { grid-column: auto; padding: 7px 8px; gap: 4px; }
+  .daybook-totals .journal-metric:last-child strong { margin-left: auto; }
+  .log-totals.trade-totals > .journal-metric:first-child, .log-totals.daybook-totals > .journal-metric:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+  }
+  .journal-metric:first-child small { margin-left: auto; text-align: right; }
+  .journal-icon { width: 22px; height: 22px; border-radius: 6px; }
+  .journal-icon svg { width: 14px; }
+  .journal-figure { display: contents; }
+  .journal-figure strong { grid-column: 1 / -1; font-size: 0.91rem; }
+}
+
+@media screen {
+  .journal-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-sm);
+    line-height: 1.28;
+    background: var(--surface);
+  }
+  .journal-table .sticky-table-header th {
+    padding: 9px 10px;
+    font-size: 0.69rem;
+    letter-spacing: 0.045em;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  .journal-table th + th { border-left: 1px solid var(--border); }
+  .journal-table tbody td:not([colspan]) {
+    padding: 5px 10px;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .journal-table tbody tr:nth-child(even) > td:not([rowspan]) {
+    background-color: var(--surface-subtle);
+  }
+  .journal-table tbody tr:hover > td:not([rowspan]) {
+    background-color: var(--surface-hover);
+  }
+  .journal-table td .badge { box-shadow: none !important; }
+  .trade-table-desktop td > div { line-height: 1.25; }
+  .trade-table-desktop td > div + div { margin-top: 1px !important; }
+  .trade-table-desktop td { white-space: nowrap; }
+  .trade-table-desktop td[colspan], .trade-table-desktop td > div:has(.badge) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .daybook-scroll {
+    background: var(--surface);
+    max-height: 74vh;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .daybook-table { min-width: 940px; }
+  .daybook-table th:nth-last-child(-n+3) { text-align: right; }
+  .daybook-table th:not(:nth-child(3)) { width: 1%; }
+  .daybook-table td:not(.posting-info, [colspan]) { white-space: nowrap; }
+  .daybook-table .posting-date {
+    font-weight: 650;
+    background: var(--surface-elevated);
+    border-right: 1px solid var(--border);
+  }
+  .daybook-table tbody .posting-date[rowspan] { vertical-align: top; }
+  .posting-date span { position: sticky; top: 40px; }
+  .daybook-tools { max-width: 100%; }
+  .posting-time, .posting-broker { font-size: var(--text-xs); color: var(--muted); }
+  .posting-time span { display: block; color: var(--dim); }
+  .posting-body { min-width: 0; flex: 1; }
+  .posting-details { display: flex; align-items: center; gap: 3px 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .posting-note { margin-top: 2px; font-size: var(--text-xs); color: var(--muted); }
+  .posting-note summary { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .posting-note summary::before { content: '›'; color: var(--accent-light); font-weight: 700; }
+  .posting-note summary span { flex: 1; width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .posting-note[open] summary::before { transform: rotate(90deg); }
+  .posting-note[open] summary span { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .daybook-table tfoot td { background: var(--surface-elevated); font-weight: 600; }
+  .daybook-table .posting-info .btn { flex-shrink: 0; }
+  [data-density="compact"] .journal-table tbody td:not([colspan]) { padding-block: 3px !important; }
+}
+@media screen and (max-width: 639px) {
+  .logs-panel { padding: 10px; }
+  .daybook-table { min-width: 800px; }
+  .daybook-tools > div:first-child { width: 100%; min-width: 0; }
+  .daybook-tools > div:first-child > * { flex: 1 1 auto; min-width: 0; }
+  .daybook-tools > div:first-child > div { min-width: 0; max-width: 100%; }
+  .daybook-tools .tdp-select { flex-grow: 1; }
+  .daybook-tools input[type="date"] { min-width: 0; width: 100% !important; }
+}
+
+/* Navigation and responsive page controls */
+.sidebar-menu .sidebar-tab-btn[aria-current] svg { stroke-width: 2.1; }
+.sidebar-menu .sidebar-tab-btn[aria-current] .sidebar-icon-pod {
+  color: var(--accent-light);
+}
+.setup-layout > *, .guide-modules, .guide-modules button { min-width: 0; }
+.setup-layout .custom-table :is(td, th) { padding: 9px 10px; }
+.ledger-daily { overflow-x: auto; }
+.calendar-panel { padding: 14px 16px; }
+.calendar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.calendar-controls > div { flex: 1 1 auto; min-width: 0; }
+
+@media screen and (max-width: 768px) {
+  .calendar-panel { padding: 10px; }
+  .calendar-controls {
+    justify-content: center;
+    width: 100%;
+    gap: 6px;
+  }
+  .calendar-controls > div { display: contents !important; }
+  .calendar-controls > button:first-child { order: -3; }
+  .calendar-controls > div > span:first-child { order: -2; flex: 1 1 calc(100% - 110px); }
+  .calendar-controls > button:nth-child(3) { order: -1; }
+  .calendar-controls > button:nth-child(n+4) { margin: 0 !important; flex: 1 1 140px; }
+  .calendar-controls > div > .badge { padding-inline: 6px !important; }
+  .calendar-dates { width: 100%; }
+  .calendar-dates > span:first-child { flex-basis: 100%; }
+  .calendar-dates input { min-width: 0; flex: 1 1 0; }
+  .calendar-panel .calendar-day { min-width: 0; }
+  .calendar-panel .calendar-day .calendar-tooltip { display: none; }
+  .calendar-panel .calendar-grid .day-pnl { align-items: center !important; white-space: normal; }
+  .calendar-panel .calendar-grid .pnl-mobile { font-size: clamp(8px, 2.2vw, 11px); }
+  .calendar-panel .day-charges { padding: 2px 6px; }
+  .calendar-panel .day-holiday-label { white-space: normal; overflow-wrap: anywhere; }
+  .guide-modules { max-width: 100% !important; padding: 9px !important; }
+  .guide-modules button { white-space: normal; }
+  .setup-layout .table-container { overflow-x: auto; }
+}
+
+.calendar-stats { display: flex; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+.calendar-rows .custom-table :is(th, td) { white-space: nowrap; }
+@media screen and (max-width: 639px) {
+  .calendar-rows .custom-table :is(th, td) { padding: 8px !important; font-size: var(--text-xs); }
+  .calendar-stats { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .calendar-stats > div { min-width: 0 !important; }
+  .calendar-stats > div > span { white-space: normal !important; overflow-wrap: anywhere; }
+}
+
+/* Summary cards grow with the value and its explanation. */
+.summary-grid {
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.summary-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.summary-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tax-totals > div { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.tax-totals svg { flex-shrink: 0; }
+.dashboard-metric-group-grid > .metric-card {
+  min-height: 0;
+  padding: 9px 12px !important;
+  line-height: 1.3;
+  gap: 3px;
+  justify-content: center;
+  cursor: default;
+}
+.dashboard-metric-group-grid .metric-title { margin-bottom: 0; }
+.dashboard-metric-group-grid .metric-value { font-size: 1.1rem !important; }
+.dashboard-metric-group-grid .metric-subtext { font-size: 0.7rem; }
+@media (min-width: 761px) and (max-width: 939px), (min-width: 1025px) and (max-width: 1199px) {
+  .summary-five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .summary-five > div { grid-column: span 2; }
+  .summary-five > div:nth-child(n+4) { grid-column: span 3; }
+}
+@media (max-width: 760px) {
+  .summary-five, .summary-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-five > div:last-child { grid-column: 1 / -1; }
+  .summary-grid .journal-metric { padding: 7px 9px; gap: 4px 6px; }
+  .summary-grid .journal-icon { width: 23px; height: 23px; border-radius: 7px; }
+  .summary-grid .journal-icon svg { width: 15px; }
+  .summary-grid .journal-figure { display: contents; }
+  .summary-grid .journal-figure strong { grid-column: 1 / -1; font-size: 0.94rem; }
+  .summary-five > div:last-child .journal-figure strong { grid-column: 3; }
+  .summary-five > div:last-child { grid-template-columns: auto 1fr auto; }
+  .tax-totals > div { padding: 8px 10px !important; }
+  .dashboard-metric-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dashboard-metric-group-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+.trade-options { margin-bottom: 8px; }
+.trade-options-title, .trade-options-input { display: flex; align-items: center; gap: 8px; }
+.trade-options-title { flex-wrap: wrap; }
+.trade-options-title .btn { margin-left: auto; width: 30px; height: 30px; padding: 0; border-radius: 50%; color: var(--primary); }
+.trade-options-input { margin-top: 6px; }
+.trade-options-input input { flex: 1; min-width: 0; }
+button.trade-choice { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
+button.trade-choice > :is(svg, div) { flex-shrink: 0; }

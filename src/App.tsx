@@ -20,8 +20,8 @@ import { AccountFilterDropdown } from './components/AccountFilterDropdown';
 import { Modal } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
-  BookOpen, BookOpenCheck, Menu, HelpCircle, FileSpreadsheet, NotebookPen,
-  CalendarRange, ScrollText, Target, Landmark, LifeBuoy, TrendingUp, TrendingDown, FileText
+  BookOpen, BookOpenCheck, Menu, HelpCircle, NotebookPen,
+  BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
@@ -200,6 +200,7 @@ export default function App() {
     return localStorage.getItem('traders_diary_sidebar_collapsed') === 'true';
   });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+  const sidebarCompact = isSidebarCollapsed && !isMobileSidebarOpen;
   const hasAutoSyncedInvestments = useRef(false);
 
   // Nifty live index ticker via /api/yahoo-proxy (starts as null -> "--")
@@ -428,6 +429,7 @@ export default function App() {
         if (isProfileSettingsOpen) { setIsProfileSettingsOpen(false); return; }
         if (isDailyNotesOpen) { setIsDailyNotesOpen(false); return; }
         if (isCapitalModalOpen) { setIsCapitalModalOpen(false); return; }
+        setIsMobileSidebarOpen(false);
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -499,6 +501,7 @@ export default function App() {
   };
 
   const handleNewTrade = () => {
+    setIsMobileSidebarOpen(false);
     setEditTradeId(null);
     setDuplicateTradeId(null);
     setIsLoggerOpen(true);
@@ -527,10 +530,10 @@ export default function App() {
 
       {/* Sidebar (Left side menu) */}
       {!useTwoRowHeader && (
-        <aside className={`app-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isMobileSidebarOpen ? 'mobile-open' : ''}`}>
+        <aside id="diary-sidebar" className={`app-sidebar ${sidebarCompact ? 'collapsed' : ''} ${isMobileSidebarOpen ? 'mobile-open' : ''}`}>
           {/* Top brand & toggle row */}
           <div className="sidebar-brand" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', borderBottom: '1.5px solid var(--border-color)', paddingBottom: '12px', flexShrink: 0 }}>
-            {isSidebarCollapsed ? (
+            {sidebarCompact ? (
               <button 
                 onClick={() => {
                   setIsSidebarCollapsed(false);
@@ -582,13 +585,14 @@ export default function App() {
                 </div>
                 <button 
                   onClick={() => {
+                    if (isMobileSidebarOpen) { setIsMobileSidebarOpen(false); return; }
                     setIsSidebarCollapsed(true);
                     localStorage.setItem('traders_diary_sidebar_collapsed', 'true');
                   }}
                   style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--primary)', padding: '4px', display: 'flex', alignItems: 'center' }}
-                  title="Collapse Sidebar"
+                  title={isMobileSidebarOpen ? "Close menu" : "Collapse Sidebar"}
                 >
-                  <Menu size={22} />
+                  {isMobileSidebarOpen ? <X size={21} /> : <Menu size={22} />}
                 </button>
               </div>
             )}
@@ -598,26 +602,26 @@ export default function App() {
           <button 
             className={`sidebar-tab-btn sidebar-log-trade-btn ${isLoggerOpen ? 'active' : ''}`}
             style={{ 
-              width: isSidebarCollapsed ? '36px' : '100%', 
+              width: sidebarCompact ? '36px' : '100%',
               height: '38px', 
-              borderRadius: isSidebarCollapsed ? '50%' : '9999px', 
+              borderRadius: sidebarCompact ? '50%' : '9999px',
               fontSize: '0.86rem', 
               fontWeight: 700,
               fontFamily: 'var(--font-sidebar)',
               letterSpacing: '-0.01em',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: isSidebarCollapsed ? 'center' : 'flex-start',
-              gap: isSidebarCollapsed ? '0' : '10px',
+              justifyContent: sidebarCompact ? 'center' : 'flex-start',
+              gap: sidebarCompact ? '0' : '10px',
               marginTop: '4px',
               flexShrink: 0,
-              padding: isSidebarCollapsed ? '0' : '0 14px',
+              padding: sidebarCompact ? '0' : '0 14px',
             }} 
             onClick={handleNewTrade}
             title="Log Trade (N)"
           >
             <Plus size={18} color="currentColor" />
-            {!isSidebarCollapsed && (
+            {!sidebarCompact && (
               <>
                 <span>Log Trade</span>
                 <span className="sidebar-kbd-shortcut">N</span>
@@ -635,42 +639,46 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('dashboard'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'dashboard' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'dashboard' ? 'active' : '')}
               title="Dashboard"
             >
               <div className="sidebar-icon-pod">
-                <LayoutDashboard size={16} />
+                <LayoutDashboard size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Dashboard</span>
             </button>
             <button 
               onClick={() => { setActiveTab('calendar'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'calendar' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'calendar' ? 'active' : '')}
               title="Calendar"
             >
               <div className="sidebar-icon-pod">
-                <Calendar size={16} />
+                <CalendarDays size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Calendar</span>
             </button>
             <button 
               onClick={() => { setActiveTab('daybook'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'daybook' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'daybook' ? 'active' : '')}
               title="Day Book"
             >
               <div className="sidebar-icon-pod">
-                <CalendarRange size={16} />
+                <BookOpenText size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Day Book</span>
             </button>
 
             <button 
               onClick={() => { setActiveTab('logs'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'logs' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'logs' ? 'active' : '')}
               title="Logs"
             >
               <div className="sidebar-icon-pod">
-                <ScrollText size={16} />
+                <ListOrdered size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Logs</span>
               <span className="hide-collapsed sidebar-counter-badge">
@@ -679,11 +687,12 @@ export default function App() {
             </button>
             <button 
               onClick={() => { setActiveTab('mistakes'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'mistakes' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'mistakes' ? 'active' : '')}
               title="Journal & Notes"
             >
               <div className="sidebar-icon-pod">
-                <BookOpenCheck size={16} />
+                <NotebookPen size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Journal & Notes</span>
             </button>
@@ -696,33 +705,25 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('ledger'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'ledger' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'ledger' ? 'active' : '')}
               title="Ledger"
             >
               <div className="sidebar-icon-pod">
-                <Receipt size={16} />
+                <Wallet size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Ledger</span>
             </button>
             <button 
               onClick={() => { setActiveTab('account'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'account' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'account' ? 'active' : '')}
               title="Investments"
             >
               <div className="sidebar-icon-pod">
-                <Briefcase size={16} />
+                <ChartPie size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Investments</span>
-            </button>
-            <button 
-              onClick={() => { setActiveTab('contractNotes'); setIsMobileSidebarOpen(false); }} 
-              className={"sidebar-tab-btn " + (activeTab === 'contractNotes' ? 'active' : '')}
-              title="Contract Notes"
-            >
-              <div className="sidebar-icon-pod">
-                <FileSpreadsheet size={16} />
-              </div>
-              <span className="hide-collapsed">Contract Notes</span>
             </button>
 
             {/* Analysis & Config */}
@@ -733,21 +734,23 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('strategies'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'strategies' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'strategies' ? 'active' : '')}
               title="Setups"
             >
               <div className="sidebar-icon-pod">
-                <Target size={16} />
+                <Target size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Setups</span>
             </button>
             <button 
               onClick={() => { setActiveTab('taxation'); setIsMobileSidebarOpen(false); }} 
+              aria-current={activeTab === 'taxation' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'taxation' ? 'active' : '')}
               title="Taxation"
             >
               <div className="sidebar-icon-pod">
-                <Landmark size={16} />
+                <Calculator size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Taxation</span>
             </button>
@@ -760,11 +763,12 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('help'); setIsMobileSidebarOpen(false); }}
+              aria-current={activeTab === 'help' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'help' ? 'active' : '')}
               title="Help & Guides"
             >
               <div className="sidebar-icon-pod">
-                <LifeBuoy size={16} />
+                <LifeBuoy size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Help & Guides</span>
             </button>
@@ -791,7 +795,7 @@ export default function App() {
           {/* Sidebar Footer */}
           <div className="sidebar-footer" style={{ flexShrink: 0 }}>
             {/* Profile trigger */}
-            <div style={{ position: 'relative', flexGrow: 1, display: 'flex', justifyContent: isSidebarCollapsed ? 'center' : 'flex-start' }}>
+            <div style={{ position: 'relative', flexGrow: 1, display: 'flex', justifyContent: sidebarCompact ? 'center' : 'flex-start' }}>
               <div 
                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
                 style={{ 
@@ -803,7 +807,7 @@ export default function App() {
                   padding: '4px',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
-                  justifyContent: isSidebarCollapsed ? 'center' : 'flex-start'
+                  justifyContent: sidebarCompact ? 'center' : 'flex-start'
                 }}
                 title="Profile Settings"
               >
@@ -831,7 +835,7 @@ export default function App() {
                     {(userName || 'Sachin').charAt(0).toUpperCase()}
                   </div>
                 )}
-                {!isSidebarCollapsed && (
+                {!sidebarCompact && (
                   <span style={{ color: 'var(--text-main)', fontFamily: 'var(--font-sidebar)', fontWeight: 700, fontSize: '0.78rem', letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '75px' }}>
                     {userName || 'Sachin'}
                   </span>
@@ -844,9 +848,9 @@ export default function App() {
                   className="glass-card animate-tab-panel"
                   style={{ 
                     position: 'absolute', 
-                    left: isSidebarCollapsed ? '40px' : 'auto', 
-                    right: isSidebarCollapsed ? 'auto' : '0px',
-                    bottom: isSidebarCollapsed ? '0px' : '40px', 
+                    left: sidebarCompact ? '40px' : 'auto',
+                    right: sidebarCompact ? 'auto' : '0px',
+                    bottom: sidebarCompact ? '0px' : '40px',
                     width: '150px', 
                     zIndex: 2000, 
                     padding: '4px',
@@ -959,7 +963,7 @@ export default function App() {
               <div style={{ position: 'relative' }}>
                 <button 
                   onClick={handleToggleNotifications}
-                  className="btn btn-secondary"
+                  className="btn btn-secondary icon-action"
                   style={{ 
                     width: '48px', 
                     height: '48px', 
@@ -1197,7 +1201,7 @@ export default function App() {
                     signOutUser();
                   }
                 }}
-                className="btn btn-secondary"
+                className="btn btn-secondary icon-action"
                 style={{ 
                   width: '48px', 
                   height: '48px', 
@@ -1605,6 +1609,8 @@ export default function App() {
                 marginRight: '8px'
               }}
               title="Open Menu"
+              aria-expanded={isMobileSidebarOpen}
+              aria-controls="diary-sidebar"
             >
               <Menu size={16} />
             </button>
@@ -1870,7 +1876,7 @@ export default function App() {
               <div style={{ position: 'relative' }}>
                 <button 
                   onClick={handleToggleNotifications}
-                  className="btn btn-secondary"
+                  className="btn btn-secondary icon-action"
                   style={{ 
                     width: '32px', 
                     height: '32px', 
@@ -2011,7 +2017,7 @@ export default function App() {
                     signOutUser();
                   }
                 }}
-                className="btn btn-secondary"
+                className="btn btn-secondary icon-action"
                 style={{ 
                   width: '32px', 
                   height: '32px', 

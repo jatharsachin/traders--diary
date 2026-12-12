@@ -13,11 +13,11 @@ it('defaults to black without changing legacy preferences on read', () => {
 });
 
 it('preserves order and visibility while ignoring obsolete or duplicate widgets', () => {
-  const saved = JSON.stringify([{ id: 'analytics', visible: false }, { id: 'analytics', visible: true }, { id: 'old', visible: true }]);
+  const saved = JSON.stringify([{ id: 'weekly', visible: false }, { id: 'weekly', visible: true }, { id: 'analytics', visible: true }]);
   localStorage.setItem('layoutA', saved);
   const result = readLayout('layoutA');
-  expect(result[0]).toEqual({ id: 'analytics', visible: false });
-  expect(result).toHaveLength(5);
+  expect(result[0]).toEqual({ id: 'weekly', visible: false });
+  expect(result.map(item => item.id)).toEqual(['weekly', 'equity', 'brokers', 'heatmap']);
   expect(localStorage.getItem('layoutA')).toBe(saved);
   localStorage.setItem('layoutB', '{bad');
   expect(readLayout('layoutB').every(row => row.visible)).toBe(true);

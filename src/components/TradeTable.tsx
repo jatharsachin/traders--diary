@@ -1,3 +1,4 @@
+import { JournalMetric } from './ui/JournalMetric';
 import { Fragment, useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Trade, Mistake } from '../types';
@@ -6,7 +7,7 @@ import {
   Edit2, Trash2, Search, ShieldAlert, ArrowUpDown, 
   ChevronLeft, ChevronRight, ChevronDown, Clock, ShieldCheck, Download, 
   X, SlidersHorizontal, Upload, TrendingUp, TrendingDown, Layers,
-  Copy, FileText
+  Copy, FileText, Receipt, Activity
 } from 'lucide-react';
 import { filterTradesByFY, formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { BrokerBadge } from './BrokerBadge';
@@ -76,6 +77,7 @@ export function TradeTable({
     } catch {}
     return DEFAULT_VISIBLE_COLS;
   });
+  const visibleColumnCount = TRADE_COLS.filter(col => visibleCols[col.key]).length;
   const [showColChooser, setShowColChooser] = useState(false);
   const toggleCol = (key: TradeColKey) => {
     setVisibleCols((prev) => {
@@ -577,14 +579,11 @@ export function TradeTable({
     (outcomeFilter !== 'ALL' ? 1 : 0);
 
   return (
-    <div className="glass-card animate-tab-panel" style={{ padding: '18px 20px' }}>
+    <div className="glass-card animate-tab-panel logs-panel">
       {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
         <div>
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '4px', fontWeight: 700 }}>Trade Logs History</h2>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Review, filter, and manage your logged trading executions
-          </p>
+          <h2>Trade logs</h2>
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* Active Financial Year Badge */}
@@ -714,7 +713,7 @@ export function TradeTable({
             )}
           </div>
           <button 
-            className="btn btn-secondary" 
+            className="btn btn-secondary pill-button"
             style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', height: '32px' }}
             onClick={exportToCSV}
             title="Download visible filtered rows & columns as CSV"
@@ -723,7 +722,7 @@ export function TradeTable({
             <span>Export CSV</span>
           </button>
           <button 
-            className="btn btn-secondary" 
+            className="btn btn-secondary pill-button"
             style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', height: '32px' }}
             onClick={exportToPDF}
             title="Generate Performance Report PDF"
@@ -732,7 +731,7 @@ export function TradeTable({
             <span>PDF</span>
           </button>
           <button 
-            className="btn btn-secondary" 
+            className="btn btn-secondary pill-button"
             style={{ 
               padding: '6px 12px', 
               fontSize: '0.78rem', 
@@ -753,100 +752,19 @@ export function TradeTable({
         </div>
       </div>
 
-      {/* Top Summary Stats Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', marginBottom: '14px' }}>
-        {/* Card 1: Total Trades & Win Rate */}
-        <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)', position: 'relative', overflow: 'hidden' }}>
-          <Layers size={58} color="var(--primary)" style={{ position: 'absolute', right: '-8px', bottom: '-8px', opacity: 0.05, pointerEvents: 'none' }} />
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Layers size={13} color="var(--primary)" />
-            <span>Filtered Trades</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '4px' }}>
-            <div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
-                {summaryStats.total}
-              </div>
-              <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                🟢 {summaryStats.wins} Wins • 🔴 {summaryStats.losses} Losses
-              </div>
-            </div>
-            {/* Circular Win Rate Gauge */}
-            <div style={{ position: 'relative', width: '38px', height: '38px', flexShrink: 0 }}>
-              <svg width="38" height="38" viewBox="0 0 38 38">
-                <circle cx="19" cy="19" r="15" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
-                <circle 
-                  cx="19" 
-                  cy="19" 
-                  r="15" 
-                  fill="none" 
-                  stroke={summaryStats.winRate >= 50 ? '#34d399' : '#f87171'} 
-                  strokeWidth="3.5" 
-                  strokeDasharray={94.2}
-                  strokeDashoffset={94.2 - (94.2 * (summaryStats.winRate || 0)) / 100}
-                  strokeLinecap="round"
-                  transform="rotate(-90 19 19)"
-                  style={{ transition: 'stroke-dashoffset 0.6s ease' }}
-                />
-              </svg>
-              <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.62rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: summaryStats.winRate >= 50 ? '#34d399' : '#f87171' }}>
-                {summaryStats.winRate}%
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Net Realized P&L */}
-        <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)', position: 'relative', overflow: 'hidden' }}>
-          <TrendingUp size={58} color={summaryStats.net >= 0 ? 'var(--color-win)' : 'var(--color-loss)'} style={{ position: 'absolute', right: '-8px', bottom: '-8px', opacity: 0.06, pointerEvents: 'none' }} />
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {summaryStats.net >= 0 ? <TrendingUp size={13} color="var(--color-win)" /> : <TrendingDown size={13} color="var(--color-loss)" />}
-            <span>Net Realized P&L</span>
-          </div>
-          <div style={{ marginTop: '4px' }}>
-            <span style={{ 
-              fontSize: '1.25rem', 
-              fontWeight: 800, 
-              fontFamily: 'var(--font-mono)',
-              color: !isPnlVisible ? 'var(--text-dim)' : summaryStats.net >= 0 ? 'var(--color-win)' : 'var(--color-loss)'
-            }}>
-              {isPnlVisible ? (
-                <>
-                  {summaryStats.net >= 0 ? '+' : ''}{formatCurrency(summaryStats.net)}
-                </>
-              ) : '••••••'}
-            </span>
-          </div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-            Gross: {isPnlVisible ? `${summaryStats.gross >= 0 ? '+' : ''}${formatCurrency(summaryStats.gross)}` : '••••'}
-          </div>
-        </div>
-
-        {/* Card 3: Total Charges & Brokerage */}
-        <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '12px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)', position: 'relative', overflow: 'hidden' }}>
-          <Clock size={58} color="#ff9500" style={{ position: 'absolute', right: '-8px', bottom: '-8px', opacity: 0.05, pointerEvents: 'none' }} />
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Clock size={13} color="var(--text-dim)" />
-            <span>Total Charges</span>
-          </div>
-          <div style={{ marginTop: '4px' }}>
-            <span style={{ 
-              fontSize: '1.25rem', 
-              fontWeight: 800, 
-              fontFamily: 'var(--font-mono)',
-              color: !isPnlVisible ? 'var(--text-dim)' : '#ff9500'
-            }}>
-              {isPnlVisible ? formatCurrency(summaryStats.charges) : '••••••'}
-            </span>
-          </div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-            Brokerage + Taxes
-          </div>
-        </div>
-      </div>
+      <section className="log-totals trade-totals" aria-label="Filtered trade summary">
+        <JournalMetric icon={Layers} label="Filtered trades" value={summaryStats.total}
+          detail={`${summaryStats.wins} wins · ${summaryStats.losses} losses · ${summaryStats.winRate}% win rate`} />
+        <JournalMetric icon={!isPnlVisible || summaryStats.net >= 0 ? TrendingUp : TrendingDown}
+          label="Net realized P&L" tone={!isPnlVisible ? 'neutral' : summaryStats.net >= 0 ? 'profit' : 'loss'}
+          value={isPnlVisible ? (summaryStats.net >= 0 ? '+' : '') + formatCurrency(summaryStats.net) : '••••'}
+          detail={isPnlVisible ? 'Gross ' + formatCurrency(summaryStats.gross) : 'Gross ••••'} />
+        <JournalMetric icon={Receipt} label="Total charges" tone="warning"
+          value={isPnlVisible ? formatCurrency(summaryStats.charges) : '••••'} detail="Brokerage + taxes" />
+      </section>
 
       {/* Filter and Search Ribbon */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           {/* Search & Quick Status Pills */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexGrow: 1, flexWrap: 'wrap' }}>
@@ -870,8 +788,8 @@ export function TradeTable({
             <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: '9999px', padding: '3px', border: '1px solid var(--border-color)' }}>
               {[
                 { key: 'ALL', label: 'All Trades' },
-                { key: 'WIN', label: '🟢 Wins' },
-                { key: 'LOSS', label: '🔴 Losses' }
+                { key: 'WIN', label: 'Wins' },
+                { key: 'LOSS', label: 'Losses' }
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -1331,10 +1249,10 @@ export function TradeTable({
       )}
 
       {/* Table Container (Desktop Table + Mobile Card View) */}
-      <div className="table-container sticky-table-container">
+      <div className="table-container sticky-table-container" tabIndex={0} role="region" aria-label="Filtered trades">
         {currentTrades.length > 0 ? (
           <>
-          <table className="custom-table trade-table-desktop">
+          <table className="custom-table journal-table trade-table-desktop" aria-label="Trade logs">
             <thead className="sticky-table-header">
               <tr>
                 {visibleCols.date && (
@@ -1446,7 +1364,7 @@ export function TradeTable({
                       </tr>
                       {isExpanded && (
                         <tr key={`spread-detail-${pos.id}`} style={{ background: 'var(--surface-subtle)' }}>
-                          <td colSpan={10} style={{ padding: '10px 14px' }}>
+                          <td colSpan={visibleColumnCount} style={{ padding: '10px 14px' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.75rem' }}>
                               {legs.map((leg) => (
                                 <div key={leg.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--border)' }}>
@@ -1524,7 +1442,7 @@ export function TradeTable({
                               padding: '1px 6px',
                               fontWeight: 700,
                               backgroundColor: trade.optionType === 'CE' ? 'rgba(10, 132, 255, 0.16)' : 'rgba(191, 90, 242, 0.16)',
-                              color: trade.optionType === 'CE' ? '#60a5fa' : '#c084fc',
+                              color: trade.optionType === 'CE' ? 'var(--accent-light)' : 'var(--violet)',
                               border: `1px solid ${trade.optionType === 'CE' ? 'rgba(10, 132, 255, 0.38)' : 'rgba(191, 90, 242, 0.38)'}`,
                               boxShadow: `0 0 8px ${trade.optionType === 'CE' ? 'rgba(10, 132, 255, 0.22)' : 'rgba(191, 90, 242, 0.22)'}`
                             }}
@@ -1629,14 +1547,10 @@ export function TradeTable({
                           display: 'inline-flex', 
                           alignItems: 'center', 
                           gap: '4px',
-                          color: trade.emotion === 'Calm' ? '#34d399' : (trade.emotion === 'Fearful' ? '#f87171' : 'var(--text-main)'),
+                          color: trade.emotion === 'Calm' ? 'var(--profit)' : (trade.emotion === 'Fearful' ? 'var(--loss)' : 'var(--text-main)'),
                           fontWeight: 600
                         }}>
-                          {trade.emotion === 'Calm' && '🧘'}
-                          {trade.emotion === 'Fearful' && '⚡'}
-                          {trade.emotion === 'Greedy' && '🤑'}
-                          {trade.emotion === 'Revengeful' && '🔥'}
-                          {trade.emotion === 'Impatient' && '⏳'}
+                          <Activity size={12} aria-hidden />
                           <span>{trade.emotion || 'Neutral'}</span>
                         </span>
                         {getTradeMistakes(trade).length > 0 ? (
@@ -1682,7 +1596,7 @@ export function TradeTable({
                   </tr>
                   {isExpanded && (
                     <tr key={`detail-${trade.id}`} style={{ background: 'var(--surface-subtle)' }}>
-                      <td colSpan={10} style={{ padding: '8px 14px', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                      <td colSpan={visibleColumnCount} style={{ padding: '8px 14px', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
                         <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
                           <span>Brokerage: <strong className="font-mono">{formatIndianTable(trade.brokerage || 0)}</strong></span>
                           <span>Statutory Charges: <strong className="font-mono">{formatIndianTable(trade.taxes || 0)}</strong></span>
@@ -1712,7 +1626,7 @@ export function TradeTable({
                   onClick={() => setSelectedRowId(isSelected ? null : trade.id)}
                   className="glass-card"
                   style={{
-                    padding: '12px 14px',
+                    padding: '8px 10px',
                     borderRadius: '14px',
                     border: isSelected ? '1.5px solid var(--primary)' : '1px solid var(--border-color)',
                     background: isSelected ? 'rgba(10, 132, 255, 0.14)' : 'rgba(255, 255, 255, 0.025)',

@@ -478,11 +478,11 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
       )}
 
       {/* 4 CRISP KPI CARDS */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '14px' }}>
+      <div className="summary-grid summary-four tax-totals">
         <div
           className="glass-card"
           style={{
-            padding: '18px',
+            padding: '9px 12px',
             background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.02) 100%)',
             border: '1px solid rgba(239, 68, 68, 0.2)',
           }}
@@ -495,11 +495,11 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
           <div
             style={{
-              fontSize: '1.6rem',
+              fontSize: '1.08rem',
               fontWeight: 800,
               fontFamily: 'var(--font-mono)',
               color: displayTotalTax > 0 ? 'var(--color-loss)' : 'var(--color-win)',
-              margin: '6px 0 4px 0',
+              margin: '3px 0',
             }}
           >
             {formatCurrency(displayTotalTax)}
@@ -511,7 +511,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
         </div>
 
-        <div className="glass-card" style={{ padding: '18px' }}>
+        <div className="glass-card" style={{ padding: '9px 12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               Net Taxable Income
@@ -520,11 +520,11 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
           <div
             style={{
-              fontSize: '1.6rem',
+              fontSize: '1.08rem',
               fontWeight: 800,
               fontFamily: 'var(--font-mono)',
               color: 'var(--text-main)',
-              margin: '6px 0 4px 0',
+              margin: '3px 0',
             }}
           >
             {formatCurrency(calc.totalTaxableIncome)}
@@ -534,7 +534,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
         </div>
 
-        <div className="glass-card" style={{ padding: '18px' }}>
+        <div className="glass-card" style={{ padding: '9px 12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               {displayNetTaxDue > 0 ? 'Balance Tax Due' : displayNetTaxDue < 0 ? 'Refund Due' : 'Tax Status'}
@@ -543,11 +543,11 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
           <div
             style={{
-              fontSize: '1.6rem',
+              fontSize: '1.08rem',
               fontWeight: 800,
               fontFamily: 'var(--font-mono)',
               color: displayNetTaxDue > 0 ? 'var(--color-loss)' : 'var(--color-win)',
-              margin: '6px 0 4px 0',
+              margin: '3px 0',
             }}
           >
             {formatCurrency(Math.abs(displayNetTaxDue))}
@@ -557,14 +557,14 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
         </div>
 
-        <div className="glass-card" style={{ padding: '18px' }}>
+        <div className="glass-card" style={{ padding: '9px 12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               ITR &amp; Sec 44AB Audit
             </span>
             <Badge tone={calc.requiresAudit ? 'warning' : 'profit'}>{calc.auditStatus}</Badge>
           </div>
-          <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', margin: '8px 0 4px 0' }}>
+          <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', margin: '3px 0' }}>
             {calc.recommendedItr}
           </div>
           <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontWeight: 500 }}>
@@ -735,7 +735,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                 {advanceTaxSchedule.map((sc) => (
-                  <div key={sc.dueDate} style={{ background: 'rgba(0,0,0,0.22)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
+                  <div key={sc.dueDate} style={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
                     <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 700 }}>{sc.label}</div>
                     <div style={{ fontSize: '0.88rem', fontWeight: 800, fontFamily: 'var(--font-mono)', margin: '4px 0' }}>
                       {formatCurrency((calc.totalEstimatedTax * sc.pct) / 100)}
@@ -841,7 +841,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                       <td colSpan={3} style={{ padding: '8px 10px', color: 'var(--text-dim)' }}>Add: 4% Health &amp; Education Cess</td>
                       <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>+{formatCurrency(calc.businessTaxCalc.cess)}</td>
                     </tr>
-                    <tr style={{ borderTop: '1px solid var(--border-color)', background: 'rgba(0,0,0,0.2)' }}>
+                    <tr style={{ borderTop: '1px solid var(--border-color)', background: 'var(--surface-elevated)' }}>
                       <td colSpan={3} style={{ padding: '9px 10px', fontWeight: 800 }}>Net Business Tax Payable</td>
                       <td style={{ padding: '9px 10px', textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
                         {formatCurrency(calc.businessTaxCalc.totalTax)}
@@ -1188,7 +1188,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                 padding: '10px 12px',
                 borderRadius: '8px',
                 border: '1px solid var(--border-color)',
-                background: 'rgba(0,0,0,0.35)',
+                background: 'var(--surface-elevated)',
                 color: 'var(--text-main)',
                 fontSize: '0.9rem',
                 fontFamily: 'var(--font-mono)',
@@ -1259,7 +1259,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                 padding: '10px 12px',
                 borderRadius: '8px',
                 border: '1px solid var(--border-color)',
-                background: 'rgba(0,0,0,0.35)',
+                background: 'var(--surface-elevated)',
                 color: 'var(--text-main)',
                 fontSize: '0.9rem',
                 fontFamily: 'var(--font-mono)',
@@ -1281,7 +1281,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                 padding: '10px 12px',
                 borderRadius: '8px',
                 border: '1px solid var(--border-color)',
-                background: 'rgba(0,0,0,0.35)',
+                background: 'var(--surface-elevated)',
                 color: 'var(--text-main)',
                 fontSize: '0.9rem',
                 fontFamily: 'var(--font-mono)',

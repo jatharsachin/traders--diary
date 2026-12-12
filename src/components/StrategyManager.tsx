@@ -157,7 +157,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
   const hasChartData = chartData.length > 0;
 
   return (
-    <div className="animate-tab-panel grid-2col-2-1">
+    <div className="animate-tab-panel grid-2col-2-1 setup-layout">
       
       {/* List & Stats */}
       <div className="glass-card" style={{ padding: '18px 20px' }}>
@@ -399,7 +399,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
       </div>
 
       {/* Visual Analytics Charts Section */}
-      <div className="glass-card" style={{ gridColumn: 'span 2', padding: '18px 20px', marginTop: '16px' }}>
+      <div className="glass-card" style={{ gridColumn: '1 / -1', padding: '18px 20px', marginTop: '16px' }}>
         <h3 style={{ fontSize: '1.05rem', color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <LucideBarChart size={18} color="var(--primary)" />
           Strategy Performance & Distribution Visualizer
@@ -410,7 +410,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
             💡 No trade data recorded for your strategies yet. Add strategy tags when logging your trades in Log Trade or Logs tabs to view visual performance analytics.
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
             
             {/* Chart 1: Net P&L per Strategy */}
             <div style={{ background: 'var(--surface-subtle)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>

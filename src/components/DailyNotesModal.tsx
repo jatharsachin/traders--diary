@@ -266,7 +266,7 @@ export function DailyNotesModal({
         <div 
           style={{ 
             padding: '8px 18px', 
-            background: 'rgba(0, 0, 0, 0.25)', 
+            background: 'var(--surface-elevated)',
             borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
@@ -464,7 +464,7 @@ export function DailyNotesModal({
                           top: '100%',
                           left: '0',
                           marginTop: '6px',
-                          background: 'rgba(20, 20, 26, 0.98)',
+                          background: 'var(--surface)',
                           border: '1px solid var(--border-color)',
                           borderRadius: '10px',
                           padding: '8px',

@@ -1,10 +1,11 @@
+import { JournalMetric } from './ui/JournalMetric';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTradeStore } from '../store/useTradeStore';
 import { useShallow } from 'zustand/react/shallow';
 import { 
   Receipt, Plus, Trash2, X, Save, CreditCard, Layers, Edit2, Download, ArrowUpDown, ArrowLeftRight,
-  Coins, TrendingUp, Wallet, Scale
+  Coins, TrendingUp, TrendingDown, Wallet, Scale, Landmark, ArrowDownLeft, ArrowUpRight
 } from 'lucide-react';
 import { filterTradesByFY, formatTimeToAMPM, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { getBankLogoSvg } from '../utils/brandLogos';
@@ -990,77 +991,20 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             })();
 
             return (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
-                {/* Card 1: Carry Forward */}
-                <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', position: 'relative', overflow: 'hidden' }}>
-                  <Coins size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.06, color: 'var(--text-main)', pointerEvents: 'none' }} />
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-                    Opening Carry Forward
-                  </span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', marginTop: '3px' }}>
-                    {isPnlVisible ? formatCurrency(startingBalanceOfMonth) : '••••'}
-                  </div>
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                    Capital entering {ledgerMonthLabel}
-                  </span>
-                </div>
-
-                {/* Card 2: Realized Gross P&L */}
-                <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', position: 'relative', overflow: 'hidden' }}>
-                  <TrendingUp size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.06, color: monthlyGrossPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', pointerEvents: 'none' }} />
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-                    Realized Gross P&L
-                  </span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: monthlyGrossPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '3px' }}>
-                    {isPnlVisible ? `${monthlyGrossPnL >= 0 ? '+' : ''}${formatCurrency(monthlyGrossPnL)}` : '••••'}
-                  </div>
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                    Trading profit before charges
-                  </span>
-                </div>
-
-                {/* Card 3: Total Charges */}
-                <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', position: 'relative', overflow: 'hidden' }}>
-                  <Receipt size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.06, color: 'var(--color-loss)', pointerEvents: 'none' }} />
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-                    Brokerage & Taxes
-                  </span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', marginTop: '3px' }}>
-                    {isPnlVisible ? `-${formatCurrency(monthlyCharges)}` : '-••••'}
-                  </div>
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                    Brokerage, STT & statutory fees
-                  </span>
-                </div>
-
-                {/* Card 4: Net Month Impact */}
-                <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', position: 'relative', overflow: 'hidden' }}>
-                  <Scale size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.06, color: monthlyNetImpact >= 0 ? 'var(--color-win)' : 'var(--color-loss)', pointerEvents: 'none' }} />
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-                    Net Month Impact
-                  </span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: monthlyNetImpact >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '3px' }}>
-                    {isPnlVisible ? `${monthlyNetImpact >= 0 ? '+' : ''}${formatCurrency(monthlyNetImpact)}` : '••••'}
-                  </div>
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                    Net P&L + Inflows - Outflows
-                  </span>
-                </div>
-
-                {/* Card 5: Closing Balance */}
-                <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', position: 'relative', overflow: 'hidden', background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
-                  <Wallet size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.08, color: 'var(--accent-light)', pointerEvents: 'none' }} />
-                  <span style={{ fontSize: '0.62rem', color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
-                    Closing Month Balance
-                  </span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: closingBalanceOfMonth >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '3px' }}>
-                    {isPnlVisible ? formatCurrency(closingBalanceOfMonth) : '••••'}
-                  </div>
-                  <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                    Ending capital for {ledgerMonthLabel}
-                  </span>
-                </div>
-              </div>
+              <section className="summary-grid summary-five" aria-label="Broker ledger summary">
+                <JournalMetric icon={Coins} label="Opening balance"
+                  value={isPnlVisible ? formatCurrency(startingBalanceOfMonth) : '••••'} detail={`Entering ${ledgerMonthLabel}`} />
+                <JournalMetric icon={!isPnlVisible || monthlyGrossPnL >= 0 ? TrendingUp : TrendingDown} label="Realized gross P&L"
+                  tone={!isPnlVisible ? 'neutral' : monthlyGrossPnL >= 0 ? 'profit' : 'loss'}
+                  value={isPnlVisible ? (monthlyGrossPnL >= 0 ? '+' : '') + formatCurrency(monthlyGrossPnL) : '••••'} detail="Before charges" />
+                <JournalMetric icon={Receipt} label="Brokerage & taxes" tone="warning"
+                  value={isPnlVisible ? '−' + formatCurrency(monthlyCharges) : '••••'} detail="Includes statutory fees" />
+                <JournalMetric icon={Scale} label="Net month impact"
+                  tone={!isPnlVisible ? 'neutral' : monthlyNetImpact >= 0 ? 'profit' : 'loss'}
+                  value={isPnlVisible ? (monthlyNetImpact >= 0 ? '+' : '') + formatCurrency(monthlyNetImpact) : '••••'} detail="Net P&L + inflows − outflows" />
+                <JournalMetric icon={Wallet} label="Closing balance" tone="accent"
+                  value={isPnlVisible ? formatCurrency(closingBalanceOfMonth) : '••••'} detail={`End of ${ledgerMonthLabel}`} />
+              </section>
             );
           })()}
 
@@ -1242,11 +1186,11 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               </>
             ) : (
               /* Daily Summaries */
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="ledger-daily" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Daily Realized activity & capital flow summary grid:</span>
+                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Daily trading and capital flows</span>
                    <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontStyle: 'italic', fontWeight: 500 }}>
-                     💡 Tip: Switch to "Detailed" view (top-right) to view & delete individual capital adjustments.
+                     Use Detailed Ledger to edit or delete capital adjustments.
                    </span>
                  </div>
                 <table className="custom-table" style={{ width: '100%', fontSize: '0.78rem' }}>
@@ -1440,67 +1384,19 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           </div>
 
           {/* Bank balances 5-cards grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
-            <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-                Combined All Banks Balance
-              </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--color-win)', marginTop: '3px' }}>
-                {isPnlVisible ? formatCurrency(bankAccounts.filter(b => b.active).reduce((sum, b) => sum + getBankSummary(b.id).currentBalance, 0)) : '••••'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                Sum of {bankAccounts.filter(b => b.active).length} active bank accounts
-              </span>
-            </div>
-
-            <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 650 }}>
-                {selectedBankFilter === 'All' ? 'Combined Opening Balance' : 'Account Opening Balance'}
-              </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '3px' }}>
-                {isPnlVisible ? formatCurrency(bankSummary.startingBalance) : '••••'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                Starting balance for {selectedFY}
-              </span>
-            </div>
-
-            <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.03)', borderColor: 'rgba(16, 185, 129, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--profit)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
-                Total Inflows / Deposits (+)
-              </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--profit)', marginTop: '3px' }}>
-                {isPnlVisible ? `+${formatCurrency(bankSummary.totalInflows)}` : '+••••'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                Deposits, transfers & pay-outs
-              </span>
-            </div>
-
-            <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.03)', borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--loss)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
-                Total Outflows / Pay-ins (-)
-              </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--loss)', marginTop: '3px' }}>
-                {isPnlVisible ? `-${formatCurrency(bankSummary.totalOutflows)}` : '-••••'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                Broker pay-ins, expenses & transfers
-              </span>
-            </div>
-
-            <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
-                {selectedBankFilter === 'All' ? 'Combined Net Balance' : 'Account Current Balance'}
-              </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: bankSummary.currentBalance >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '3px' }}>
-                {isPnlVisible ? formatCurrency(bankSummary.currentBalance) : '••••'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                Opening + Inflows - Outflows
-              </span>
-            </div>
-          </div>
+          <section className="summary-grid summary-five" aria-label="Bank ledger summary">
+            <JournalMetric icon={Landmark} label="All banks"
+              value={isPnlVisible ? formatCurrency(bankAccounts.filter(b => b.active).reduce((sum, b) => sum + getBankSummary(b.id).currentBalance, 0)) : '••••'}
+              detail={`Active accounts · ${bankAccounts.filter(b => b.active).length}`} />
+            <JournalMetric icon={Coins} label={selectedBankFilter === 'All' ? 'Combined opening' : 'Account opening'}
+              value={isPnlVisible ? formatCurrency(bankSummary.startingBalance) : '••••'} detail={`Start of ${selectedFY}`} />
+            <JournalMetric icon={ArrowDownLeft} label="Total inflows" tone="profit"
+              value={isPnlVisible ? '+' + formatCurrency(bankSummary.totalInflows) : '••••'} detail="Deposits, transfers & payouts" />
+            <JournalMetric icon={ArrowUpRight} label="Total outflows" tone="loss"
+              value={isPnlVisible ? '−' + formatCurrency(bankSummary.totalOutflows) : '••••'} detail="Pay-ins, expenses & transfers" />
+            <JournalMetric icon={Wallet} label={selectedBankFilter === 'All' ? 'Combined balance' : 'Current balance'} tone="accent"
+              value={isPnlVisible ? formatCurrency(bankSummary.currentBalance) : '••••'} detail="Opening + inflows − outflows" />
+          </section>
 
           {/* Transactions list */}
           <div className="glass-card" style={{ padding: '20px', overflowX: 'auto' }}>
@@ -1699,32 +1595,12 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             </div>
           </div>
 
-          {/* Subscription Summary Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-            <div className="glass-card" style={{ padding: '12px 16px', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.04)', borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--loss)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
-                Total Subscription Charges ({selectedFY})
-              </span>
-              <div style={{ fontSize: '1.25rem', fontWeight: 850, color: 'var(--color-loss)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
-                {isPnlVisible ? formatCurrency(totalSubscriptionPaid) : '••••'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)' }}>
-                Total licenses, data & software costs
-              </span>
-            </div>
-
-            <div className="glass-card" style={{ padding: '12px 16px', borderRadius: '12px', background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
-                Active Subscriptions Logged
-              </span>
-              <div style={{ fontSize: '1.25rem', fontWeight: 850, color: 'var(--accent-light)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
-                {activeSubscriptionExpenses.length} Record{activeSubscriptionExpenses.length === 1 ? '' : 's'}
-              </div>
-              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)' }}>
-                Services tracked in financial year
-              </span>
-            </div>
-          </div>
+          <section className="summary-grid summary-pair" aria-label="Subscription summary">
+            <JournalMetric icon={Receipt} label="Subscription charges" tone="warning"
+              value={isPnlVisible ? formatCurrency(totalSubscriptionPaid) : '••••'} detail={`Licenses, data & software · ${selectedFY}`} />
+            <JournalMetric icon={Layers} label="Active subscriptions" value={activeSubscriptionExpenses.length}
+              detail="Services tracked this financial year" />
+          </section>
 
           <div className="glass-card" style={{ padding: '20px', overflowX: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>

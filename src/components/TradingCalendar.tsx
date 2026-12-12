@@ -69,6 +69,7 @@ export const OFFLINE_NSE_HOLIDAYS: Record<string, string> = {
 
 const formatCompactPnLMobile = (val: number) => {
   const absVal = Math.abs(val);
+  if (absVal === 0) return '0';
   if (absVal >= 100000) {
     return `${val > 0 ? '+' : '-'}${(absVal / 100000).toFixed(1)}L`;
   }
@@ -658,19 +659,12 @@ export function TradingCalendar({
                 <span className="pnl-desktop" style={{ fontSize: '1.04rem', fontWeight: 850, letterSpacing: '-0.015em' }}>
                   {isPnlVisible ? (summary.netPnL > 0 ? '+' : '') : ''}
                   {isPnlVisible ? Math.round(summary.netPnL).toLocaleString('en-IN') : '••••'}
-                  <span style={{ fontSize: '0.63rem', fontWeight: 650, opacity: 0.8, marginLeft: '3px' }}>
+                  {isPnlVisible && <span style={{ fontSize: '0.63rem', fontWeight: 650, opacity: 0.8, marginLeft: '3px' }}>
                     ({summary.netPnL >= 0 ? '+' : ''}{dayRoi.toFixed(1)}%)
-                  </span>
+                  </span>}
                 </span>
                 <span className="pnl-mobile">
-                  {isPnlVisible ? formatCompactPnLMobile(summary.netPnL) : (
-                    <>
-                      ••••
-                      <span style={{ fontSize: '0.56rem', fontWeight: 650, opacity: 0.8, marginLeft: '2px' }}>
-                        ({summary.netPnL >= 0 ? '+' : ''}{dayRoi.toFixed(1)}%)
-                      </span>
-                    </>
-                  )}
+                  {isPnlVisible ? formatCompactPnLMobile(summary.netPnL) : '••••'}
                 </span>
               </div>
             );
@@ -686,13 +680,25 @@ export function TradingCalendar({
                 marginTop: '0px',
                 cursor: 'pointer'
               }}
+              className="day-charges"
+              role="button"
+              tabIndex={0}
+              aria-label={`Review charges for ${cellDateStr}`}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleOpenReconcile(cellDateStr);
+                }
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 handleOpenReconcile(cellDateStr);
               }}
-              title={`Day Charges: ₹${Math.round(summary.charges).toLocaleString('en-IN')} (Click to Edit / Reconcile)`}
+              title={isPnlVisible ? `Day Charges: ₹${Math.round(summary.charges).toLocaleString('en-IN')} (Click to Edit / Reconcile)` : undefined}
             >
-              {isPnlVisible ? `Chgs: ₹${Math.round(summary.charges).toLocaleString('en-IN')}` : '•• chgs'}
+              <span className="pnl-desktop">{isPnlVisible ? `Chgs: ₹${Math.round(summary.charges).toLocaleString('en-IN')}` : '•• chgs'}</span>
+              <span className="pnl-mobile"><Receipt size={11} aria-label="View charges" /></span>
             </div>
           )}
 
@@ -712,7 +718,7 @@ export function TradingCalendar({
                 alignItems: 'center',
                 gap: '3px'
               }}
-              title={`Invested Purchase (Buy): ${formatCurrency(summary.invested)}`}
+              title={isPnlVisible ? `Invested Purchase (Buy): ${formatCurrency(summary.invested)}` : undefined}
             >
               <span>💼</span>
               <span>-{formatInvAmountDisplay(summary.invested, isPnlVisible)}</span>
@@ -735,7 +741,7 @@ export function TradingCalendar({
                 alignItems: 'center',
                 gap: '3px'
               }}
-              title={`Investment Exit (Sell): ${formatCurrency(summary.exited)}`}
+              title={isPnlVisible ? `Investment Exit (Sell): ${formatCurrency(summary.exited)}` : undefined}
             >
               <span>💼</span>
               <span>+{formatInvAmountDisplay(summary.exited, isPnlVisible)}</span>
@@ -1471,19 +1477,12 @@ export function TradingCalendar({
                 <span className="pnl-desktop" style={{ fontSize: '1.04rem', fontWeight: 850, letterSpacing: '-0.015em' }}>
                   {isPnlVisible ? (w.netPnL > 0 ? '+' : '') : ''}
                   {isPnlVisible ? Math.round(w.netPnL).toLocaleString('en-IN') : '••••'}
-                  <span style={{ fontSize: '0.63rem', fontWeight: 650, opacity: 0.8, marginLeft: '3px' }}>
+                  {isPnlVisible && <span style={{ fontSize: '0.63rem', fontWeight: 650, opacity: 0.8, marginLeft: '3px' }}>
                     ({w.netPnL >= 0 ? '+' : ''}{weekRoi.toFixed(1)}%)
-                  </span>
+                  </span>}
                 </span>
                 <span className="pnl-mobile">
-                  {isPnlVisible ? formatCompactPnLMobile(w.netPnL) : (
-                    <>
-                      ••••
-                      <span style={{ fontSize: '0.56rem', fontWeight: 650, opacity: 0.8, marginLeft: '2px' }}>
-                        ({w.netPnL >= 0 ? '+' : ''}{weekRoi.toFixed(1)}%)
-                      </span>
-                    </>
-                  )}
+                  {isPnlVisible ? formatCompactPnLMobile(w.netPnL) : '••••'}
                 </span>
               </div>
 
@@ -1495,7 +1494,7 @@ export function TradingCalendar({
                   fontFamily: 'var(--font-mono)', 
                   marginTop: '0px' 
                 }}
-                title={`Week Charges: ₹${Math.round(w.charges).toLocaleString('en-IN')}`}
+                title={isPnlVisible ? `Week Charges: ₹${Math.round(w.charges).toLocaleString('en-IN')}` : undefined}
               >
                 {isPnlVisible ? `Chgs: ₹${Math.round(w.charges).toLocaleString('en-IN')}` : '•• chgs'}
               </div>
@@ -1664,19 +1663,12 @@ export function TradingCalendar({
                 <span className="pnl-desktop" style={{ fontSize: '1.04rem', fontWeight: 850, letterSpacing: '-0.015em' }}>
                   {isPnlVisible ? (m.netPnL > 0 ? '+' : '') : ''}
                   {isPnlVisible ? Math.round(m.netPnL).toLocaleString('en-IN') : '••••'}
-                  <span style={{ fontSize: '0.63rem', fontWeight: 650, opacity: 0.8, marginLeft: '3px' }}>
+                  {isPnlVisible && <span style={{ fontSize: '0.63rem', fontWeight: 650, opacity: 0.8, marginLeft: '3px' }}>
                     ({m.netPnL >= 0 ? '+' : ''}{monthRoi.toFixed(1)}%)
-                  </span>
+                  </span>}
                 </span>
                 <span className="pnl-mobile">
-                  {isPnlVisible ? formatCompactPnLMobile(m.netPnL) : (
-                    <>
-                      ••••
-                      <span style={{ fontSize: '0.56rem', fontWeight: 650, opacity: 0.8, marginLeft: '2px' }}>
-                        ({m.netPnL >= 0 ? '+' : ''}{monthRoi.toFixed(1)}%)
-                      </span>
-                    </>
-                  )}
+                  {isPnlVisible ? formatCompactPnLMobile(m.netPnL) : '••••'}
                 </span>
               </div>
 
@@ -1688,7 +1680,7 @@ export function TradingCalendar({
                   fontFamily: 'var(--font-mono)', 
                   marginTop: '0px' 
                 }}
-                title={`Month Charges: ₹${Math.round(m.charges).toLocaleString('en-IN')}`}
+                title={isPnlVisible ? `Month Charges: ₹${Math.round(m.charges).toLocaleString('en-IN')}` : undefined}
               >
                 {isPnlVisible ? `Chgs: ₹${Math.round(m.charges).toLocaleString('en-IN')}` : '•• chgs'}
               </div>
@@ -1886,7 +1878,7 @@ export function TradingCalendar({
     const totalCharges = rows.reduce((sum, r) => sum + r.charges, 0);
 
     return (
-      <div className="table-container" style={{ width: '100%', minHeight: '480px', overflowX: 'auto', overflowY: 'visible' }}>
+      <div className="table-container calendar-rows" tabIndex={0} role="region" aria-label="Calendar results">
         <table className="custom-table" style={{ width: '100%', fontSize: '0.86rem' }}>
           <thead>
             <tr>
@@ -1979,79 +1971,12 @@ export function TradingCalendar({
     );
   };
 
+  const showWeekendReminder = [0, 6].includes(new Date().getDay())
+    && localStorage.getItem('traders_diary_weekend_reminder') !== 'false';
+
   return (
     <>
-      {/* Weekend Review Ritual Banner on Calendar */}
-      {(() => {
-        const dayOfWeek = new Date().getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        const reminderPref = localStorage.getItem('traders_diary_weekend_reminder');
-        const isEnabled = reminderPref !== 'false';
-        if (!isWeekend || !isEnabled) return null;
-
-        return (
-          <div 
-            className="glass-card animate-tab-panel"
-            style={{
-              padding: '12px 18px',
-              marginBottom: '14px',
-              borderRadius: '14px',
-              border: '1.5px solid rgba(10, 132, 255, 0.4)',
-              background: 'linear-gradient(135deg, rgba(10, 132, 255, 0.12) 0%, rgba(191, 90, 242, 0.08) 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px',
-              boxShadow: '0 8px 24px -6px rgba(10, 132, 255, 0.25)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '10px',
-                background: 'rgba(10, 132, 255, 0.2)',
-                color: 'var(--primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.25rem',
-                flexShrink: 0,
-                border: '1px solid rgba(10, 132, 255, 0.35)'
-              }}>
-                🗓️
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '0.92rem', color: 'var(--text-main)', letterSpacing: '-0.01em' }}>
-                    Weekend Routine: Review Weekly Notes & Mistakes
-                  </strong>
-                  <span style={{ fontSize: '0.66rem', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px', background: 'rgba(10, 132, 255, 0.2)', color: 'var(--primary)', border: '1px solid rgba(10, 132, 255, 0.35)' }}>
-                    Weekend Routine
-                  </span>
-                </div>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Market is closed. Audit your trade notes and execution errors from this week to ensure repeat mistakes are eliminated next week!
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                onClick={() => setIsJournalOpen(true)}
-                className="btn btn-primary"
-                style={{ padding: '7px 16px', fontSize: '0.78rem', gap: '6px', fontWeight: 700 }}
-              >
-                <BookOpen size={15} />
-                <span>Review Notes & Mistakes</span>
-              </button>
-            </div>
-          </div>
-        );
-      })()}
-
-      <div className="glass-card animate-tab-panel" style={{ padding: '18px 20px' }}>
+      <div className="glass-card animate-tab-panel calendar-panel">
       <div 
         style={{ 
           display: 'flex', 
@@ -2071,9 +1996,10 @@ export function TradingCalendar({
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button 
-            className="btn btn-secondary" 
+        <div className="calendar-controls">
+          <button
+            aria-label="Previous period"
+            className="btn btn-secondary"
             style={{ padding: '6px 12px', opacity: prevDisabled ? 0.35 : 1, cursor: prevDisabled ? 'not-allowed' : 'pointer' }} 
             onClick={handlePrev}
             disabled={prevDisabled}
@@ -2150,7 +2076,7 @@ export function TradingCalendar({
                   ) : (
                     '••••'
                   )}{' '}
-                  ({headerPnL >= 0 ? '+' : ''}{headerRoi.toFixed(1)}%)
+                  {isPnlVisible && `(${headerPnL >= 0 ? '+' : ''}${headerRoi.toFixed(1)}%)`}
                 </span>
               </>
             </span>
@@ -2158,6 +2084,7 @@ export function TradingCalendar({
           <button 
             className="btn btn-secondary" 
             style={{ padding: '6px 12px', opacity: nextDisabled ? 0.35 : 1, cursor: nextDisabled ? 'not-allowed' : 'pointer' }} 
+            aria-label="Next period"
             onClick={handleNext}
             disabled={nextDisabled}
           >
@@ -2209,7 +2136,7 @@ export function TradingCalendar({
             title="Open Weekend Review: Trade Notes & Mistakes Audit"
           >
             <BookOpen size={14} color="var(--primary)" />
-            <span>Weekend Review</span>
+            <span>{showWeekendReminder ? 'Review weekly notes' : 'Weekend Review'}</span>
           </button>
         </div>
       </div>
@@ -2255,7 +2182,7 @@ export function TradingCalendar({
                   textTransform: 'capitalize',
                   cursor: 'pointer',
                   transition: 'all 0.2s var(--transition-ios-ease)',
-                  background: activePnlTab === tab ? 'var(--primary)' : 'transparent',
+                  background: activePnlTab === tab ? 'var(--action)' : 'transparent',
                   color: activePnlTab === tab ? '#fff' : 'var(--text-dim)',
                   outline: 'none',
                 }}
@@ -2287,7 +2214,7 @@ export function TradingCalendar({
                 letterSpacing: '-0.01em',
                 cursor: 'pointer',
                 transition: 'all 0.2s var(--transition-ios-ease)',
-                background: calendarViewMode === 'tile' ? 'var(--primary)' : 'transparent',
+                background: calendarViewMode === 'tile' ? 'var(--action)' : 'transparent',
                 color: calendarViewMode === 'tile' ? '#fff' : 'var(--text-dim)',
                 outline: 'none',
               }}
@@ -2307,7 +2234,7 @@ export function TradingCalendar({
                 letterSpacing: '-0.01em',
                 cursor: 'pointer',
                 transition: 'all 0.2s var(--transition-ios-ease)',
-                background: calendarViewMode === 'row' ? 'var(--primary)' : 'transparent',
+                background: calendarViewMode === 'row' ? 'var(--action)' : 'transparent',
                 color: calendarViewMode === 'row' ? '#fff' : 'var(--text-dim)',
                 outline: 'none',
               }}
@@ -2360,21 +2287,13 @@ export function TradingCalendar({
         </div>
 
         {/* Streak / Days Stats integrated directly into the bar */}
-        <div 
-          style={{ 
-            display: 'flex', 
-            gap: '12px', 
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            marginLeft: 'auto'
-          }}
-        >
+        <div className="calendar-stats">
           {[
-            { value: activeStats.total, label: activeStats.labels.total, color: '#af52de' }, // Purple
-            { value: activeStats.traded, label: activeStats.labels.traded, color: '#ff9500' }, // Orange
-            { value: activeStats.profit, label: activeStats.labels.profit, color: '#34c759' }, // Green
-            { value: activeStats.maxStreak, label: activeStats.labels.maxStreak, color: '#5ac8fa' }, // Light Blue
-            { value: activeStats.currentStreak, label: activeStats.labels.currentStreak, color: '#007aff' }  // Medium Blue
+            { value: activeStats.total, label: activeStats.labels.total, color: 'var(--violet)' },
+            { value: activeStats.traded, label: activeStats.labels.traded, color: 'var(--warning)' },
+            { value: activeStats.profit, label: activeStats.labels.profit, color: 'var(--profit)' },
+            { value: activeStats.maxStreak, label: activeStats.labels.maxStreak, color: 'var(--accent-light)' },
+            { value: activeStats.currentStreak, label: activeStats.labels.currentStreak, color: 'var(--accent)' }
           ].map((stat, idx) => (
             <div 
               key={idx} 
@@ -2417,8 +2336,8 @@ export function TradingCalendar({
 
       {/* Custom Date Range Select Summary (Phase 3 F) */}
       <div className="glass-card" style={{ padding: '10px 16px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.76rem' }}>
-          <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>Range Select:</span>
+        <div className="calendar-dates" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.76rem' }}>
+          <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>Date range</span>
           <input
             type="date"
             value={customRangeStart}

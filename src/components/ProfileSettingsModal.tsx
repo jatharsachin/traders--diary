@@ -690,7 +690,7 @@ export function ProfileSettingsModal({
           </div>
 
           {/* Content Area */}
-          <div style={{ flexGrow: 1, padding: '20px', overflowY: 'auto', background: 'rgba(0,0,0,0.1)' }}>
+          <div style={{ flexGrow: 1, padding: '20px', overflowY: 'auto', background: 'var(--surface-elevated)' }}>
             
             {/* TAB 1: Profile & Accounts */}
             {activeTab === 'profile' && (
@@ -794,7 +794,7 @@ export function ProfileSettingsModal({
                   <form onSubmit={handleProfileSave} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '16px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '16px', width: '100%' }}>
                       {/* Profile Photo Preview */}
-                      <div style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--primary)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.1)' }}>
+                      <div style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--primary)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-elevated)' }}>
                         {profileAvatarInput && profileAvatarInput.startsWith('data:image/') ? (
                           <img src={profileAvatarInput} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="profile preview" />
                         ) : (
@@ -906,7 +906,7 @@ export function ProfileSettingsModal({
                     Configure multiple trading accounts under different brokers (e.g. Dhan-Sachin vs. Dhan-Wife).
                   </p>
 
-                  <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'rgba(0,0,0,0.1)' }}>
+                  <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'var(--surface-elevated)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'left' }}>
                       <thead>
                         <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
@@ -1009,7 +1009,7 @@ export function ProfileSettingsModal({
                     Manage multiple bank accounts. Adjusting capital will trigger opposite transactional flows in these bank statements.
                   </p>
 
-                  <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'rgba(0,0,0,0.1)' }}>
+                  <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'var(--surface-elevated)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'left' }}>
                       <thead>
                         <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-color)' }}>
@@ -1395,7 +1395,7 @@ export function ProfileSettingsModal({
                     Automatic daily snapshots captured on app startup (last 7 days kept). Restoring replaces local storage keys after confirmation.
                   </p>
                   {safetySnapshots.length === 0 ? (
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', padding: '10px', borderRadius: '6px', background: 'rgba(0,0,0,0.2)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', padding: '10px', borderRadius: '6px', background: 'var(--surface-elevated)' }}>
                       No safety snapshots found yet.
                     </div>
                   ) : (
@@ -1411,7 +1411,7 @@ export function ProfileSettingsModal({
                             gap: '8px',
                             padding: '10px 12px',
                             borderRadius: '8px',
-                            background: 'rgba(0,0,0,0.22)',
+                            background: 'var(--surface-elevated)',
                             border: '1px solid var(--border-color)',
                           }}
                         >
@@ -1943,7 +1943,7 @@ export function ProfileSettingsModal({
                         ? "Trade Date,Exchange,Segment,Trading Symbol,Buy/Sell,Quantity,Price,Order ID,Trade ID\n12-11-2024,NSE,Equity,RELIANCE,BUY,10,1250,123456,78910"
                         : "05/03/2026\t09:41:50\t09:41:50\tCoal India Ltd\tINE522F01014\tNSE\tKotak Neo\tSell\tCash\t160\t448.55\t71768\t2.2\t10\t3.27\t15.47\t8.96"}
                       className="form-input" 
-                      style={{ flex: 1, minHeight: '180px', fontFamily: 'var(--font-mono)', fontSize: '0.7rem', padding: '12px', background: 'rgba(0,0,0,0.2)', resize: 'none' }}
+                      style={{ flex: 1, minHeight: '180px', fontFamily: 'var(--font-mono)', fontSize: '0.7rem', padding: '12px', background: 'var(--surface-elevated)', resize: 'none' }}
                     />
                   </div>
                 </>
@@ -1959,7 +1959,7 @@ export function ProfileSettingsModal({
                     </button>
                   </div>
                   
-                  <div style={{ flex: 1, border: '1px solid var(--border-color)', borderRadius: '8px', overflow: 'auto', background: 'rgba(0,0,0,0.1)' }}>
+                  <div style={{ flex: 1, border: '1px solid var(--border-color)', borderRadius: '8px', overflow: 'auto', background: 'var(--surface-elevated)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.72rem', textAlign: 'left' }}>
                       <thead>
                         <tr style={{ background: 'var(--surface-subtle)', color: 'var(--text-dim)', borderBottom: '1px solid var(--border-color)' }}>

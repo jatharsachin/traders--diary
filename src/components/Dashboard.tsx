@@ -1586,7 +1586,7 @@ export function Dashboard({
           gap: '10px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        <div className="segmented-control dashboard-sections" role="group" aria-label="Dashboard sections">
           {(
             [
               { id: 'overview', label: 'Overview' },
@@ -1600,8 +1600,6 @@ export function Dashboard({
               aria-pressed={dashboardSection === tab.id}
               type="button"
               onClick={() => setDashboardSection(tab.id)}
-              className={`btn ${dashboardSection === tab.id ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '5px 12px', fontSize: '0.76rem', height: '30px' }}
             >
               {tab.label}
             </button>
@@ -1658,7 +1656,7 @@ export function Dashboard({
           <button
             type="button"
             onClick={togglePnlVisibility}
-            className="btn btn-secondary"
+            className="btn btn-secondary icon-action"
             style={{ width: '32px', height: '30px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             title={isPnlVisible ? 'Hide P&L Numbers' : 'Show P&L Numbers'}
           >
@@ -1760,7 +1758,6 @@ export function Dashboard({
             isPnlVisible={isPnlVisible}
             formatCurrency={formatCurrency}
           />,
-          analytics: <PerformanceAnalytics trades={trades} visible={isPnlVisible} />,
           heatmap: <TradingHeatmap
             rawTrades={rawTrades}
             selectedFY={selectedFY}
@@ -1799,34 +1796,34 @@ export function Dashboard({
       )}
 
       {(dashboardSection === 'performance' || dashboardSection === 'discipline') && (
-      <div className="grid-2col-12-1" style={{ marginBottom: '16px' }}>
+      <div className="grid-2col-12-1" style={{ marginBottom: '10px' }}>
         
         {/* Card 1: Performance Returns Duration */}
-        <div className="glass-card" style={{ padding: '18px 20px', borderTop: '2.5px solid var(--primary)', position: 'relative' }}>
-          <h3 style={{ fontSize: '0.95rem', color: 'var(--text-muted)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="glass-card" style={{ padding: '12px 14px', borderTop: '2.5px solid var(--primary)', position: 'relative' }}>
+          <h3 style={{ fontSize: '0.95rem', color: 'var(--text-muted)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <CalendarRange size={18} color="var(--primary)" />
             Returns Breakdown
           </h3>
-          <div className="grid-2col-equal-small" style={{ gap: '14px' }}>
-            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+          <div className="grid-2col-equal-small" style={{ gap: '8px' }}>
+            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '8px 10px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>1 Month Return</div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)', color: m1.pnl >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: m1.pnl >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                 {isPnlVisible ? formatCurrency(m1.pnl) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{isPnlVisible && (m1.pct === null ? '—' : `(${m1.pct.toFixed(1)}%)`)}</span>
               </div>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '8px 10px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>3 Months Return</div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)', color: m3.pnl >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: m3.pnl >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                 {isPnlVisible ? formatCurrency(m3.pnl) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{isPnlVisible && (m3.pct === null ? '—' : `(${m3.pct.toFixed(1)}%)`)}</span>
               </div>
             </div>
-            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.015)', padding: '8px 10px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>All Time P&L</div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)', color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                 {isPnlVisible ? formatCurrency(totalNetPnL) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{isPnlVisible && (allTimePct === null ? '—' : `(${allTimePct.toFixed(1)}%)`)}</span>
               </div>
             </div>
-             <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '62px' }}>
+             <div style={{ background: 'rgba(255,255,255,0.015)', padding: '8px 10px', borderRadius: '10px', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '62px' }}>
                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                  Annualized CAGR {isExtrapolated && <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>(Projected)</span>}
                </div>
@@ -1843,23 +1840,23 @@ export function Dashboard({
         </div>
 
         {/* Card 2: Consistency & Streaks */}
-        <div className="glass-card" style={{ padding: '18px 20px', borderTop: '2.5px solid var(--color-win)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' }}>
+        <div className="glass-card" style={{ padding: '12px 14px', borderTop: '2.5px solid var(--color-win)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' }}>
           <div>
-            <h3 style={{ fontSize: '0.95rem', color: 'var(--text-muted)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <h3 style={{ fontSize: '0.95rem', color: 'var(--text-muted)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <ShieldCheck size={18} color="var(--color-win)" />
               Consistency Audit
             </h3>
             
-            <div className="grid-2col-equal-small" style={{ gap: '14px', marginBottom: '16px' }}>
+            <div className="grid-2col-equal-small" style={{ gap: '8px', marginBottom: '10px' }}>
               <div style={{ background: 'rgba(255,255,255,0.015)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Trading Days Win %</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-win)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-win)', marginTop: '2px', fontFamily: 'var(--font-mono)' }}>
                   {winDaysPct.toFixed(1)}%
                 </div>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.015)', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Total Trades</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px', fontFamily: 'var(--font-mono)' }}>
                   {totalTrades}
                 </div>
               </div>

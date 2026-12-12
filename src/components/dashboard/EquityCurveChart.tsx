@@ -315,41 +315,9 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
           </div>
 
           {/* Area / Daily Bars Segmented Toggle */}
-          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: 'var(--radius-md)', padding: '2px', border: '1px solid var(--border-color)', gap: '2px' }}>
-            <button
-              type="button"
-              onClick={() => setChartMode('area')}
-              style={{
-                border: chartMode === 'area' ? '1px solid #5d87c9' : '1px solid transparent',
-                borderRadius: '6px',
-                padding: '4px 12px',
-                fontSize: '0.71rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: chartMode === 'area' ? 'var(--action)' : 'transparent',
-                color: chartMode === 'area' ? '#f1f5f9' : 'var(--text-dim)',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              Area
-            </button>
-            <button
-              type="button"
-              onClick={() => setChartMode('bar')}
-              style={{
-                border: chartMode === 'bar' ? '1px solid #5d87c9' : '1px solid transparent',
-                borderRadius: '6px',
-                padding: '4px 12px',
-                fontSize: '0.71rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: chartMode === 'bar' ? 'var(--action)' : 'transparent',
-                color: chartMode === 'bar' ? '#f1f5f9' : 'var(--text-dim)',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              Daily Bars
-            </button>
+          <div className="segmented-control chart-modes" role="group" aria-label="Chart style">
+            <button type="button" aria-pressed={chartMode === 'area'} onClick={() => setChartMode('area')}>Area</button>
+            <button type="button" aria-pressed={chartMode === 'bar'} onClick={() => setChartMode('bar')}>Daily Bars</button>
           </div>
         </div>
       </div>

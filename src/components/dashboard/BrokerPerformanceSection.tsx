@@ -111,7 +111,7 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
           <div style={{ 
             display: 'grid', 
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', 
-            gap: '14px'
+            gap: '8px'
           }}>
             {brokerStats.map((stat) => (
               <div 
@@ -124,7 +124,8 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                   padding: '8px 12px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '4px',
+                  gap: '3px',
+                  lineHeight: 1.25,
                   position: 'relative',
                   overflow: 'hidden',
                   transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease'
@@ -146,7 +147,7 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                   }} 
                 />
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '5px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <img 
                       src={BROKER_LOGOS[stat.brokerName] || BROKER_LOGOS['Other']} 
@@ -182,7 +183,7 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                     <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Win Rate:</span>
                     <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.86rem' }}>{stat.winRate.toFixed(1)}%</strong>
                   </div>
-                  <div style={{ height: '4px', background: 'rgba(255,255,255,0.06)', borderRadius: '9999px', overflow: 'hidden' }}>
+                  <div style={{ height: '4px', background: 'var(--border)', borderRadius: '9999px', overflow: 'hidden' }}>
                     <div 
                       style={{ 
                         width: `${Math.min(100, Math.max(0, stat.winRate))}%`, 

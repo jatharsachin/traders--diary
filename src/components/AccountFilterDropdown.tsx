@@ -129,12 +129,11 @@ export function AccountFilterDropdown({
           height: '32px',
           background: 'var(--bg-card)',
           border: isOpen ? '1px solid var(--primary)' : '1px solid var(--border-color)',
-          borderRadius: '9999px',
+          borderRadius: 'var(--radius-lg)',
           color: 'var(--text-main)',
           cursor: 'pointer',
           boxShadow: isOpen ? '0 0 12px var(--primary-glow)' : 'var(--shadow-sm)',
           transition: 'all 0.2s ease',
-          outline: 'none',
           whiteSpace: 'nowrap'
         }}
         title="Select Broker Accounts"

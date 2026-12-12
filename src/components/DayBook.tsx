@@ -1,10 +1,11 @@
+import { JournalMetric } from './ui/JournalMetric';
 import { useState, useEffect } from 'react';
 import { formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { groupHedgedTrades } from '../utils/tradeGrouping';
 import { useTradeStore } from '../store/useTradeStore';
 import { 
   CalendarRange, Printer, Eye, EyeOff, Edit2, ArrowUpDown, BookOpen,
-  Coins, TrendingUp, ArrowDownUp, Receipt, Wallet
+  Coins, TrendingUp, TrendingDown, Target, TriangleAlert, ArrowDownUp, Receipt, Wallet
 } from 'lucide-react';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
@@ -593,14 +594,14 @@ export function DayBook({
   };
 
   return (
-    <div className="glass-card animate-tab-panel" style={{ padding: '18px 20px' }}>
+    <div className="glass-card animate-tab-panel logs-panel">
       {/* Header section with Range filters and print */}
       <div 
         style={{ 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center', 
-          marginBottom: '16px', 
+          marginBottom: '10px',
           flexWrap: 'wrap', 
           gap: '12px' 
         }}
@@ -608,50 +609,33 @@ export function DayBook({
         <div>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
             <CalendarRange size={20} color="var(--primary)" />
-            Day Book (Timeline Ledger)
+            Day Book
           </h2>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', marginBottom: 0 }}>
-            Unified chronological ledger combining trades, deposits, and payouts.
-          </p>
         </div>
 
         {/* Right Toolbar Controls - Unified Standard Software Alignment */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {/* Integrated Date Filter Capsule Group */}
-          <div 
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              background: 'var(--surface-subtle)', 
-              padding: '2px 8px', 
-              borderRadius: '8px', 
-              border: '1px solid var(--border-color)',
-              height: '32px',
-              boxSizing: 'border-box'
+        <div className="daybook-tools" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <DateRangePicker
+            startDate={startDate}
+            endDate={endDate}
+            preset={selectedPreset}
+            selectedFY={selectedFY}
+            minDate={minDate}
+            maxDate={maxDate}
+            onChange={(nextStart, nextEnd, nextPreset) => {
+              setStartDate(nextStart);
+              setEndDate(nextEnd);
+              setSelectedPreset(nextPreset);
             }}
-          >
-            <DateRangePicker
-              startDate={startDate}
-              endDate={endDate}
-              preset={selectedPreset}
-              selectedFY={selectedFY}
-              minDate={minDate}
-              maxDate={maxDate}
-              onChange={(nextStart, nextEnd, nextPreset) => {
-                setStartDate(nextStart);
-                setEndDate(nextEnd);
-                setSelectedPreset(nextPreset);
-              }}
-            />
-          </div>
+          />
 
           {/* Visibility toggle */}
           <button
             type="button"
             onClick={togglePnlVisibility}
-            className="btn btn-secondary"
-            style={{ width: '32px', height: '32px', padding: 0, borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            className="btn btn-secondary icon-action"
+            style={{ width: '32px', minHeight: '32px',
+              maxWidth: '100%',padding: 0, borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             title={isPnlVisible ? "Hide P&L" : "Show P&L"}
           >
             {isPnlVisible ? <EyeOff size={14} /> : <Eye size={14} color="var(--primary)" />}
@@ -720,104 +704,25 @@ export function DayBook({
         </div>
       </div>
 
-      {/* Dynamic & Balanced KPI Cards section */}
-      <div 
-        style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', 
-          gap: '10px', 
-          marginBottom: '14px' 
-        }}
-      >
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
-          <Coins size={48} color="var(--text-main)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.05, pointerEvents: 'none' }} />
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Opening Balance
-          </span>
-          <h4 style={{ margin: '4px 0 0 0', fontSize: '1.05rem', fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
-            {isPnlVisible ? formatCurrency(openingBalance) : '••••'}
-          </h4>
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', visibility: 'hidden' }}>
-            Placeholder
-          </span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
-          <TrendingUp size={48} color={netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)'} style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.06, pointerEvents: 'none' }} />
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Trading P&L
-          </span>
-          <h4 
-            style={{ 
-              margin: '4px 0 0 0', 
-              fontSize: '1.05rem', 
-              fontFamily: 'var(--font-mono)', 
-              color: !isPnlVisible ? 'var(--text-main)' : netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' 
-            }}
-          >
-            {isPnlVisible ? `${netPnL >= 0 ? '+' : ''}${formatCurrency(netPnL)}` : '••••'}
-          </h4>
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)' }}>
-            {totalTradesCount} trades (WR: {winRate.toFixed(0)}%)
-          </span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
-          <ArrowDownUp size={48} color="var(--primary)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.05, pointerEvents: 'none' }} />
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Capital Flows
-          </span>
-          <h4 
-            style={{ 
-              margin: '4px 0 0 0', 
-              fontSize: '1.05rem', 
-              fontFamily: 'var(--font-mono)', 
-              color: !isPnlVisible ? 'var(--text-main)' : netFlow >= 0 ? 'var(--color-win)' : 'var(--color-loss)' 
-            }}
-          >
-            {isPnlVisible ? `${netFlow >= 0 ? '+' : ''}${formatCurrency(netFlow)}` : '••••'}
-          </h4>
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)' }}>
-            {isPnlVisible ? `+${formatCurrency(totalDeposits)} / -${formatCurrency(totalWithdrawals)}` : '•••• / ••••'}
-          </span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--surface-subtle)', position: 'relative', overflow: 'hidden' }}>
-          <Receipt size={48} color="var(--color-loss)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.05, pointerEvents: 'none' }} />
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Paid Charges
-          </span>
-          <h4 
-            style={{ 
-              margin: '4px 0 0 0', 
-              fontSize: '1.05rem', 
-              fontFamily: 'var(--font-mono)', 
-              color: 'var(--color-loss)'
-            }}
-          >
-            -{isPnlVisible ? formatCurrency(totalBrokerage + totalTaxes) : '••••'}
-          </h4>
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)' }}>
-            Brokerage: {isPnlVisible ? formatCurrency(totalBrokerage) : '••••'} | Taxes: {isPnlVisible ? formatCurrency(totalTaxes) : '••••'}
-          </span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '10px 14px', background: 'var(--primary-glow)', border: '1px solid var(--border-color-active)', position: 'relative', overflow: 'hidden' }}>
-          <Wallet size={48} color="var(--primary)" style={{ position: 'absolute', right: '-6px', bottom: '-6px', opacity: 0.08, pointerEvents: 'none' }} />
-          <span style={{ fontSize: '0.62rem', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 650 }}>
-            Closing Balance
-          </span>
-          <h4 style={{ margin: '4px 0 0 0', fontSize: '1.05rem', fontFamily: 'var(--font-mono)', color: 'var(--primary)', fontWeight: 800 }}>
-            {isPnlVisible ? formatCurrency(endingBalance) : '••••'}
-          </h4>
-          <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', visibility: 'hidden' }}>
-            Placeholder
-          </span>
-        </div>
-      </div>
+      <section className="log-totals daybook-totals" aria-label="Day Book summary">
+        <JournalMetric icon={Coins} label="Opening balance" value={isPnlVisible ? formatCurrency(openingBalance) : '••••'} />
+        <JournalMetric icon={!isPnlVisible || netPnL >= 0 ? TrendingUp : TrendingDown}
+          label="Trading P&L" tone={!isPnlVisible ? 'neutral' : netPnL >= 0 ? 'profit' : 'loss'}
+          value={isPnlVisible ? (netPnL >= 0 ? '+' : '') + formatCurrency(netPnL) : '••••'}
+          detail={`${totalTradesCount} trades · ${winRate.toFixed(0)}% win rate`} />
+        <JournalMetric icon={ArrowDownUp} label="Capital flows"
+          tone={!isPnlVisible || !netFlow ? 'neutral' : netFlow > 0 ? 'profit' : 'loss'}
+          value={isPnlVisible ? (netFlow > 0 ? '+' : '') + formatCurrency(netFlow) : '••••'}
+          detail={isPnlVisible ? `+${formatCurrency(totalDeposits)} / −${formatCurrency(totalWithdrawals)}` : undefined} />
+        <JournalMetric icon={Receipt} label="Paid charges" tone="warning"
+          value={isPnlVisible ? '−' + formatCurrency(totalBrokerage + totalTaxes) : '••••'}
+          detail={isPnlVisible ? `Brokerage ${formatCurrency(totalBrokerage)} · Taxes ${formatCurrency(totalTaxes)}` : undefined} />
+        <JournalMetric icon={Wallet} label="Closing balance" tone="accent"
+          value={isPnlVisible ? formatCurrency(endingBalance) : '••••'} />
+      </section>
 
       {/* DayBook Notes (tdp_daybook_notes) & Trade Replay / Daily Summary Controls */}
-      <div className="glass-card" style={{ padding: '14px 18px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div className="glass-card" style={{ padding: '10px 12px', marginBottom: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <button
@@ -871,10 +776,11 @@ export function DayBook({
           <textarea
             value={draftDayNote}
             onChange={(e) => setDraftDayNote(e.target.value)}
-            placeholder={`DayBook note for ${activeNoteDate} (saved locally in tdp_daybook_notes only when you click Save)...`}
-            rows={2}
+            aria-label={`Day Book note for ${activeNoteDate}`}
+            placeholder={`Note for ${activeNoteDate} · Save Note to keep it locally`}
+            rows={1}
             className="form-input"
-            style={{ flex: '1 1 260px', minHeight: '46px', fontSize: '0.78rem', resize: 'vertical' }}
+            style={{ flex: '1 1 260px', minHeight: '36px', fontSize: '0.78rem', resize: 'vertical' }}
           />
           <button
             type="button"
@@ -920,15 +826,17 @@ export function DayBook({
       )}
 
       {/* Timeline Statement table */}
-      <div className="glass-card" style={{ padding: '16px 20px', overflowX: 'auto', background: 'rgba(0,0,0,0.1)' }}>
-        <table className="custom-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
-          <thead>
-            <tr style={{ borderBottom: '1.5px solid var(--border-color)', textAlign: 'left' }}>
-              <th style={{ padding: '10px 8px' }}>Date & Time</th>
-              <th style={{ padding: '10px 8px' }}>Particulars / Narration</th>
-              <th style={{ padding: '10px 8px', textAlign: 'right' }}>Debit (-)</th>
-              <th style={{ padding: '10px 8px', textAlign: 'right' }}>Credit (+)</th>
-              <th style={{ padding: '10px 8px', textAlign: 'right' }}>Running Balance</th>
+      <div className="table-container daybook-scroll" tabIndex={0} role="region" aria-label="Day Book timeline">
+        <table className="custom-table journal-table daybook-table">
+          <thead className="sticky-table-header">
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Particulars &amp; notes</th>
+              <th>Broker</th>
+              <th>Debit (−)</th>
+              <th>Credit (+)</th>
+              <th>Balance</th>
             </tr>
           </thead>
           <tbody>
@@ -936,7 +844,7 @@ export function DayBook({
             {sortOrder === 'ASC' && (
               <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--surface-subtle)' }}>
                 <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{startDate}</td>
-                <td style={{ padding: '8px', fontWeight: 600, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
+                <td colSpan={3} style={{ padding: '8px', fontWeight: 600, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
                 <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
                 <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
                 <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
@@ -947,7 +855,7 @@ export function DayBook({
 
             {timelineItems.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ padding: '30px', textAlign: 'center', color: 'var(--text-dim)' }}>
+                <td colSpan={7} style={{ padding: '30px', textAlign: 'center', color: 'var(--text-dim)' }}>
                   No trades or capital adjustments recorded in this date range.
                 </td>
               </tr>
@@ -967,26 +875,13 @@ export function DayBook({
                       }}
                     >
                       {idx === 0 && (
-                        <td 
-                          rowSpan={group.items.length} 
-                          style={{ 
-                            padding: '12px 10px', 
-                            verticalAlign: 'middle', 
-                            width: '120px', 
-                            minWidth: '120px', 
-                            whiteSpace: 'nowrap',
-                            borderRight: '1.5px solid rgba(10, 132, 255, 0.25)',
-                            background: 'linear-gradient(90deg, var(--bg-card) 0%, rgba(10, 132, 255, 0.05) 100%)',
-                            position: 'relative'
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 8px var(--primary-glow), 0 0 4px var(--primary)', flexShrink: 0 }} />
-                            <div style={{ fontWeight: 750, color: 'var(--text-main)', fontSize: '0.8rem' }}>{group.date}</div>
-                          </div>
-                        </td>
+                        <td className="posting-date" rowSpan={group.items.length}><span>{group.date}</span></td>
                       )}
-                      <td style={{ padding: '12px 10px', verticalAlign: 'middle' }} onClick={(e) => e.stopPropagation()}>
+                      <td className="posting-time">
+                        {formatTimeToAMPM(item.entryTime || item.time)}
+                        {item.type === 'TRADE' && item.exitTime && <span>{formatTimeToAMPM(item.exitTime)}</span>}
+                      </td>
+                      <td className="posting-info" onClick={(e) => e.stopPropagation()}>
                         {editingId === item.id ? (
                           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                             <input
@@ -1018,14 +913,8 @@ export function DayBook({
                           </div>
                         ) : (
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', width: '100%', gap: '8px' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
-                              {/* Row 1: Unified details on a single line */}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                <span style={{ color: 'var(--text-muted)', fontSize: '0.68rem', fontWeight: 550 }}>
-                                  ⏱️ {formatTimeToAMPM(item.entryTime || item.time)}
-                                  {item.type === 'TRADE' && item.exitTime && ` - ${formatTimeToAMPM(item.exitTime)}`}
-                                </span>
-                                <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
+                            <div className="posting-body">
+                              <div className="posting-details">
                                 {item.type === 'TRADE' ? (
                                   <>
                                     <span style={{ 
@@ -1040,24 +929,21 @@ export function DayBook({
                                     <strong style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>{item.symbol}</strong>
                                     <span style={{ background: 'var(--surface-subtle)', color: 'var(--text-dim)', border: '1px solid var(--border-color)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem' }}>{item.typeLabel}</span>
                                     
-                                    <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
                                     
                                     <span style={{ color: 'var(--text-dim)', fontSize: '0.72rem' }}>
                                       Qty: <strong style={{ color: 'var(--text-main)' }}>{item.qty}</strong> @ <strong style={{ color: 'var(--text-main)' }}>₹{item.entryPrice}</strong>
                                     </span>
                                     
-                                    <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
                                     
                                     <span style={{ background: 'rgba(96, 165, 250, 0.08)', color: 'var(--accent-light)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 550 }}>
-                                      🎯 {item.strategy}
+                                      <Target size={11} aria-hidden /> {item.strategy}
                                     </span>
                                     {item.mistake && item.mistake !== 'None' && (
                                       <span style={{ background: 'rgba(245, 158, 11, 0.08)', color: 'var(--warning)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 550 }}>
-                                        ⚠️ {item.mistake}
+                                        <TriangleAlert size={11} aria-hidden /> {item.mistake}
                                       </span>
                                     )}
                                     
-                                    <span style={{ color: 'var(--text-muted)', fontSize: '0.65rem', marginLeft: 'auto' }}>via {item.broker}</span>
                                   </>
                                 ) : (
                                   <>
@@ -1071,27 +957,14 @@ export function DayBook({
                                     }}>{item.label}</span>
                                     <strong style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>Capital {item.flowLabel === 'Deposit' ? 'Inflow' : 'Outflow'}</strong>
                                     <span style={{ background: 'var(--surface-subtle)', color: 'var(--text-dim)', border: '1px solid var(--border-color)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem' }}>{item.sourceLabel}</span>
-                                    <span style={{ color: 'var(--text-muted)', fontSize: '0.65rem', marginLeft: 'auto' }}>via {item.broker}</span>
                                   </>
                                 )}
                               </div>
 
-                              {/* Row 3: Notes description block */}
-                              {item.rawNotes && item.rawNotes.trim() !== '' && (
-                                <div 
-                                  style={{ 
-                                    fontSize: '0.72rem', 
-                                    color: 'var(--text-dim)', 
-                                    background: 'var(--surface-subtle)', 
-                                    padding: '4px 8px', 
-                                    borderRadius: '6px', 
-                                    borderLeft: '2.5px solid var(--primary)', 
-                                    marginTop: '2px', 
-                                    lineHeight: 1.3 
-                                  }}
-                                >
-                                  {item.rawNotes}
-                                </div>
+                              {item.rawNotes?.trim() && (
+                                <details className="posting-note">
+                                  <summary title="Expand or collapse note"><span>{item.rawNotes}</span></summary>
+                                </details>
                               )}
                             </div>
 
@@ -1122,10 +995,10 @@ export function DayBook({
                           </div>
                         )}
                       </td>
+                      <td className="posting-broker">{item.broker || '—'}</td>
                       <td 
-                        style={{ 
-                          padding: '12px 10px', 
-                          textAlign: 'right', 
+                        style={{
+                          textAlign: 'right',
                           verticalAlign: 'middle'
                         }}
                       >
@@ -1133,7 +1006,7 @@ export function DayBook({
                           <span style={{ 
                             color: 'var(--color-loss)', 
                             background: 'var(--color-loss-bg)', 
-                            padding: '3px 8px', 
+                            padding: '2px 5px',
                             borderRadius: '6px', 
                             fontWeight: 650, 
                             fontFamily: 'var(--font-mono)',
@@ -1146,9 +1019,8 @@ export function DayBook({
                         ) : null}
                       </td>
                       <td 
-                        style={{ 
-                          padding: '12px 10px', 
-                          textAlign: 'right', 
+                        style={{
+                          textAlign: 'right',
                           verticalAlign: 'middle'
                         }}
                       >
@@ -1156,7 +1028,7 @@ export function DayBook({
                           <span style={{ 
                             color: 'var(--color-win)', 
                             background: 'var(--color-win-bg)', 
-                            padding: '3px 8px', 
+                            padding: '2px 5px',
                             borderRadius: '6px', 
                             fontWeight: 650, 
                             fontFamily: 'var(--font-mono)',
@@ -1168,7 +1040,7 @@ export function DayBook({
                           </span>
                         ) : null}
                       </td>
-                      <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', verticalAlign: 'middle' }}>
+                      <td style={{ textAlign: 'right', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-main)', verticalAlign: 'middle' }}>
                         {isPnlVisible ? formatCurrency(item.runningBalance) : '••••'}
                       </td>
                     </tr>
@@ -1181,7 +1053,7 @@ export function DayBook({
             {sortOrder === 'DESC' && (
               <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--surface-subtle)' }}>
                 <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{startDate}</td>
-                <td style={{ padding: '8px', fontWeight: 600, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
+                <td colSpan={3} style={{ padding: '8px', fontWeight: 600, color: 'var(--text-dim)' }}>Opening Balance Carry-Forward</td>
                 <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
                 <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
                 <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
@@ -1192,7 +1064,7 @@ export function DayBook({
           </tbody>
           <tfoot>
             <tr style={{ borderTop: '2px solid var(--border-color)', background: 'var(--surface-subtle)', fontWeight: 700 }}>
-              <td style={{ padding: '10px 8px', color: 'var(--text-main)' }}>Summary ({startDate} to {endDate})</td>
+              <td colSpan={3} style={{ padding: '10px 8px', color: 'var(--text-main)' }}>Summary ({startDate} to {endDate})</td>
               <td style={{ padding: '10px 8px', color: 'var(--text-muted)' }}>
                 <div>Opening: <span style={{ fontFamily: 'var(--font-mono)' }}>{isPnlVisible ? formatCurrency(openingBalance) : '••••'}</span></div>
                 <div>Closing: <span style={{ fontFamily: 'var(--font-mono)' }}>{isPnlVisible ? formatCurrency(endingBalance) : '••••'}</span></div>

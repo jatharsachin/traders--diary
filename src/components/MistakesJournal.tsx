@@ -899,7 +899,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                       {day.dailyNote.notes && (
                         <div 
                           style={{ 
-                            background: 'rgba(0, 0, 0, 0.25)', 
+                            background: 'var(--surface-elevated)',
                             padding: '6px 10px', 
                             borderRadius: '6px', 
                             border: '1px solid rgba(255, 255, 255, 0.04)',
@@ -998,7 +998,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                         style={{ 
                           padding: '6px 8px', 
                           borderRadius: '6px', 
-                          background: 'rgba(0, 0, 0, 0.2)', 
+                          background: 'var(--surface-subtle)',
                           border: '1px solid rgba(255, 255, 255, 0.04)',
                           display: 'flex',
                           flexDirection: 'column',
@@ -1041,7 +1041,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                   key={item.id}
                                   style={{ 
                                     display: 'flex', 
-                                    alignItems: 'baseline', 
+                                    alignItems: 'baseline',
+                                    flexWrap: 'wrap',
                                     gap: '5px', 
                                     fontSize: '0.78rem', 
                                     lineHeight: 1.35,
@@ -1049,7 +1050,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                   }}
                                 >
                                   <span style={{ color: 'var(--accent-light)', fontWeight: 800, userSelect: 'none', fontSize: '0.8rem' }}>•</span>
-                                  <span style={{ fontWeight: 700, color: 'var(--accent-light)', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>
+                                  <span style={{ fontWeight: 700, color: 'var(--accent-light)', overflowWrap: 'anywhere', fontSize: '0.72rem' }}>
                                     {item.strategy}
                                   </span>
                                   <span
@@ -1150,7 +1151,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                         key={item.id}
                                         style={{ 
                                           display: 'flex', 
-                                          alignItems: 'baseline', 
+                                          alignItems: 'baseline',
+                                    flexWrap: 'wrap',
                                           gap: '5px', 
                                           fontSize: '0.78rem', 
                                           lineHeight: 1.35,
@@ -1158,7 +1160,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                         }}
                                       >
                                         <span style={{ color: 'var(--accent-light)', fontWeight: 800, userSelect: 'none', fontSize: '0.8rem' }}>•</span>
-                                        <span style={{ fontWeight: 700, color: 'var(--accent-light)', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>
+                                        <span style={{ fontWeight: 700, color: 'var(--accent-light)', overflowWrap: 'anywhere', fontSize: '0.72rem' }}>
                                           {item.strategy}
                                         </span>
                                         <span

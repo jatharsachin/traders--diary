@@ -1,5 +1,5 @@
 export const labels = {
-  equity: 'Equity curve', analytics: 'Performance analytics', brokers: 'Broker performance',
+  equity: 'Equity curve', brokers: 'Broker performance',
   heatmap: 'Trading heatmap', weekly: 'Latest week',
 };
 export type Id = keyof typeof labels;

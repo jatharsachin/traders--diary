@@ -222,7 +222,7 @@ export function Help() {
               fontSize: '0.78rem',
               borderRadius: '8px',
               border: '1px solid var(--border-color)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              background: 'var(--surface-elevated)',
               color: 'var(--text-main)',
               outline: 'none',
               transition: 'border-color 0.2s'
@@ -254,7 +254,7 @@ export function Help() {
         
         {/* Left Column: Quick Navigation Links */}
         <div 
-          className="glass-card" 
+          className="glass-card guide-modules"
           style={{ 
             width: '100%', 
             maxWidth: '300px', 
@@ -312,10 +312,10 @@ export function Help() {
                       <Icon size={14} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: isActive ? 700 : 500, color: isActive ? 'var(--text-main)' : 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: isActive ? 700 : 500, color: isActive ? 'var(--text-main)' : 'var(--text-dim)', overflowWrap: 'anywhere' }}>
                         {sec.title}
                       </div>
-                      <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
                         {sec.subtitle}
                       </div>
                     </div>
@@ -546,7 +546,7 @@ export function Help() {
               </div>
 
               {/* Equity Curve & Heatmap Explanation */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'rgba(0,0,0,0.2)' }}>
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'var(--surface-elevated)' }}>
                 <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <TrendingUp size={16} color="var(--primary)" />
                   Cumulative Equity Curve & Broker Analytics:
@@ -678,15 +678,15 @@ export function Help() {
                   Press <strong>[N]</strong> anywhere in the application to pop open the trade logger. Key features include:
                 </p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                  <div style={{ background: 'rgba(0,0,0,0.25)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                  <div style={{ background: 'var(--surface-elevated)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
                     <strong style={{ fontSize: '0.74rem', color: 'var(--text-main)', display: 'block' }}>1. Symbol Auto-Detection:</strong>
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Typing "NIFTY 24400 CE" automatically sets strike price, option type, and instrument index.</span>
                   </div>
-                  <div style={{ background: 'rgba(0,0,0,0.25)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                  <div style={{ background: 'var(--surface-elevated)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
                     <strong style={{ fontSize: '0.74rem', color: 'var(--text-main)', display: 'block' }}>2. Account Routing:</strong>
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Assign trades to specific accounts (Dhan, Zerodha, Groww) with customized brokerages.</span>
                   </div>
-                  <div style={{ background: 'rgba(0,0,0,0.25)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                  <div style={{ background: 'var(--surface-elevated)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
                     <strong style={{ fontSize: '0.74rem', color: 'var(--text-main)', display: 'block' }}>3. Setup & Emotion Tagging:</strong>
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Tag your setup thesis (Zen Spread, GRID) and emotional state (Calm, Fear, FOMO).</span>
                   </div>
@@ -709,7 +709,7 @@ export function Help() {
               </div>
 
               {/* Logs Search & Advanced Ribbon */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '14px', background: 'rgba(0,0,0,0.2)' }}>
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '14px', background: 'var(--surface-elevated)' }}>
                 <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '4px' }}>
                   🔍 Logs Tab Advanced Filter Ribbon:
                 </div>
@@ -791,7 +791,7 @@ export function Help() {
               </div>
 
               {/* Day Note & Reflections */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'rgba(0,0,0,0.2)' }}>
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'var(--surface-elevated)' }}>
                 <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 8px 0' }}>
                   📝 Day Notes, Account Reflections & Tomorrow's Preparation:
                 </h3>
@@ -911,7 +911,7 @@ export function Help() {
               </div>
 
               {/* Wealth KPI vs Capital KPI */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'rgba(0,0,0,0.2)' }}>
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'var(--surface-elevated)' }}>
                 <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 6px 0' }}>
                   💡 Capital vs Wealth KPI Distinction:
                 </h3>
@@ -1133,7 +1133,7 @@ export function Help() {
               </div>
 
               {/* Multi Account Switcher Guide */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'rgba(0,0,0,0.2)' }}>
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '16px', background: 'var(--surface-elevated)' }}>
                 <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <ShieldCheck size={16} color="var(--color-win)" />
                   Multi-Account Terminal Mode:

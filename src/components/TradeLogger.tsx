@@ -1,3 +1,4 @@
+import { TradeOptionEditor, useTradeChoices } from './ui/TradeOptionEditor';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTradeStore } from '../store/useTradeStore';
@@ -166,7 +167,7 @@ const MISTAKES: Mistake[] = [
 ];
 
 export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, activeAccountId }: TradeLoggerProps) {
-  const { addTrade, editTrade, trades, setups, selectedFY, defaultBroker, brokerAccounts } = useTradeStore();
+  const { addTrade, editTrade, trades, setups, selectedFY, defaultBroker, brokerAccounts, sessionUser } = useTradeStore();
   const lastTrade = trades.length > 0 ? trades[trades.length - 1] : undefined;
   const [formData, setFormData] = useState(DEFAULT_FORM_STATE);
   const [selectedMistakes, setSelectedMistakes] = useState<Mistake[]>([]);
@@ -273,23 +274,14 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
     });
   }, [formData.segment, formData.product, formData.action, formData.symbol, formData.qty, formData.entryPrice, formData.optionType]);
 
+  const mistakeOptions = useTradeChoices('mistake tag', sessionUser?.id, MISTAKES, selectedMistakes);
+  const ruleOptions = useTradeChoices('checklist rule', sessionUser?.id, TRADING_RULES, formData.rulesFollowed || []);
   const toggleMistakeTag = (m: Mistake) => {
-    if (m === 'None') {
-      setSelectedMistakes([]);
-      setFormData((prev) => ({ ...prev, mistake: 'None' }));
-      return;
-    }
-    setSelectedMistakes((prev) => {
-      let next: Mistake[];
-      if (prev.includes(m)) {
-        next = prev.filter((item) => item !== m);
-      } else {
-        next = [...prev.filter((item) => item !== 'None'), m];
-      }
-      const combinedStr = next.length > 0 ? next.join(', ') : 'None';
-      setFormData((p) => ({ ...p, mistake: combinedStr as any }));
-      return next;
-    });
+    const next = m === 'None' ? [] : selectedMistakes.includes(m)
+      ? selectedMistakes.filter(item => item !== m)
+      : [...selectedMistakes, m];
+    setSelectedMistakes(next);
+    setFormData(prev => ({ ...prev, mistake: next.join(', ') || 'None' }));
   };
 
   const [lotsInput, setLotsInput] = useState<string>('');
@@ -521,7 +513,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
           stopLoss: existing.stopLoss,
           target: existing.target,
           strategy: existing.strategy,
-          rulesFollowed: existing.rulesFollowed,
+          rulesFollowed: existing.rulesFollowed || [],
           emotion: existing.emotion,
           mistake: existing.mistake,
           notes: existing.notes,
@@ -915,22 +907,6 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
     }
   }, [formData, tagsInput, editTradeId, isOpen]);
 
-  // V5: Escape closes TradeLogger modal
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        if (!editTradeId && !duplicateTradeId) {
-          localStorage.removeItem('traders_diary_draft_trade');
-        }
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, editTradeId, duplicateTradeId, onClose]);
-
   // V5: Unique symbols from existing trades for autocomplete
   const existingSymbols = useMemo(() => {
     const seen = new Set<string>();
@@ -1013,9 +989,10 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
 
   const handleRuleToggle = (rule: string) => {
     setFormData((prev) => {
-      const rules = prev.rulesFollowed.includes(rule)
-        ? prev.rulesFollowed.filter((r) => r !== rule)
-        : [...prev.rulesFollowed, rule];
+      const current = prev.rulesFollowed || [];
+      const rules = current.includes(rule)
+        ? current.filter((r) => r !== rule)
+        : [...current, rule];
       return { ...prev, rulesFollowed: rules };
     });
   };
@@ -2516,16 +2493,16 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
               </div>
 
               <div className="form-group" style={{ marginTop: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <TradeOptionEditor {...mistakeOptions} toggle={toggleMistakeTag}>
                   <label className="form-label" style={{ marginBottom: 0 }}>Execution Mistake Tag(s)</label>
                   {selectedMistakes.length > 0 && (
                     <span style={{ fontSize: '0.72rem', color: '#ff6b6b', fontWeight: 650, background: 'rgba(255, 69, 58, 0.1)', padding: '2px 8px', borderRadius: '12px', border: '1px solid rgba(255, 69, 58, 0.25)' }}>
                       {selectedMistakes.length} tag{selectedMistakes.length > 1 ? 's' : ''} selected
                     </span>
                   )}
-                </div>
+                </TradeOptionEditor>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {Array.from(new Set([...MISTAKES, ...selectedMistakes])).map((m) => {
+                  {mistakeOptions.choices.map((m) => {
                     const isNone = m === 'None';
                     const isSelected = isNone 
                       ? selectedMistakes.length === 0 
@@ -2533,9 +2510,9 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     return (
                       <button
                         type="button"
-                        key={m}
+                        key={m} aria-pressed={isSelected}
                         onClick={() => toggleMistakeTag(m)}
-                        className="btn"
+                        className="btn trade-choice"
                         style={{
                           padding: '6px 12px',
                           fontSize: '0.78rem',
@@ -2573,21 +2550,17 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
 
             {/* Checklist Rules */}
             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '0.92rem', marginBottom: '12px', color: 'var(--text-main)', fontWeight: 650 }}>
-                Rule Checklist Compliance
-              </h3>
+              <TradeOptionEditor {...ruleOptions} toggle={handleRuleToggle}>
+                <h3 style={{ fontSize: '0.92rem', margin: 0 }}>Rule Checklist Compliance</h3>
+              </TradeOptionEditor>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
                 {(() => {
-                  const renderedRules = Array.from(new Set([
-                    ...TRADING_RULES,
-                    ...(formData.rulesFollowed || [])
-                  ]));
-                  return renderedRules.map((rule) => {
-                    const isChecked = formData.rulesFollowed.includes(rule);
+                  return ruleOptions.choices.map((rule) => {
+                    const isChecked = formData.rulesFollowed?.includes(rule) ?? false;
                     return (
                       <button
                         type="button"
-                        key={rule}
+                        key={rule} aria-pressed={isChecked} className="trade-choice"
                         onClick={() => handleRuleToggle(rule)}
                         style={{
                           display: 'flex',
@@ -2763,7 +2736,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 <button
                   type="button"
                   onClick={() => handleSave(true)}
-                  className="btn btn-secondary"
+                  className="btn btn-secondary pill-button"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',

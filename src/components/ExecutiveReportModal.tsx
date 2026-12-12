@@ -194,7 +194,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
         <div 
           style={{ 
             padding: '12px 24px', 
-            background: 'rgba(0,0,0,0.2)', 
+            background: 'var(--surface-elevated)',
             borderBottom: '1px solid var(--border-color)', 
             display: 'flex', 
             justifyContent: 'space-between', 

@@ -1,15 +1,18 @@
+import { JournalMetric } from './ui/JournalMetric';
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Broker } from '../types';
 import { 
   FileSpreadsheet, Edit2, Trash2, CheckCircle, 
-  Receipt, Search, Plus, X, Check
+  Receipt, Search, Plus, X, Check, CalendarDays, Landmark, Coins
 } from 'lucide-react';
 import { BrokerBadge } from './BrokerBadge';
 import { getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
+
+const chargeFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 
 interface ContractNotesManagerProps {
   activeAccountId?: string;
@@ -400,49 +403,16 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
       )}
 
       {/* Overview Metric Stats Bar */}
-      <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
-        <div className="glass-card" style={{ padding: '14px 16px' }}>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-            Trading Days
-          </span>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
-            {totalTradingDaysCount} Days
-          </div>
-          <span style={{ fontSize: '0.7rem', color: totalReconciledCount > 0 ? 'var(--color-win)' : 'var(--text-muted)' }}>
-            {totalReconciledCount} / {totalTradingDaysCount} Reconciled Notes
-          </span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '14px 16px' }}>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-            Total FY Brokerage
-          </span>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>
-            {isPnlVisible ? `₹${totalFYBrokerage.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Order execution charges</span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '14px 16px' }}>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-            Govt Taxes & STT
-          </span>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>
-            {isPnlVisible ? `₹${totalFYTaxes.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>STT, GST, Stamp & SEBI</span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '14px 16px' }}>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-            Total Charges
-          </span>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
-            {isPnlVisible ? `₹${totalFYCharges.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Brokerage + Taxes</span>
-        </div>
-      </div>
+      <section className="summary-grid summary-four" aria-label="Contract note summary">
+        <JournalMetric icon={CalendarDays} label="Trading days" value={totalTradingDaysCount}
+          detail={`${totalReconciledCount} of ${totalTradingDaysCount} reconciled`} />
+        <JournalMetric icon={Coins} label="FY brokerage" tone="warning"
+          value={isPnlVisible ? chargeFormat.format(totalFYBrokerage) : '••••'} detail="Order execution charges" />
+        <JournalMetric icon={Landmark} label="Taxes & STT" tone="warning"
+          value={isPnlVisible ? chargeFormat.format(totalFYTaxes) : '••••'} detail="STT, GST, stamp & SEBI" />
+        <JournalMetric icon={Receipt} label="Total charges" tone="accent"
+          value={isPnlVisible ? chargeFormat.format(totalFYCharges) : '••••'} detail="Brokerage + taxes" />
+      </section>
 
       {/* Main Table Panel */}
       <div className="glass-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -451,7 +421,9 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           
           {/* Segmented Status Tabs */}
-          <div style={{ 
+          <div style={{
+            flexWrap: 'wrap',
+            maxWidth: '100%',
             display: 'flex', 
             background: 'rgba(255, 255, 255, 0.05)', 
             borderRadius: '8px', 
@@ -468,7 +440,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
                 fontWeight: 650,
                 borderRadius: '6px',
                 border: 'none',
-                background: statusFilter === 'ALL' ? 'var(--primary)' : 'transparent',
+                background: statusFilter === 'ALL' ? 'var(--action)' : 'transparent',
                 color: statusFilter === 'ALL' ? '#fff' : 'var(--text-dim)',
                 cursor: 'pointer'
               }}
@@ -501,7 +473,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
                 borderRadius: '6px',
                 border: 'none',
                 background: statusFilter === 'RECONCILED' ? 'var(--color-win)' : 'transparent',
-                color: statusFilter === 'RECONCILED' ? '#000' : 'var(--text-dim)',
+                color: statusFilter === 'RECONCILED' ? 'var(--bg)' : 'var(--text-dim)',
                 cursor: 'pointer'
               }}
             >
@@ -510,12 +482,12 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
           </div>
 
           {/* Account Filter & Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', maxWidth: '100%' }}>
             <select
               value={tableAccountFilter}
               onChange={(e) => setTableAccountFilter(e.target.value)}
               className="form-select"
-              style={{ height: '34px', fontSize: '0.75rem', minWidth: '150px' }}
+              style={{ height: '34px', fontSize: '0.75rem', width: '150px' }}
             >
               <option value="All">All Accounts</option>
               {activeAccountsList.map(a => (
