@@ -5,6 +5,7 @@ import {
   computeAdminMetrics,
   extendCustomerSubscription,
   isAdminUser,
+  showAdminNavigation,
   isOwnerCustomer,
   getRetentionDaysRemaining,
   resetCustomerTrial,
@@ -173,3 +174,12 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
     ],
   };
 }
+
+it('restores configured owner navigation without granting permissions', async () => {
+  const account = {email:'Owner@example.invalid'};
+  expect(await showAdminNavigation(account, false, 'other@example.invalid, owner@example.invalid')).toBe(true);
+  expect(isAdminUser(account)).toBe(false);
+  expect(await showAdminNavigation({user_metadata:{role:'admin'}}, false, '')).toBe(false);
+  expect(await showAdminNavigation(account, true, '')).toBe(true);
+  expect(await showAdminNavigation(null, true, '')).toBe(false);
+});

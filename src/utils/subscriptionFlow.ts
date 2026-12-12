@@ -2,6 +2,7 @@ import type { AdminPricingConfig } from './adminSaaS';
 import { getTrialDaysRemaining, isProEntitled, type SubscriptionSnapshot } from './subscriptionEntitlements';
 
 export interface ExtendedSubscriptionSnapshot extends SubscriptionSnapshot {
+  staff?: boolean;
   billingCycle?: 'quarterly' | 'yearly' | null;
   pricing?: AdminPricingConfig;
   autopayEnabled?: boolean;

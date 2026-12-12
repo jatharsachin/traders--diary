@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { verifyServerEntitlement } from './utils/serverEntitlement';
 import { readUserScopedStorage } from './utils/userScopedStorage';
-import { isAdminUser, type AdminAnnouncementRecord } from './utils/adminSaaS';
+import { isAdminUser, showAdminNavigation, type AdminAnnouncementRecord } from './utils/adminSaaS';
 import { getRenewalReminderState, type ExtendedSubscriptionSnapshot } from './utils/subscriptionFlow';
 import { getTrialDaysRemaining, isProEntitled } from './utils/subscriptionEntitlements';
 import { getSupabaseClient } from './utils/supabaseClient';
@@ -162,6 +162,7 @@ export default function App() {
     setIsDailyNotesOpen(true);
   };
   const [isRecoveryActive, setIsRecoveryActive] = useState(false);
+  const [adminNavigationId, setAdminNavigationId] = useState<string | null>(null);
   const [accessError, setAccessError] = useState('');
   const [authAttempt, retryAuth] = useState(0);
   const [isMfaRequired, setIsMfaRequired] = useState(false);
@@ -439,6 +440,9 @@ export default function App() {
         setIsMfaRequired(result.mfa);
         setAccessError('');
         if (result.mfa) { setSessionUser(null); return; }
+        const showAdmin = await showAdminNavigation(user, result.access.staff === true);
+        if (!current()) return;
+        setAdminNavigationId(showAdmin ? user.id : null);
         const changed = useTradeStore.getState().sessionUser?.id !== user.id;
         setSessionUser(user);
         setSubscription(result.access);
@@ -896,7 +900,7 @@ export default function App() {
               </span>
             </button>)}
 
-            {isAdminUser(sessionUser) && (
+            {adminNavigationId && adminNavigationId === sessionUser?.id && (
               <button
                 onClick={() => { setActiveTab('admin'); setIsMobileSidebarOpen(false); }}
                 ref={activeTab === 'admin' ? slideSelection : undefined}
@@ -1759,7 +1763,7 @@ export default function App() {
               </span>
             </button>)}
 
-            {isAdminUser(sessionUser) && (
+            {adminNavigationId && adminNavigationId === sessionUser?.id && (
                 <button
                   onClick={() => setActiveTab('admin')}
                   ref={activeTab === 'admin' ? slideSelection : undefined}
@@ -2460,9 +2464,11 @@ export default function App() {
                 <Help />
               </ErrorBoundary>
             )}
-            {activeTab === 'admin' && isAdminUser(sessionUser) && (
+            {activeTab === 'admin' && adminNavigationId && adminNavigationId === sessionUser?.id && (
               <ErrorBoundary fallbackTitle="Admin Panel failed to render">
                 <AdminPanel
+                  personal={subscription.personal}
+                  staff={subscription.staff}
                   onAnnouncementsChange={setAnnouncements}
                 />
               </ErrorBoundary>

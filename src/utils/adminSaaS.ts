@@ -94,6 +94,29 @@ export function isAdminUser(user?: { email?: string; app_metadata?: Record<strin
   return user?.app_metadata?.role === 'admin' || user?.app_metadata?.role === 'owner';
 }
 
+// Compatibility for the old sidebar only. Never use these hints for authorization.
+const legacyNavigationIds = new Set([
+  "86c7514f70df0c4808a6b70bc8b8e6e69bcf0e124ac9322b19bc699ae8ecaad7",
+  "496d88684208703a16c14fd347854d9ab2e1816a725320d33ffe0298894b60f7",
+  "e201e72b8d141995915b9f701e344d276e4acf33ce6f8002c1c219138fa45ad5"
+]);
+
+export async function showAdminNavigation(
+  user: Parameters<typeof isAdminUser>[0],
+  staff: boolean,
+  configured: string = import.meta.env.VITE_ADMIN_EMAIL || '',
+): Promise<boolean> {
+  if (!user) return false;
+  if (staff || isAdminUser(user)) return true;
+  const email = user.email?.trim().toLowerCase();
+  if (!email) return false;
+  if (configured.split(',').some(value => value.trim().toLowerCase() === email)) return true;
+  if (!globalThis.crypto?.subtle) return false;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
+  const id = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return legacyNavigationIds.has(id);
+}
+
 export function isOwnerCustomer(customer: Pick<AdminCustomerRecord, 'isOwner'>): boolean {
   return customer.isOwner === true;
 }

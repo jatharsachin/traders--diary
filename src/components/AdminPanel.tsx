@@ -44,13 +44,15 @@ import { AdminInquiriesTab } from './admin/AdminInquiriesTab';
 import '../styles/admin.css';
 
 interface AdminPanelProps {
+  personal?: boolean;
+  staff?: boolean;
 
   onAnnouncementsChange?: (announcements: AdminAnnouncementRecord[]) => void;
 }
 
 type AdminSection = 'customers' | 'coupons' | 'payments' | 'announcements' | 'pricing' | 'database' | 'audit' | 'inquiries';
 
-export function AdminPanel({ onAnnouncementsChange }: AdminPanelProps) {
+export function AdminPanel({ onAnnouncementsChange, personal, staff }: AdminPanelProps) {
   const [state, setState] = useState<AdminSaaSState | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -90,9 +92,15 @@ export function AdminPanel({ onAnnouncementsChange }: AdminPanelProps) {
     }
   }
 
-  if (failed) return <div className="glass-card" role="alert">Admin access needs verified two-factor authentication and a configured server.
+  if (failed) return <section className="glass-card" role="alert" style={{padding: 24}}>
+    <h2>Admin Panel</h2>
+    <p>{personal
+      ? 'This installation is missing the commercial backend. Deploy the Supabase commercial migrations and sign in again.'
+      : staff === false
+        ? 'This account needs an owner or admin role assigned by the Supabase project administrator. Sign in again after assignment.'
+        : 'Verify two-factor authentication in Settings → Security, then retry. If access still fails, check the admin service.'}</p>
     <button className="btn btn-secondary" onClick={() => void refresh().catch(() => setFailed(true))}>Retry</button>
-  </div>;
+  </section>;
   if (!state) return <p role="status">Loading verified customer records…</p>;
   return <AdminWorkspace state={state} change={change} busy={busy} refresh={() => void refresh().catch(() => setFailed(true))} />;
 }
