@@ -124,8 +124,8 @@ const HOW_IT_WORKS = [
   },
   {
     step: '02',
-    title: 'Log or Import Your Trades',
-    desc: 'Set up your trading accounts, log trades manually with Quick Entry, or import & reconcile CSV tradebooks and contract notes.',
+    title: 'Log Your Trades Manually',
+    desc: 'Set up your trading accounts and log trades manually using Quick Entry or full details, with setup tags, psychology notes, and contract note reconciliation.',
   },
   {
     step: '03',
