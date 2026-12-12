@@ -205,12 +205,12 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
 
         <div className="glass-card" style={{ padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.76rem' }}>
-            <span>Monthly / Yearly Revenue</span>
+            <span>Quarterly / Yearly Revenue</span>
             <IndianRupee size={15} color="#3b82f6" />
           </div>
           <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '6px', fontVariantNumeric: 'tabular-nums' }}>{formatIndianTable(metrics.totalRevenueInr)}</div>
           <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-            Mo: {formatIndianTable(metrics.monthlyRevenueInr)} • Yr: {formatIndianTable(metrics.yearlyRevenueInr)}
+            Qtr: {formatIndianTable(metrics.quarterlyRevenueInr)} • Yr: {formatIndianTable(metrics.yearlyRevenueInr)}
           </div>
         </div>
       </div>
@@ -312,8 +312,8 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                     </td>
                     <td style={{ padding: '10px 8px' }}>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => handleExtend(c.userId, 30)}>
-                          +30d Pro
+                        <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => handleExtend(c.userId, 90)}>
+                          +90d Pro (Qtr)
                         </button>
                         <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => handleExtend(c.userId, 365)}>
                           +1Yr Pro
@@ -487,12 +487,12 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
         <div className="glass-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
             <div>
-              <label style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Pro Monthly Price (₹)</label>
+              <label style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>Pro Quarterly Price (₹ / 3 Months)</label>
               <input
                 type="number"
                 className="input-field"
-                value={state.pricing.proMonthlyInr}
-                onChange={(e) => updateAndPersist({ ...state, pricing: { ...state.pricing, proMonthlyInr: Number(e.target.value) || 0 } })}
+                value={state.pricing.proQuarterlyInr}
+                onChange={(e) => updateAndPersist({ ...state, pricing: { ...state.pricing, proQuarterlyInr: Number(e.target.value) || 0 } })}
                 style={{ width: '100%' }}
               />
             </div>

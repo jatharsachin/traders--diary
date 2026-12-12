@@ -36,6 +36,7 @@ const TOUR_TABS: Array<{
   label: string;
   title: string;
   subtitle: string;
+  screenshot: string;
   bullets: string[];
   icon: typeof LayoutDashboard;
 }> = [
@@ -44,6 +45,7 @@ const TOUR_TABS: Array<{
     label: 'Dashboard',
     title: 'Executive P&L & Multi-Broker Terminal',
     subtitle: 'See realized Net P&L, brokerage & statutory charges, win rate, max drawdown, and your live equity curve in one glance.',
+    screenshot: '/screenshots/dashboard.png',
     bullets: [
       'Global account & FY filter controls every screen',
       'Broker-wise performance cards (Zerodha, Dhan, Upstox, Fyers, etc.)',
@@ -56,6 +58,7 @@ const TOUR_TABS: Array<{
     label: 'Trade Logs',
     title: 'Decluttered Logs & Hedged Spread Grouping',
     subtitle: 'Option spreads and multi-leg strategies stay grouped under one parent row with expandable individual legs.',
+    screenshot: '/screenshots/logs.png',
     bullets: [
       'Expandable rows reveal brokerage, STT, GST, R:R, tags & notes',
       'Supports Equity, F&O, MCX Commodity & Currency segments',
@@ -68,6 +71,7 @@ const TOUR_TABS: Array<{
     label: 'Taxation & ITR',
     title: 'Indian FY Taxation & Advance Tax Estimator',
     subtitle: 'Automatic FY-wise STCG (111A), LTCG (112A), F&O turnover, and 15 Jun / 15 Sep / 15 Dec / 15 Mar advance tax schedule.',
+    screenshot: '/screenshots/taxation.png',
     bullets: [
       'FY 2024-25 23 July rate-split aware calculations',
       'Tax audit threshold indicator (₹1 Cr / ₹10 Cr limits)',
@@ -80,6 +84,7 @@ const TOUR_TABS: Array<{
     label: 'Psychology',
     title: 'Discipline Score & Mistake Leakage Audit',
     subtitle: 'Quantify exactly how much emotional trades (FOMO, revenge, early exit) cost your capital every month.',
+    screenshot: '/screenshots/psychology.png',
     bullets: [
       'Tracks emotional P&L vs calm execution P&L',
       'Weekly Review journal with rules for next week',
@@ -92,6 +97,7 @@ const TOUR_TABS: Array<{
     label: 'Ledger & Holdings',
     title: 'Bank Ledger, Capital & Manual Investments',
     subtitle: 'Track deposits, withdrawals, subscription expenses, and manual ETF/Bond/Equity holdings in one clean ledger.',
+    screenshot: '/screenshots/ledger.png',
     bullets: [
       'Separates trading P&L from capital additions/withdrawals',
       'Manual investment price tracking with zero forced overwrites',
@@ -174,10 +180,11 @@ const FAQS = [
 const SUPPORTED_BROKERS = ['Zerodha', 'Dhan', 'Upstox', 'Fyers', 'Angel One', 'Groww', 'Kotak Neo'] as const;
 
 export function LandingPage({ onGetStarted }: LandingPageProps) {
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [billingCycle, setBillingCycle] = useState<'quarterly' | 'yearly'>('quarterly');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType | null>(null);
   const [activeTourTab, setActiveTourTab] = useState<TourTabId>('dashboard');
+  const [zoomedScreenshot, setZoomedScreenshot] = useState<{ src: string; title: string } | null>(null);
 
   const activeTourIndex = TOUR_TABS.findIndex((t) => t.id === activeTourTab);
   const activeTour = TOUR_TABS[activeTourIndex] || TOUR_TABS[0];
@@ -470,140 +477,39 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 </button>
               </div>
 
-              {/* Interactive Mockup Canvas */}
+              {/* Actual Software Screenshot Preview */}
               <div
                 style={{
                   borderRadius: '12px',
                   border: '1px solid var(--border-color)',
                   background: '#0b0d12',
-                  padding: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
+                  overflow: 'hidden',
+                  cursor: 'zoom-in',
+                  position: 'relative',
                 }}
+                onClick={() => setZoomedScreenshot({ src: activeTour.screenshot, title: activeTour.title })}
+                title="Click to view full-size screenshot"
               >
-                {activeTourTab === 'dashboard' && (
-                  <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                      <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                        <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>NET P&amp;L (FY)</div>
-                        <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>+₹1,42,850</div>
-                      </div>
-                      <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                        <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>WIN RATE</div>
-                        <div style={{ fontSize: '1.05rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>61.4%</div>
-                      </div>
-                      <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                        <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>CHARGES</div>
-                        <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f59e0b', fontVariantNumeric: 'tabular-nums' }}>₹18,420</div>
-                      </div>
-                    </div>
-                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--muted)', marginBottom: '6px' }}>
-                        <span>Sample Equity Curve (All Brokers)</span>
-                        <span style={{ color: '#10b981' }}>+18.6% YTD</span>
-                      </div>
-                      <svg viewBox="0 0 320 90" style={{ width: '100%', height: '90px', display: 'block' }}>
-                        <defs>
-                          <linearGradient id="tourEqGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-                            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <path d="M0 78 L35 68 L70 72 L105 55 L140 58 L175 40 L210 44 L245 25 L280 28 L320 12 L320 90 L0 90 Z" fill="url(#tourEqGrad)" />
-                        <path d="M0 78 L35 68 L70 72 L105 55 L140 58 L175 40 L210 44 L245 25 L280 28 L320 12" fill="none" stroke="#10b981" strokeWidth="2.2" />
-                      </svg>
-                    </div>
-                  </>
-                )}
-
-                {activeTourTab === 'logs' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.78rem' }}>
-                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <div style={{ fontWeight: 700 }}>▼ NIFTY Bull Put Spread (2 Legs)</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>Zerodha • F&amp;O • Charges ₹112</div>
-                      </div>
-                      <div style={{ fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>+₹8,450</div>
-                    </div>
-                    <div style={{ paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'space-between' }}>
-                        <span>SELL NIFTY 24200 PE • 150 Qty</span>
-                        <span style={{ color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>+₹11,200</span>
-                      </div>
-                      <div style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'space-between' }}>
-                        <span>BUY NIFTY 24000 PE • 150 Qty</span>
-                        <span style={{ color: '#ef4444', fontVariantNumeric: 'tabular-nums' }}>-₹2,750</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {activeTourTab === 'taxation' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.78rem' }}>
-                    {[
-                      { label: 'F&O Non-Speculative Turnover', val: '₹14,82,400', note: 'Under ₹10 Cr Audit Limit' },
-                      { label: 'STCG u/s 111A (Post 23 Jul 2024)', val: '20% • ₹18,500', note: 'Source Verified' },
-                      { label: 'LTCG u/s 112A (₹1.25L Exempt)', val: '12.5% • ₹4,200', note: 'Source Verified' },
-                      { label: 'Advance Tax Due (15 Dec = 75%)', val: '₹17,025', note: 'Estimate — Verify with CA' },
-                    ].map((row) => (
-                      <div key={row.label} style={{ padding: '9px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{row.label}</div>
-                          <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>{row.note}</div>
-                        </div>
-                        <div style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: '#38bdf8' }}>{row.val}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activeTourTab === 'psychology' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.78rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)' }}>
-                      <span>Total Loss from Emotional Trades</span>
-                      <strong style={{ color: '#ef4444', fontVariantNumeric: 'tabular-nums' }}>-₹24,600</strong>
-                    </div>
-                    {[
-                      { name: 'Calm & Planned', pnl: '+₹1,67,450', width: '84%', color: '#10b981' },
-                      { name: 'FOMO Entry', pnl: '-₹14,200', width: '48%', color: '#ef4444' },
-                      { name: 'Overtrading', pnl: '-₹10,400', width: '36%', color: '#f59e0b' },
-                    ].map((m) => (
-                      <div key={m.name}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                          <span>{m.name}</span>
-                          <span style={{ color: m.color, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{m.pnl}</span>
-                        </div>
-                        <div style={{ height: '6px', borderRadius: '999px', background: 'rgba(255,255,255,0.06)' }}>
-                          <div style={{ width: m.width, height: '100%', borderRadius: '999px', background: m.color }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activeTourTab === 'ledger' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.78rem' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                      <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
-                        <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>DEPLOYED CAPITAL</div>
-                        <div style={{ fontSize: '1.02rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>₹5,00,000</div>
-                      </div>
-                      <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
-                        <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>TOTAL WEALTH</div>
-                        <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>₹6,42,850</div>
-                      </div>
-                    </div>
-                    <div style={{ padding: '9px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>NIFTYBEES ETF (Manual Price)</span>
-                      <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>₹1,25,400</span>
-                    </div>
-                    <div style={{ padding: '9px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>SGB Gold Bond (Manual Price)</span>
-                      <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>₹78,900</span>
-                    </div>
-                  </div>
-                )}
+                <img
+                  src={activeTour.screenshot}
+                  alt={`TradeDiary Pro — ${activeTour.label} screenshot`}
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+                <div
+                  style={{
+                    padding: '7px 12px',
+                    fontSize: '0.72rem',
+                    color: 'var(--muted)',
+                    borderTop: '1px solid var(--border-color)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    background: 'rgba(11, 13, 18, 0.92)',
+                  }}
+                >
+                  <span>Actual App Screen ({activeTour.label} • Demo Data)</span>
+                  <span style={{ color: '#10b981', fontWeight: 600 }}>Click to enlarge ↗</span>
+                </div>
               </div>
             </div>
           </div>
@@ -712,11 +618,11 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             >
               <button
                 type="button"
-                className={billingCycle === 'monthly' ? 'btn btn-primary' : 'btn btn-secondary'}
-                onClick={() => setBillingCycle('monthly')}
+                className={billingCycle === 'quarterly' ? 'btn btn-primary' : 'btn btn-secondary'}
+                onClick={() => setBillingCycle('quarterly')}
                 style={{ padding: '6px 14px', fontSize: '0.85rem' }}
               >
-                Monthly
+                Quarterly (3 Months)
               </button>
               <button
                 type="button"
@@ -724,7 +630,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 onClick={() => setBillingCycle('yearly')}
                 style={{ padding: '6px 14px', fontSize: '0.85rem' }}
               >
-                Yearly (Save 2 Months)
+                Yearly (Best Value)
               </button>
             </div>
           </div>
@@ -796,9 +702,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                   </span>
                 </div>
                 <div style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '16px', fontVariantNumeric: 'tabular-nums' }}>
-                  ₹{billingCycle === 'monthly' ? SAAS_PLANS.pro.monthlyInr : SAAS_PLANS.pro.yearlyInr.toLocaleString('en-IN')}{' '}
+                  ₹{billingCycle === 'quarterly' ? SAAS_PLANS.pro.quarterlyInr : SAAS_PLANS.pro.yearlyInr.toLocaleString('en-IN')}{' '}
                   <span style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--muted)' }}>
-                    / {billingCycle === 'monthly' ? 'month' : 'year'}
+                    / {billingCycle === 'quarterly' ? '3 months' : 'year'}
                   </span>
                 </div>
                 <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -813,6 +719,52 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')} style={{ width: '100%', padding: '10px' }}>
                 Start 1-Month Pro Trial
               </button>
+            </div>
+          </div>
+        </section>
+
+        {/* User Data & Retention Agreement */}
+        <section style={{ maxWidth: '940px', margin: '0 auto', padding: '0 20px 44px' }}>
+          <div
+            className="glass-card"
+            style={{
+              padding: '22px 24px',
+              borderRadius: '16px',
+              border: '1px solid var(--border-color)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>
+                Clear Data Retention &amp; User Agreement
+              </h3>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ fontSize: '0.78rem', padding: '5px 12px' }}
+                onClick={() => setActiveLegalDoc('retention')}
+              >
+                Read Full Agreement
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', fontSize: '0.86rem' }}>
+              <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)' }}>
+                <strong style={{ color: '#10b981' }}>Active / 30-Day Trial</strong>
+                <p style={{ margin: '6px 0 0', color: 'var(--muted)', lineHeight: 1.5 }}>
+                  Full cloud sync across devices for all your trades, notes, ledger &amp; tax summaries.
+                </p>
+              </div>
+              <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)' }}>
+                <strong style={{ color: '#f59e0b' }}>90-Day Post-Expiry Grace Window</strong>
+                <p style={{ margin: '6px 0 0', color: 'var(--muted)', lineHeight: 1.5 }}>
+                  If you leave or your plan expires, your cloud data stays safe in read-only mode for <strong>90 days</strong> with instant JSON export.
+                </p>
+              </div>
+              <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)' }}>
+                <strong style={{ color: '#38bdf8' }}>After 90 Days Inactivity</strong>
+                <p style={{ margin: '6px 0 0', color: 'var(--muted)', lineHeight: 1.5 }}>
+                  Email reminders are sent 30 days &amp; 7 days prior. Inactive expired accounts are cleaned up after 90 days to keep database storage fast.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -916,7 +868,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         >
           <span>© {new Date().getFullYear()} TradeDiary Pro. Personal Trading Journal &amp; Analytics.</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
-            {(['privacy', 'terms', 'refund', 'contact', 'disclaimer'] as LegalDocType[]).map((doc) => (
+            {(['privacy', 'terms', 'retention', 'refund', 'contact', 'disclaimer'] as LegalDocType[]).map((doc) => (
               <button
                 key={doc}
                 type="button"
@@ -935,6 +887,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                   ? 'Privacy Policy'
                   : doc === 'terms'
                   ? 'Terms & Conditions'
+                  : doc === 'retention'
+                  ? 'Data Retention Agreement'
                   : doc === 'refund'
                   ? 'Refund Policy'
                   : doc === 'contact'
@@ -945,6 +899,33 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           </div>
         </div>
       </footer>
+
+      {zoomedScreenshot && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setZoomedScreenshot(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1300,
+            background: 'rgba(6, 8, 13, 0.88)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div style={{ maxWidth: '1220px', width: '100%', borderRadius: '14px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+            <img src={zoomedScreenshot.src} alt={zoomedScreenshot.title} style={{ width: '100%', height: 'auto', display: 'block' }} />
+          </div>
+          <div style={{ marginTop: '10px', fontSize: '0.82rem', color: 'var(--muted)' }}>
+            {zoomedScreenshot.title} • Click anywhere to close
+          </div>
+        </div>
+      )}
 
       <LegalPages
         activeDoc={activeLegalDoc}

@@ -24,7 +24,7 @@ export const SAAS_PLANS = {
   },
   pro: {
     name: 'Pro',
-    monthlyInr: 149,
+    quarterlyInr: 399,
     yearlyInr: 1499,
     trialDays: 30,
     maxMonthlyTrades: Infinity,

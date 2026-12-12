@@ -14,21 +14,21 @@ describe('adminSaaS helpers', () => {
     expect(metrics.activePaid).toBe(2);
     expect(metrics.trialing).toBe(1);
     expect(metrics.expired).toBe(1);
-    expect(metrics.monthlyRevenueInr).toBe(149);
+    expect(metrics.quarterlyRevenueInr).toBe(399);
     expect(metrics.yearlyRevenueInr).toBe(1499);
-    expect(metrics.totalRevenueInr).toBe(1648);
+    expect(metrics.totalRevenueInr).toBe(1898);
   });
 
   it('extends customer subscription without mutating original object', () => {
     const state = getDefaultAdminSaaSState();
     const expiredUser = state.customers.find((c) => c.status === 'expired')!;
     const now = Date.parse('2026-12-12T00:00:00Z');
-    const updated = extendCustomerSubscription(expiredUser, 30, 'pro', now);
+    const updated = extendCustomerSubscription(expiredUser, 90, 'pro', now);
     expect(expiredUser.status).toBe('expired');
     expect(updated.plan).toBe('pro');
     expect(updated.status).toBe('active');
-    expect(updated.billingCycle).toBe('monthly');
-    expect(updated.currentPeriodEnd).toBe('2027-01-11T00:00:00.000Z');
+    expect(updated.billingCycle).toBe('quarterly');
+    expect(updated.currentPeriodEnd).toBe('2027-03-12T00:00:00.000Z');
   });
 
   it('recognizes owner or admin metadata role safely', () => {

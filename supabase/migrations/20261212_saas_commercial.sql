@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 CREATE TABLE IF NOT EXISTS public.subscriptions (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
-  billing_cycle TEXT CHECK (billing_cycle IN ('monthly', 'yearly')),
+  billing_cycle TEXT CHECK (billing_cycle IN ('quarterly', 'yearly')),
   status TEXT NOT NULL DEFAULT 'trialing' CHECK (status IN ('trialing', 'active', 'expired', 'cancelled')),
   trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days'),
   current_period_end TIMESTAMPTZ,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
   amount_paise INTEGER NOT NULL,
   currency TEXT NOT NULL DEFAULT 'INR',
   plan TEXT NOT NULL CHECK (plan IN ('pro')),
-  billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly', 'yearly')),
+  billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('quarterly', 'yearly')),
   status TEXT NOT NULL CHECK (status IN ('captured', 'failed', 'refunded')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS public.announcements (
 -- 7. Dynamic Subscription Pricing Config (Admin managed, public read)
 CREATE TABLE IF NOT EXISTS public.platform_pricing (
   id TEXT PRIMARY KEY DEFAULT 'default',
-  pro_monthly_inr INTEGER NOT NULL DEFAULT 149,
+  pro_quarterly_inr INTEGER NOT NULL DEFAULT 399,
   pro_yearly_inr INTEGER NOT NULL DEFAULT 1499,
   trial_days INTEGER NOT NULL DEFAULT 30,
   free_max_monthly_trades INTEGER NOT NULL DEFAULT 30,

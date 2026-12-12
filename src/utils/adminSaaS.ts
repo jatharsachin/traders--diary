@@ -8,7 +8,7 @@ export interface AdminCustomerRecord {
   fullName: string;
   plan: PlanTier;
   status: SubscriptionStatus;
-  billingCycle: 'monthly' | 'yearly' | null;
+  billingCycle: 'quarterly' | 'yearly' | null;
   trialEndsAt: string | null;
   currentPeriodEnd: string | null;
   isBlocked: boolean;
@@ -32,7 +32,7 @@ export interface AdminPaymentRecord {
   razorpayPaymentId: string;
   amountInr: number;
   plan: 'pro';
-  billingCycle: 'monthly' | 'yearly';
+  billingCycle: 'quarterly' | 'yearly';
   status: 'captured' | 'failed' | 'refunded';
   createdAt: string;
 }
@@ -47,7 +47,7 @@ export interface AdminAnnouncementRecord {
 }
 
 export interface AdminPricingConfig {
-  proMonthlyInr: number;
+  proQuarterlyInr: number;
   proYearlyInr: number;
   trialDays: number;
   freeMaxMonthlyTrades: number;
@@ -109,9 +109,9 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
         fullName: 'Priya Deshmukh',
         plan: 'pro',
         status: 'active',
-        billingCycle: 'monthly',
+        billingCycle: 'quarterly',
         trialEndsAt: null,
-        currentPeriodEnd: new Date(now + 18 * dayMs).toISOString(),
+        currentPeriodEnd: new Date(now + 65 * dayMs).toISOString(),
         isBlocked: false,
         joinedAt: new Date(now - 45 * dayMs).toISOString(),
       },
@@ -145,9 +145,9 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
         id: 'pay-1',
         userEmail: 'nifty.pro@example.com',
         razorpayPaymentId: 'pay_RzpDemo001',
-        amountInr: 149,
+        amountInr: 399,
         plan: 'pro',
-        billingCycle: 'monthly',
+        billingCycle: 'quarterly',
         status: 'captured',
         createdAt: new Date(now - 12 * dayMs).toISOString(),
       },
@@ -164,7 +164,7 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
     ],
     announcements: [],
     pricing: {
-      proMonthlyInr: SAAS_PLANS.pro.monthlyInr,
+      proQuarterlyInr: SAAS_PLANS.pro.quarterlyInr,
       proYearlyInr: SAAS_PLANS.pro.yearlyInr,
       trialDays: SAAS_PLANS.pro.trialDays,
       freeMaxMonthlyTrades: SAAS_PLANS.free.maxMonthlyTrades,
@@ -209,13 +209,13 @@ export function computeAdminMetrics(state: AdminSaaSState) {
   const blocked = state.customers.filter((c) => c.isBlocked).length;
 
   const capturedPayments = state.payments.filter((p) => p.status === 'captured');
-  const monthlyRevenueInr = capturedPayments
-    .filter((p) => p.billingCycle === 'monthly')
+  const quarterlyRevenueInr = capturedPayments
+    .filter((p) => p.billingCycle === 'quarterly')
     .reduce((acc, p) => acc + p.amountInr, 0);
   const yearlyRevenueInr = capturedPayments
     .filter((p) => p.billingCycle === 'yearly')
     .reduce((acc, p) => acc + p.amountInr, 0);
-  const totalRevenueInr = monthlyRevenueInr + yearlyRevenueInr;
+  const totalRevenueInr = quarterlyRevenueInr + yearlyRevenueInr;
   const estimatedMrrInr = state.customers
     .filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked)
     .reduce(
@@ -223,7 +223,7 @@ export function computeAdminMetrics(state: AdminSaaSState) {
         acc +
         (c.billingCycle === 'yearly'
           ? Math.round(state.pricing.proYearlyInr / 12)
-          : state.pricing.proMonthlyInr),
+          : Math.round(state.pricing.proQuarterlyInr / 3)),
       0
     );
 
@@ -233,7 +233,7 @@ export function computeAdminMetrics(state: AdminSaaSState) {
     trialing,
     expired,
     blocked,
-    monthlyRevenueInr,
+    quarterlyRevenueInr,
     yearlyRevenueInr,
     totalRevenueInr,
     estimatedMrrInr,
@@ -252,7 +252,7 @@ export function extendCustomerSubscription(
     ...customer,
     plan,
     status: plan === 'pro' ? 'active' : 'expired',
-    billingCycle: plan === 'pro' ? (daysToAdd >= 300 ? 'yearly' : 'monthly') : null,
+    billingCycle: plan === 'pro' ? (daysToAdd >= 300 ? 'yearly' : 'quarterly') : null,
     currentPeriodEnd: plan === 'pro' ? nextEnd : null,
   };
 }

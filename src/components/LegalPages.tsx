@@ -1,7 +1,7 @@
 import React from 'react';
-import { X, Shield, FileText, RefreshCw, Mail, AlertTriangle } from 'lucide-react';
+import { X, Shield, FileText, RefreshCw, Mail, AlertTriangle, Database } from 'lucide-react';
 
-export type LegalDocType = 'privacy' | 'terms' | 'refund' | 'contact' | 'disclaimer';
+export type LegalDocType = 'privacy' | 'terms' | 'retention' | 'refund' | 'contact' | 'disclaimer';
 
 interface LegalPagesProps {
   activeDoc: LegalDocType | null;
@@ -12,6 +12,7 @@ interface LegalPagesProps {
 const DOC_META: Record<LegalDocType, { title: string; icon: React.ReactNode }> = {
   privacy: { title: 'Privacy Policy', icon: <Shield size={18} /> },
   terms: { title: 'Terms & Conditions', icon: <FileText size={18} /> },
+  retention: { title: 'Data Retention & User Agreement', icon: <Database size={18} /> },
   refund: { title: 'Cancellation & Refund Policy', icon: <RefreshCw size={18} /> },
   contact: { title: 'Contact & Support', icon: <Mail size={18} /> },
   disclaimer: { title: 'SEBI & Tax Disclaimer', icon: <AlertTriangle size={18} /> },
@@ -166,6 +167,47 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
               <p>
                 Taxation estimates, brokerage calculations, and analytics are provided for planning and educational
                 purposes only. Always verify figures with a qualified Chartered Accountant before filing returns.
+              </p>
+            </div>
+          )}
+
+          {activeDoc === 'retention' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <p><strong>Effective Date:</strong> December 2026</p>
+              <h4 style={{ margin: '4px 0 0' }}>User Data Ownership, Retention &amp; Offboarding Agreement</h4>
+              <p>
+                This agreement clearly explains how long TradeDiary Pro stores your cloud data when your subscription
+                is active, when it expires, or when you leave the platform.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 700 }}>1. ACTIVE / TRIAL PERIOD</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Full Cloud Storage</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    During your 30-day free trial or active Quarterly/Yearly Pro plan, all trades, notes, and ledger records stay synced in the cloud.
+                  </div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#f59e0b', fontWeight: 700 }}>2. POST-EXPIRY GRACE WINDOW</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>90 Days Read-Only Retention</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    After leaving or plan expiry, your data remains preserved for 90 days in read-only mode so you can review and download your full JSON backup anytime.
+                  </div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#38bdf8', fontWeight: 700 }}>3. AFTER 90 DAYS INACTIVITY</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Reminder + Cloud Cleanup</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    Email reminders are sent 30 days &amp; 7 days before cleanup. After 90 days of expiry without renewal or login, inactive cloud records may be purged to keep servers fast.
+                  </div>
+                </div>
+              </div>
+              <h4 style={{ margin: '8px 0 0' }}>4. Instant Export &amp; Voluntary Deletion</h4>
+              <p>
+                You can export your complete journal as a local JSON file from <strong>Settings → Data</strong> at any
+                time — including during the 90-day grace window. If you request manual account deletion via email, your
+                trading records are permanently erased within <strong>7–15 business days</strong> (statutory Razorpay
+                payment/tax invoice logs are retained as required by Indian law).
               </p>
             </div>
           )}

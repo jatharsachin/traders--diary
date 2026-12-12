@@ -69,16 +69,16 @@ Deno.serve(async (req: Request) => {
     const payment = event.payload?.payment?.entity;
     const notes = payment?.notes || {};
     const userId = notes.user_id;
-    const cycle = notes.billing_cycle === 'yearly' ? 'yearly' : 'monthly';
+    const cycle = notes.billing_cycle === 'yearly' ? 'yearly' : 'quarterly';
     if (userId && payment?.id) {
-      const days = cycle === 'yearly' ? 365 : 30;
+      const days = cycle === 'yearly' ? 365 : 90;
       const periodEnd = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
       await supabase.from('payments').upsert({
         user_id: userId,
         razorpay_payment_id: payment.id,
         razorpay_order_id: payment.order_id || null,
-        amount_paise: payment.amount || (cycle === 'yearly' ? 149900 : 14900),
+        amount_paise: payment.amount || (cycle === 'yearly' ? 149900 : 39900),
         currency: payment.currency || 'INR',
         plan: 'pro',
         billing_cycle: cycle,
