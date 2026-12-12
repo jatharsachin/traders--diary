@@ -19,7 +19,7 @@ import { parseLocalYYYYMMDD } from '../../utils/fyHelper';
 export type TimeRangeType = '1M' | '3M' | '6M' | '1Y' | 'All';
 
 interface EquityCurveChartProps {
-  buttonStats: Record<TimeRangeType, { pnl: number; pct: number }>;
+  buttonStats: Record<TimeRangeType, { pnl: number; pct: number | null }>;
   timeRange: TimeRangeType;
   setTimeRange: (range: TimeRangeType) => void;
   activeChartMonth: string;
@@ -242,7 +242,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               >
                 {label}{' '}
                 <span className="font-mono" style={{ marginLeft: '4px', fontSize: '0.82rem', fontWeight: 700, color: isLoss ? 'var(--color-loss)' : 'var(--color-win)' }}>
-                  {isPnlVisible ? `${sign}${stat.pct.toFixed(2)}%` : '••%'}
+                  {isPnlVisible ? stat.pct === null ? '—' : `${sign}${stat.pct.toFixed(2)}%` : '••%'}
                 </span>
               </button>
             );
@@ -326,7 +326,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 fontSize: '0.71rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'area' ? '#2f4b78' : 'transparent',
+                background: chartMode === 'area' ? 'var(--action)' : 'transparent',
                 color: chartMode === 'area' ? '#f1f5f9' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
@@ -343,7 +343,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 fontSize: '0.71rem',
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: chartMode === 'bar' ? '#2f4b78' : 'transparent',
+                background: chartMode === 'bar' ? 'var(--action)' : 'transparent',
                 color: chartMode === 'bar' ? '#f1f5f9' : 'var(--text-dim)',
                 transition: 'all 0.15s ease'
               }}
@@ -365,7 +365,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                   <stop offset="100%" stopColor={curveColor} stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.04)" />
+              <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis
                 dataKey="date"
                 stroke="var(--text-dim)"
@@ -383,7 +383,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 axisLine={false}
                 width={48}
                 domain={['dataMin - 8000', 'auto']}
-                tickFormatter={formatCompactTick}
+                tickFormatter={isPnlVisible ? formatCompactTick : () => '•••'}
               />
               <Tooltip
                 cursor={{ stroke: 'rgba(255,255,255,0.2)', strokeWidth: 1, strokeDasharray: '4 4' }}
@@ -447,7 +447,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
             </AreaChart>
           ) : (
             <BarChart data={barData} margin={{ top: 14, right: 8, left: 6, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.04)" />
+              <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis
                 dataKey="date"
                 stroke="var(--text-dim)"
@@ -464,9 +464,9 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 tickLine={false}
                 axisLine={false}
                 width={48}
-                tickFormatter={formatCompactTick}
+                tickFormatter={isPnlVisible ? formatCompactTick : () => '•••'}
               />
-              <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" />
+              <ReferenceLine y={0} stroke="var(--border-strong)" />
               <Tooltip
                 cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                 content={<CustomEquityTooltip chartMode="bar" isPnlVisible={isPnlVisible} formatCurrency={formatCurrency} />}

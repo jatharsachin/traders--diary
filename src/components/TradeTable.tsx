@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { Fragment, useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Trade, Mistake } from '../types';
 import { getTradeMistakes, formatTradeMistakes } from '../types';
@@ -8,7 +8,7 @@ import {
   X, SlidersHorizontal, Upload, TrendingUp, TrendingDown, Layers,
   Copy, FileText
 } from 'lucide-react';
-import { filterTradesByFY, formatTimeToAMPM, getFinancialYear } from '../utils/fyHelper';
+import { filterTradesByFY, formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { BrokerBadge } from './BrokerBadge';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
@@ -419,7 +419,7 @@ export function TradeTable({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `TradeDiary_Pro_Report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `TradeDiary_Pro_Report_${formatLocalYYYYMMDD()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -538,7 +538,7 @@ export function TradeTable({
   const handleExportMonthlyPDF = () => {
     // Determine active target month
     const now = new Date();
-    const currentMonthPrefix = now.toISOString().substring(0, 7);
+    const currentMonthPrefix = formatLocalYYYYMMDD(now).slice(0, 7);
     
     let targetMonthPrefix = currentMonthPrefix;
     if (initialDateFilter && /^\d{4}-\d{2}/.test(initialDateFilter)) {
@@ -609,7 +609,7 @@ export function TradeTable({
           {(() => {
             const today = new Date();
             const currentMonthName = today.toLocaleDateString('en-IN', { month: 'short' });
-            const monthPrefix = today.toISOString().substring(0, 7);
+            const monthPrefix = formatLocalYYYYMMDD(today).slice(0, 7);
             const monthPnL = allTrades
               .filter(t => t.date.startsWith(monthPrefix))
               .reduce((sum, t) => sum + t.netPnL, 0);
@@ -740,7 +740,7 @@ export function TradeTable({
               alignItems: 'center', 
               gap: '6px', 
               height: '32px',
-              color: '#10b981',
+              color: 'var(--profit)',
               border: '1px solid rgba(16, 185, 129, 0.35)',
               background: 'rgba(16, 185, 129, 0.08)'
             }}
@@ -1226,7 +1226,7 @@ export function TradeTable({
               ✓
             </div>
             <div>
-              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>{selectedTrade.symbol}</span>
                 <span className={`badge ${selectedTrade.action === 'BUY' ? 'badge-win' : 'badge-loss'}`} style={{ padding: '2px 8px', fontSize: '0.72rem' }}>
                   {selectedTrade.action}
@@ -1280,7 +1280,7 @@ export function TradeTable({
                       fontWeight: 650,
                       background: 'rgba(234, 179, 8, 0.12)',
                       border: '1px solid rgba(234, 179, 8, 0.4)',
-                      color: '#eab308',
+                      color: 'var(--warning)',
                       borderRadius: '9999px',
                       cursor: 'pointer'
                     }}
@@ -1379,9 +1379,8 @@ export function TradeTable({
                   const totalTaxes = legs.reduce((s, l) => s + (l.taxes || 0), 0);
                   const totalQty = legs.reduce((s, l) => s + l.qty, 0);
                   return (
-                    <>
+                    <Fragment key={`spread-${pos.id}`}>
                       <tr
-                        key={`spread-${pos.id}`}
                         onClick={() => {
                           setSelectedRowId(selectedRowId === pos.leg1.id ? null : pos.leg1.id);
                           toggleExpandRow(pos.id);
@@ -1469,7 +1468,7 @@ export function TradeTable({
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 }
 
@@ -1481,9 +1480,8 @@ export function TradeTable({
                   trade.qty * trade.entryPrice >= 10000 &&
                   (trade.brokerage || 0) + (trade.taxes || 0) === 0;
                 return (
-                  <>
-                  <tr 
-                    key={trade.id}
+                  <Fragment key={trade.id}>
+                  <tr
                     onClick={() => {
                       setSelectedRowId(selectedRowId === trade.id ? null : trade.id);
                       toggleExpandRow(trade.id);
@@ -1565,7 +1563,7 @@ export function TradeTable({
                               padding: '1px 4px', 
                               background: 'rgba(10, 132, 255, 0.08)', 
                               border: '1px solid rgba(10, 132, 255, 0.18)', 
-                              color: '#38bdf8',
+                              color: 'var(--accent-light)',
                               borderRadius: '4px'
                             }}
                           >
@@ -1698,7 +1696,7 @@ export function TradeTable({
                       </td>
                     </tr>
                   )}
-                  </>
+                  </Fragment>
                 );
               })}
             </tbody>

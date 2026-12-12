@@ -614,7 +614,7 @@ export function TradingCalendar({
             <span 
               style={{ 
                 fontSize: '0.72rem', 
-                color: '#38bdf8', 
+                color: 'var(--accent-light)',
                 background: 'rgba(56, 189, 248, 0.16)', 
                 border: '1px solid rgba(56, 189, 248, 0.3)',
                 padding: '1px 5px', 
@@ -645,7 +645,7 @@ export function TradingCalendar({
         )}
 
         {isNoTradeDay && (!summary || summary.count === 0) && (
-          <div style={{ fontSize: '0.74rem', color: '#60a5fa', marginTop: '18px', fontWeight: 650, display: 'flex', alignItems: 'center', gap: '2px', alignSelf: 'flex-start' }}>
+          <div style={{ fontSize: '0.74rem', color: 'var(--accent-light)', marginTop: '18px', fontWeight: 650, display: 'flex', alignItems: 'center', gap: '2px', alignSelf: 'flex-start' }}>
             🛡️ <span className="pnl-desktop">No Trade Day</span>
           </div>
         )}
@@ -751,7 +751,7 @@ export function TradingCalendar({
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem' }}>
               {isNoTradeDay && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#60a5fa', fontWeight: 650 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--accent-light)', fontWeight: 650 }}>
                   <span>Disciplined Status:</span>
                   <span style={{ textAlign: 'right' }}>🛡️ No-Trade Day</span>
                 </div>
@@ -781,7 +781,7 @@ export function TradingCalendar({
                         <span>{summary.dominantEmotion}</span>
                       </div>
                       {summary.mainMistake !== 'None' && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#f87171' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--loss)' }}>
                           <span>Main Mistake:</span>
                           <span>{summary.mainMistake}</span>
                         </div>
@@ -1549,7 +1549,7 @@ export function TradingCalendar({
           )}
 
           {w.noTradeCount > 0 && !hasTrades && w.invested === 0 && w.exited === 0 && (
-            <div style={{ fontSize: '0.68rem', color: '#60a5fa', fontWeight: 600 }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--accent-light)', fontWeight: 600 }}>
               🛡️ {w.noTradeCount} No-Trade Day{w.noTradeCount > 1 ? 's' : ''}
             </div>
           )}
@@ -1606,7 +1606,7 @@ export function TradingCalendar({
               </div>
             )}
             {w.noTradeCount > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#60a5fa', marginTop: '2px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--accent-light)', marginTop: '2px' }}>
                 <span>Disciplined Days:</span>
                 <span>🛡️ {w.noTradeCount} No-Trade Day{w.noTradeCount > 1 ? 's' : ''}</span>
               </div>
@@ -1742,7 +1742,7 @@ export function TradingCalendar({
           )}
 
           {m.noTradeCount > 0 && !hasTrades && m.invested === 0 && m.exited === 0 && (
-            <div style={{ fontSize: '0.68rem', color: '#60a5fa', fontWeight: 600 }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--accent-light)', fontWeight: 600 }}>
               🛡️ {m.noTradeCount} No-Trade Day{m.noTradeCount > 1 ? 's' : ''}
             </div>
           )}
@@ -1795,7 +1795,7 @@ export function TradingCalendar({
               </div>
             )}
             {m.noTradeCount > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#60a5fa', marginTop: '2px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--accent-light)', marginTop: '2px' }}>
                 <span>Disciplined Days:</span>
                 <span>🛡️ {m.noTradeCount} No-Trade Day{m.noTradeCount > 1 ? 's' : ''}</span>
               </div>
@@ -2120,7 +2120,7 @@ export function TradingCalendar({
               }}
               title={`Brokerage & Taxes for ${headerTitle}`}
             >
-              Chgs: <span style={{ color: '#f87171', fontWeight: 700, marginLeft: '2px', fontFamily: 'var(--font-mono)' }}>
+              Chgs: <span style={{ color: 'var(--loss)', fontWeight: 700, marginLeft: '2px', fontFamily: 'var(--font-mono)' }}>
                 {isPnlVisible ? formatCurrency(headerCharges) : '••••'}
               </span>
             </span>
@@ -2178,7 +2178,7 @@ export function TradingCalendar({
                 gap: '6px',
                 border: '1px solid rgba(16, 185, 129, 0.35)',
                 background: 'rgba(16, 185, 129, 0.08)',
-                color: '#10b981',
+                color: 'var(--profit)',
                 fontWeight: 650,
                 cursor: 'pointer'
               }}
@@ -2625,7 +2625,7 @@ export function TradingCalendar({
                 <span style={{ color: 'var(--text-muted)' }}>Selected:</span>
                 <strong style={{ color: 'var(--text-main)' }}>{selectedCalendarTrade.symbol}</strong>
                 {selectedCalendarTrade.strategy && selectedCalendarTrade.strategy !== 'None' && (
-                  <span style={{ fontSize: '0.70rem', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.3)', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.70rem', color: 'var(--accent-light)', background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.3)', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
                     🎯 {selectedCalendarTrade.strategy}
                   </span>
                 )}
@@ -2705,18 +2705,18 @@ export function TradingCalendar({
                       <td style={{ fontWeight: 550, fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
                         <div>{formatTimeToAMPM(t.entryTime)} - {formatTimeToAMPM(t.exitTime)}</div>
                         {t.exitDate && t.exitDate !== t.date && (
-                          <div style={{ fontSize: '0.62rem', color: '#60a5fa', fontWeight: 600 }}>Entry: {t.date}</div>
+                          <div style={{ fontSize: '0.62rem', color: 'var(--accent-light)', fontWeight: 600 }}>Entry: {t.date}</div>
                         )}
                       </td>
                       <td style={{ fontWeight: 650, whiteSpace: 'nowrap' }}>
                         <span>{t.symbol}</span>
                         {t.symbol.includes(' CE') && (
-                          <span className="badge" style={{ marginLeft: '5px', fontSize: '0.58rem', padding: '1px 5px', fontWeight: 700, background: 'rgba(10, 132, 255, 0.16)', color: '#60a5fa', border: '1px solid rgba(10, 132, 255, 0.38)', boxShadow: '0 0 6px rgba(10, 132, 255, 0.22)' }}>
+                          <span className="badge" style={{ marginLeft: '5px', fontSize: '0.58rem', padding: '1px 5px', fontWeight: 700, background: 'rgba(10, 132, 255, 0.16)', color: 'var(--accent-light)', border: '1px solid rgba(10, 132, 255, 0.38)', boxShadow: '0 0 6px rgba(10, 132, 255, 0.22)' }}>
                             CE
                           </span>
                         )}
                         {t.symbol.includes(' PE') && (
-                          <span className="badge" style={{ marginLeft: '5px', fontSize: '0.58rem', padding: '1px 5px', fontWeight: 700, background: 'rgba(191, 90, 242, 0.16)', color: '#c084fc', border: '1px solid rgba(191, 90, 242, 0.38)', boxShadow: '0 0 6px rgba(191, 90, 242, 0.22)' }}>
+                          <span className="badge" style={{ marginLeft: '5px', fontSize: '0.58rem', padding: '1px 5px', fontWeight: 700, background: 'rgba(191, 90, 242, 0.16)', color: 'var(--violet)', border: '1px solid rgba(191, 90, 242, 0.38)', boxShadow: '0 0 6px rgba(191, 90, 242, 0.22)' }}>
                             PE
                           </span>
                         )}
@@ -2765,7 +2765,7 @@ export function TradingCalendar({
                                 fontSize: '0.62rem',
                                 fontWeight: 750,
                                 background: 'rgba(56, 189, 248, 0.12)',
-                                color: '#38bdf8',
+                                color: 'var(--accent-light)',
                                 border: '1px solid rgba(56, 189, 248, 0.3)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -2834,7 +2834,7 @@ export function TradingCalendar({
                                 gap: '3px', 
                                 fontSize: '0.64rem', 
                                 fontWeight: 750, 
-                                color: '#38bdf8', 
+                                color: 'var(--accent-light)',
                                 background: 'rgba(56, 189, 248, 0.10)', 
                                 border: '1px solid rgba(56, 189, 248, 0.25)', 
                                 padding: '1px 5px', 
@@ -3424,7 +3424,7 @@ export function TradingCalendar({
               </div>
               <div>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Total Charges</span>
-                <div style={{ fontSize: '0.9rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: '#f87171', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.9rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--loss)', marginTop: '2px' }}>
                   {isPnlVisible ? `-₹${((parseFloat(reconcileBrokerage) || 0) + (parseFloat(reconcileTaxes) || 0)).toLocaleString('en-IN')}` : '••••'}
                 </div>
               </div>

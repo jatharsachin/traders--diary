@@ -6,7 +6,7 @@ import {
   Receipt, Plus, Trash2, X, Save, CreditCard, Layers, Edit2, Download, ArrowUpDown, ArrowLeftRight,
   Coins, TrendingUp, Wallet, Scale
 } from 'lucide-react';
-import { filterTradesByFY, formatTimeToAMPM } from '../utils/fyHelper';
+import { filterTradesByFY, formatTimeToAMPM, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { getBankLogoSvg } from '../utils/brandLogos';
 import type { BankTransaction } from '../types';
 import { toast } from '../utils/toast';
@@ -78,7 +78,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   const [adjNotes, setAdjNotes] = useState<string>('');
   const [adjBrokerAccId, setAdjBrokerAccId] = useState<string>('');
   const [adjBankAccId, setAdjBankAccId] = useState<string>('');
-  const [adjDate, setAdjDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [adjDate, setAdjDate] = useState<string>(formatLocalYYYYMMDD());
   const [adjTime, setAdjTime] = useState<string>(new Date().toTimeString().slice(0, 5));
   const [brokerError, setBrokerError] = useState<string>('');
 
@@ -88,7 +88,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   const [bankTxNotes, setBankTxNotes] = useState<string>('');
   const [bankTxAccId, setBankTxAccId] = useState<string>('');
   const [bankTxCategory, setBankTxCategory] = useState<string>('Direct Deposit');
-  const [bankTxDate, setBankTxDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [bankTxDate, setBankTxDate] = useState<string>(formatLocalYYYYMMDD());
   const [bankTxTime, setBankTxTime] = useState<string>(new Date().toTimeString().slice(0, 5));
   const [bankTxBrokerAccId, setBankTxBrokerAccId] = useState<string>('');
 
@@ -109,7 +109,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   const [trFromBankId, setTrFromBankId] = useState('');
   const [trToBankId, setTrToBankId] = useState('');
   const [trAmount, setTrAmount] = useState<number | ''>('');
-  const [trDate, setTrDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [trDate, setTrDate] = useState<string>(formatLocalYYYYMMDD());
   const [trTime, setTrTime] = useState<string>(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
   const [trNotes, setTrNotes] = useState('');
   const [trError, setTrError] = useState('');
@@ -117,7 +117,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   // --- SUBSCRIPTION FORM STATES ---
   const [subName, setSubName] = useState('');
   const [subAmount, setSubAmount] = useState<number>(0);
-  const [subDate, setSubDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [subDate, setSubDate] = useState<string>(formatLocalYYYYMMDD());
   const [subFreq, setSubFreq] = useState<'One-Time' | 'Monthly' | 'Yearly'>('Monthly');
   const [subSource, setSubSource] = useState<'Broker' | 'Bank'>('Bank');
   const [subBrokerAccId, setSubBrokerAccId] = useState('');
@@ -446,7 +446,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   // Find unique months in records for pagination
   const monthsWithData = Array.from(new Set(detailedLedger.map(item => item.date.substring(0, 7)))).sort();
-  const currentMonthStr = new Date().toISOString().substring(0, 7);
+  const currentMonthStr = formatLocalYYYYMMDD().slice(0, 7);
   const activeMonthList = monthsWithData.length > 0 ? monthsWithData : [currentMonthStr];
   const [selectedMonthStr, setSelectedMonthStr] = useState<string>(currentMonthStr);
 
@@ -463,11 +463,11 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   const getFYOpeningBalance = () => {
     let startingCap = 0;
     if (activeAccountId !== 'Combined') {
-      startingCap = brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + a.startingCapital, 0);
+      startingCap = brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     } else if (selectedBrokerFilter !== 'All') {
-      startingCap = brokerAccounts.filter(a => a.broker === selectedBrokerFilter).reduce((sum, a) => sum + a.startingCapital, 0);
+      startingCap = brokerAccounts.filter(a => a.broker === selectedBrokerFilter).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     } else {
-      startingCap = brokerAccounts.reduce((sum, a) => sum + a.startingCapital, 0);
+      startingCap = brokerAccounts.reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     }
 
     if (selectedFY === 'All') return startingCap;
@@ -709,6 +709,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   };
 
   const formatCurrency = (val: number) => {
+    if (!Number.isFinite(val)) return '—';
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
@@ -792,7 +793,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
         {activeLedgerTab === 'broker' && (() => {
           const today = new Date();
           const currentMonthName = today.toLocaleDateString('en-IN', { month: 'short' });
-          const monthPrefix = today.toISOString().substring(0, 7);
+          const monthPrefix = formatLocalYYYYMMDD(today).slice(0, 7);
           const filteredTrades = activeAccountId === 'Combined' 
             ? allTrades
             : allTrades.filter(t => isMatchAccount(t.brokerAccountId, t.broker));
@@ -1048,8 +1049,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
                 {/* Card 5: Closing Balance */}
                 <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', position: 'relative', overflow: 'hidden', background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
-                  <Wallet size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.08, color: '#38bdf8', pointerEvents: 'none' }} />
-                  <span style={{ fontSize: '0.62rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+                  <Wallet size={52} style={{ position: 'absolute', right: -6, bottom: -8, opacity: 0.08, color: 'var(--accent-light)', pointerEvents: 'none' }} />
+                  <span style={{ fontSize: '0.62rem', color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                     Closing Month Balance
                   </span>
                   <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: closingBalanceOfMonth >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '3px' }}>
@@ -1171,7 +1172,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                                       fontSize: '0.62rem', 
                                       padding: '1px 5px',
                                       background: 'rgba(56, 189, 248, 0.15)',
-                                      color: '#38bdf8',
+                                      color: 'var(--accent-light)',
                                       fontWeight: 700
                                     }}
                                   >
@@ -1321,22 +1322,22 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                                   </span>
                                 )}
                                 {stats.deposits > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', fontWeight: 650 }}>
+                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.12)', color: 'var(--profit)', fontWeight: 650 }}>
                                     📥 Inflow +{formatCurrency(stats.deposits)}
                                   </span>
                                 )}
                                 {stats.withdrawals > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.12)', color: '#f87171', fontWeight: 650 }}>
+                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--loss)', fontWeight: 650 }}>
                                     📤 Outflow -{formatCurrency(stats.withdrawals)}
                                   </span>
                                 )}
                                 {stats.investmentPurchases > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', fontWeight: 650 }}>
+                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', color: 'var(--accent-light)', fontWeight: 650 }}>
                                     💼 Invested -{formatCurrency(stats.investmentPurchases)}
                                   </span>
                                 )}
                                 {stats.investmentSales > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', fontWeight: 650 }}>
+                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', color: 'var(--accent-light)', fontWeight: 650 }}>
                                     💼 Exit +{formatCurrency(stats.investmentSales)}
                                   </span>
                                 )}
@@ -1409,14 +1410,14 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
               <button 
                 className="btn btn-secondary" 
-                style={{ height: '32px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '5px', borderColor: 'rgba(56, 189, 248, 0.4)', color: '#38bdf8', background: 'rgba(56, 189, 248, 0.06)' }} 
+                style={{ height: '32px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '5px', borderColor: 'rgba(56, 189, 248, 0.4)', color: 'var(--accent-light)', background: 'rgba(56, 189, 248, 0.06)' }}
                 onClick={() => {
                   const activeBanks = bankAccounts.filter(b => b.active);
                   setTrFromBankId(activeBanks[0]?.id || '');
                   setTrToBankId(activeBanks[1]?.id || activeBanks[0]?.id || '');
                   setTrAmount('');
                   setTrNotes('');
-                  setTrDate(new Date().toISOString().split('T')[0]);
+                  setTrDate(formatLocalYYYYMMDD());
                   setTrTime(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
                   setTrError('');
                   setIsBankTransferOpen(true);
@@ -1465,10 +1466,10 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             </div>
 
             <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.03)', borderColor: 'rgba(16, 185, 129, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.62rem', color: 'var(--profit)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                 Total Inflows / Deposits (+)
               </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#10b981', marginTop: '3px' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--profit)', marginTop: '3px' }}>
                 {isPnlVisible ? `+${formatCurrency(bankSummary.totalInflows)}` : '+••••'}
               </div>
               <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
@@ -1477,10 +1478,10 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             </div>
 
             <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.03)', borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.62rem', color: 'var(--loss)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                 Total Outflows / Pay-ins (-)
               </span>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f87171', marginTop: '3px' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--loss)', marginTop: '3px' }}>
                 {isPnlVisible ? `-${formatCurrency(bankSummary.totalOutflows)}` : '-••••'}
               </div>
               <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
@@ -1489,7 +1490,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             </div>
 
             <div className="glass-card" style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
-              <span style={{ fontSize: '0.62rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.62rem', color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                 {selectedBankFilter === 'All' ? 'Combined Net Balance' : 'Account Current Balance'}
               </span>
               <div style={{ fontSize: '1.15rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: bankSummary.currentBalance >= 0 ? 'var(--color-win)' : 'var(--color-loss)', marginTop: '3px' }}>
@@ -1674,7 +1675,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                   setSubName('');
                   setSubAmount(0);
                   setSubNotes('');
-                  setSubDate(new Date().toISOString().split('T')[0]);
+                  setSubDate(formatLocalYYYYMMDD());
                   setSubFreq('Monthly');
                   setSubSource('Bank');
                   setSubBankAccId(bankAccounts.filter(b => b.active)[0]?.id || bankAccounts[0]?.id || '');
@@ -1701,7 +1702,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           {/* Subscription Summary Stats Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
             <div className="glass-card" style={{ padding: '12px 16px', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.04)', borderColor: 'rgba(239, 68, 68, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.62rem', color: 'var(--loss)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                 Total Subscription Charges ({selectedFY})
               </span>
               <div style={{ fontSize: '1.25rem', fontWeight: 850, color: 'var(--color-loss)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
@@ -1713,10 +1714,10 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             </div>
 
             <div className="glass-card" style={{ padding: '12px 16px', borderRadius: '12px', background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.2)' }}>
-              <span style={{ fontSize: '0.62rem', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.62rem', color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>
                 Active Subscriptions Logged
               </span>
-              <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#38bdf8', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
+              <div style={{ fontSize: '1.25rem', fontWeight: 850, color: 'var(--accent-light)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
                 {activeSubscriptionExpenses.length} Record{activeSubscriptionExpenses.length === 1 ? '' : 's'}
               </div>
               <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)' }}>
@@ -2238,7 +2239,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '20px' }}>
                 
                 {trError && (
-                  <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '6px', color: '#f87171', fontSize: '0.78rem' }}>
+                  <div style={{ padding: '8px 12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '6px', color: 'var(--loss)', fontSize: '0.78rem' }}>
                     {trError}
                   </div>
                 )}
@@ -2272,7 +2273,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                       setTrToBankId(temp);
                     }}
                     className="btn btn-secondary"
-                    style={{ padding: '3px 10px', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '4px', borderRadius: '12px', background: 'rgba(56, 189, 248, 0.08)', borderColor: 'rgba(56, 189, 248, 0.3)', color: '#38bdf8' }}
+                    style={{ padding: '3px 10px', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '4px', borderRadius: '12px', background: 'rgba(56, 189, 248, 0.08)', borderColor: 'rgba(56, 189, 248, 0.3)', color: 'var(--accent-light)' }}
                     title="Swap From and To banks"
                   >
                     <ArrowUpDown size={11} />
@@ -2343,10 +2344,10 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
                 {/* Preview Callout */}
                 {trFromBankId && trToBankId && trFromBankId !== trToBankId && (
-                  <div style={{ padding: '8px 12px', background: 'rgba(56, 189, 248, 0.05)', border: '1px dashed rgba(56, 189, 248, 0.25)', borderRadius: '6px', fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.4 }}>
-                    Debit (-): <strong style={{ color: '#f87171' }}>{bankAccounts.find(b => b.id === trFromBankId)?.bankName} ({bankAccounts.find(b => b.id === trFromBankId)?.accountHolderName})</strong>
+                  <div style={{ padding: '8px 12px', background: 'rgba(56, 189, 248, 0.05)', border: '1px dashed rgba(56, 189, 248, 0.25)', borderRadius: '6px', fontSize: '0.74rem', color: 'var(--muted)', lineHeight: 1.4 }}>
+                    Debit (-): <strong style={{ color: 'var(--loss)' }}>{bankAccounts.find(b => b.id === trFromBankId)?.bankName} ({bankAccounts.find(b => b.id === trFromBankId)?.accountHolderName})</strong>
                     <br />
-                    Credit (+): <strong style={{ color: '#10b981' }}>{bankAccounts.find(b => b.id === trToBankId)?.bankName} ({bankAccounts.find(b => b.id === trToBankId)?.accountHolderName})</strong>
+                    Credit (+): <strong style={{ color: 'var(--profit)' }}>{bankAccounts.find(b => b.id === trToBankId)?.bankName} ({bankAccounts.find(b => b.id === trToBankId)?.accountHolderName})</strong>
                   </div>
                 )}
 

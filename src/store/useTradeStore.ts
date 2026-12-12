@@ -338,7 +338,7 @@ const updateBaseCapital = (accounts: BrokerAccount[]) => {
   return accounts.filter(a => a.active).reduce((sum, a) => sum + a.startingCapital, 0);
 };
 
-let inFlightPullPromise: Promise<boolean> | null = null;
+let pendingPull: { userId: string; token: symbol; promise: Promise<boolean> } | undefined;
 
 export const useTradeStore = create<TradeStore>((set, get) => {
   const getMockInvestments = (): Investment[] => {
@@ -1074,20 +1074,22 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     pullTradesFromCloud: async (): Promise<boolean> => {
       const userId = get().sessionUser?.id;
       if (!userId) return false;
-      if (inFlightPullPromise) {
-        return inFlightPullPromise;
-      }
+      if (pendingPull && pendingPull.userId === userId) return pendingPull.promise;
+      const token = Symbol();
+      const isCurrent = () => pendingPull?.token === token && get().sessionUser?.id === userId;
 
       const runPull = async (): Promise<boolean> => {
         try {
           // 1. Fetch from cloud
-          const cloudTrades = await fetchTradesFromCloud();
+          const cloudTrades = await fetchTradesFromCloud(userId);
+          if (!isCurrent()) return false;
           if (cloudTrades === null) {
             console.error("Cloud trades fetch failed. Aborting sync to protect local data.");
             return false;
           }
 
-          const cloudMeta = await fetchMetaBatchFromCloud();
+          const cloudMeta = await fetchMetaBatchFromCloud(userId);
+          if (!isCurrent()) return false;
           if (cloudMeta === null) {
             console.error("Cloud metadata batch fetch failed. Aborting sync to protect local data.");
             return false;
@@ -1101,6 +1103,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
           // Helper function for metadata keys using cloud-first priority
           const processMetaKey = async (key: string, storeSetter: (val: any) => void, localKey: string, defaultValue: any) => {
+            if (!isCurrent()) return;
             const cloudVal = cloudMeta[key];
             
             if (cloudVal !== undefined && cloudVal !== null) {
@@ -1127,7 +1130,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
                 (typeof localVal === 'object' && Object.keys(localVal).length === 0);
 
               if (localVal && !isLocalDefaultOrEmpty) {
-                await syncMetaToCloud(key, localVal);
+                await syncMetaToCloud(key, localVal, userId);
+                if (!isCurrent()) return;
                 storeSetter(localVal);
               } else {
                 storeSetter(defaultValue);
@@ -1188,6 +1192,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
             }
           }, `traders_diary_user_avatar_${userId}`, 'bull');
 
+          if (!isCurrent()) return false;
           // Mark the sync initialization as completed
           try {
             localStorage.setItem(`traders_diary_cloud_synced_${userId}`, 'true');
@@ -1195,12 +1200,12 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
           return true;
         } finally {
-          inFlightPullPromise = null;
+          if (pendingPull?.token === token) pendingPull = undefined;
         }
       };
 
       const promise = runPull();
-      inFlightPullPromise = promise;
+      pendingPull = { userId, token, promise };
       return promise;
     },
 

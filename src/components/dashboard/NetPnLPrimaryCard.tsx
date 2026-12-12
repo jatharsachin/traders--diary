@@ -4,8 +4,8 @@ import { IndianRupee } from 'lucide-react';
 interface NetPnLPrimaryCardProps {
   displayNetPnL: number;
   showCombined: boolean;
-  combinedReturnPct: number;
-  tradingReturnPct: number;
+  combinedReturnPct: number | null;
+  tradingReturnPct: number | null;
   totalSubExpenses: number;
   netBottomLinePnL: number;
   totalGrossPnL: number;
@@ -35,17 +35,17 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
   formatCurrency,
   periodDeltaPct = null,
 }) => {
+  const returnPct = showCombined ? combinedReturnPct : tradingReturnPct;
   return (
     <div 
-      className={`glass-card metric-card ${displayNetPnL >= 0 ? 'glow-green' : 'glow-red'}`} 
+      className={`glass-card metric-card primary-pnl ${displayNetPnL >= 0 ? 'glow-green' : 'glow-red'}`}
       style={{ 
         minHeight: '58px', 
         justifyContent: 'center', 
         padding: '5px 12px',
         background: 'rgba(255, 255, 255, 0.025)',
         border: '1px solid var(--border-color)',
-        borderRadius: '10px',
-        flexShrink: 0
+        borderRadius: '10px'
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '100%', gap: '10px' }}>
@@ -65,9 +65,11 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
             style={{ color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontSize: '1.35rem', margin: 0, display: 'flex', alignItems: 'baseline', gap: '4px', lineHeight: 1.15 }}
           >
             {isPnlVisible ? formatCurrency(displayNetPnL) : '••••'}
-            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: displayNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-              ({displayNetPnL >= 0 ? '+' : ''}{showCombined ? combinedReturnPct.toFixed(1) : tradingReturnPct.toFixed(1)}%)
-            </span>
+            {isPnlVisible && (
+              <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                {returnPct === null ? '—' : `(${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(1)}%)`}
+              </span>
+            )}
             {isPnlVisible && periodDeltaPct !== null && (
               <span
                 className={`tdp-badge ${periodDeltaPct >= 0 ? 'tdp-badge--profit' : 'tdp-badge--loss'}`}
@@ -85,7 +87,7 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
               <strong style={{ color: netBottomLinePnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                 {isPnlVisible ? formatCurrency(netBottomLinePnL) : '••••'}
               </strong>
-              <span style={{ fontSize: '0.54rem', color: '#f59e0b', background: 'rgba(245, 158, 11, 0.12)', padding: '0px 4px', borderRadius: '3px', border: '1px solid rgba(245, 158, 11, 0.3)', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.54rem', color: 'var(--warning)', background: 'rgba(245, 158, 11, 0.12)', padding: '0px 4px', borderRadius: '3px', border: '1px solid rgba(245, 158, 11, 0.3)', fontWeight: 600 }}>
                 (after subs)
               </span>
             </div>
@@ -99,7 +101,7 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                 <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.015em' }}>GROSS P&L</span>
                 <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
-                  {isPnlVisible ? formatCurrency(totalGrossPnL) : '••••'}
+                  {isPnlVisible ? (Number.isFinite(totalGrossPnL) ? formatCurrency(totalGrossPnL) : '—') : '••••'}
                 </strong>
               </div>
               <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
@@ -120,8 +122,8 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
                 <>
                   <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span style={{ fontSize: '0.62rem', color: '#f59e0b', fontWeight: 650, letterSpacing: '0.015em' }}>SUBS</span>
-                    <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: '#f59e0b', fontFamily: 'var(--font-mono)' }}>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--warning)', fontWeight: 650, letterSpacing: '0.015em' }}>SUBS</span>
+                    <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>
                       {isPnlVisible ? formatCurrency(totalSubExpenses) : '••••'}
                     </strong>
                   </div>
@@ -147,8 +149,8 @@ export const NetPnLPrimaryCard: React.FC<NetPnLPrimaryCardProps> = ({
                 <>
                   <div style={{ width: '1px', height: '22px', background: 'var(--border-color)' }} />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span style={{ fontSize: '0.62rem', color: '#f59e0b', fontWeight: 650, letterSpacing: '0.015em' }}>SUBS</span>
-                    <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: '#f59e0b', fontFamily: 'var(--font-mono)' }}>
+                    <span style={{ fontSize: '0.62rem', color: 'var(--warning)', fontWeight: 650, letterSpacing: '0.015em' }}>SUBS</span>
+                    <strong style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>
                       {isPnlVisible ? formatCurrency(totalSubExpenses) : '••••'}
                     </strong>
                   </div>

@@ -1,35 +1,36 @@
-export type UiThemeMode = 'dark';
-
-// Brand new UI preference key — completely unrelated to any existing user data key
+﻿export type UiThemeMode = 'dark' | 'light';
 export const UI_THEME_STORAGE_KEY = 'tdp_ui_theme';
 
+export function resolveUiTheme(mode?: string | null): UiThemeMode {
+  return mode === 'light' ? 'light' : 'dark';
+}
+
 export function getStoredUiTheme(): UiThemeMode {
-  // App is dark-only; ignore any legacy stored 'light' or 'system' values without deleting tdp_ui_theme
-  return 'dark';
+  try {
+    return resolveUiTheme(localStorage.getItem(UI_THEME_STORAGE_KEY));
+  } catch {
+    return 'dark';
+  }
 }
 
-export function resolveUiTheme(_mode?: string): 'dark' {
-  void _mode;
-  return 'dark';
-}
-
-export function applyUiTheme(_mode?: string): 'dark' {
-  void _mode;
+export function applyUiTheme(value?: string): UiThemeMode {
+  const mode = resolveUiTheme(value);
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
-    root.setAttribute('data-theme', 'dark');
-    root.classList.remove('light');
-    root.classList.add('dark');
+    root.dataset.theme = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+      getComputedStyle(root).getPropertyValue('--bg').trim());
+    root.classList.toggle('light', mode === 'light');
+    root.classList.toggle('dark', mode === 'dark');
   }
-  return 'dark';
+  return mode;
 }
 
-export function setStoredUiTheme(_mode?: string): 'dark' {
-  void _mode;
+export function setStoredUiTheme(value: UiThemeMode) {
   try {
-    localStorage.setItem(UI_THEME_STORAGE_KEY, 'dark');
+    localStorage.setItem(UI_THEME_STORAGE_KEY, value);
   } catch {
-    // ignore storage errors
+    // Keep the switch usable in browsers with restricted storage.
   }
-  return applyUiTheme('dark');
+  return applyUiTheme(value);
 }

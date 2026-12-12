@@ -39,7 +39,7 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
   if (!recentTradingDays || recentTradingDays.length === 0) return null;
 
   return (
-    <div 
+    <div className="recent-sessions"
       style={{ 
         display: 'flex', 
         alignItems: 'center', 
@@ -130,7 +130,7 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'translateY(0)';
               }}
-              title={`${d.dayName}, ${d.dayNum} ${d.monthShort}: ${d.isNoTrade ? 'Disciplined No-Trade Day' : `${d.count} trade(s), Net P&L: ₹${d.netPnL.toLocaleString('en-IN')}, Chgs: ₹${d.charges.toLocaleString('en-IN')}`}\n(Click to view details)`}
+              title={!isPnlVisible ? `${d.dateStr} · View details` : `${d.dayName}, ${d.dayNum} ${d.monthShort}: ${d.isNoTrade ? 'Disciplined No-Trade Day' : `${d.count} trade(s), Net P&L: ₹${d.netPnL.toLocaleString('en-IN')}, Chgs: ₹${d.charges.toLocaleString('en-IN')}`}\n(Click to view details)`}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                 <span>{d.dayName}</span>
@@ -180,7 +180,7 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
           cursor: onNavigateToTab ? 'pointer' : 'default'
         }}
         onClick={() => onNavigateToTab?.('calendar')}
-        title={`Total of Recent ${recentDaysTotal.daysCount} Days\nGross P&L: ₹${recentDaysTotal.grossPnL.toLocaleString('en-IN')}\nCharges: ₹${recentDaysTotal.charges.toLocaleString('en-IN')}\nNet P&L: ₹${recentDaysTotal.netPnL.toLocaleString('en-IN')}\nTotal Trades: ${recentDaysTotal.tradeCount}\n(Click to view full Calendar)`}
+        title={!isPnlVisible ? "Open calendar" : `Total of Recent ${recentDaysTotal.daysCount} Days\nGross P&L: ₹${recentDaysTotal.grossPnL.toLocaleString('en-IN')}\nCharges: ₹${recentDaysTotal.charges.toLocaleString('en-IN')}\nNet P&L: ₹${recentDaysTotal.netPnL.toLocaleString('en-IN')}\nTotal Trades: ${recentDaysTotal.tradeCount}\n(Click to view full Calendar)`}
       >
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
           <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>

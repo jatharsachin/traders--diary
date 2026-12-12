@@ -7,7 +7,7 @@ import {
   Receipt, Search, Plus, X, Check
 } from 'lucide-react';
 import { BrokerBadge } from './BrokerBadge';
-import { getFinancialYear } from '../utils/fyHelper';
+import { getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 
@@ -28,7 +28,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
     lockedFYs
   } = useTradeStore();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = formatLocalYYYYMMDD();
 
   const latestTradeDate = useMemo(() => {
     if (!allTrades || allTrades.length === 0) return todayStr;
@@ -417,7 +417,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
           <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
             Total FY Brokerage
           </span>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: '#fb923c', fontFamily: 'var(--font-mono)' }}>
+          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>
             {isPnlVisible ? `₹${totalFYBrokerage.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
           </div>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Order execution charges</span>
@@ -427,7 +427,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
           <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
             Govt Taxes & STT
           </span>
-          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: '#f87171', fontFamily: 'var(--font-mono)' }}>
+          <div style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '4px', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>
             {isPnlVisible ? `₹${totalFYTaxes.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••'}
           </div>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>STT, GST, Stamp & SEBI</span>
@@ -596,10 +596,10 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
                       }}>
                         {isPnlVisible ? `${item.grossPnL >= 0 ? '+' : ''}₹${item.grossPnL.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : '••••'}
                       </td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#fb923c', fontWeight: 650 }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--warning)', fontWeight: 650 }}>
                         {isPnlVisible ? `₹${item.brokerage.toFixed(2)}` : '••••'}
                       </td>
-                      <td style={{ padding: '10px 12px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#f87171', fontWeight: 650 }}>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--loss)', fontWeight: 650 }}>
                         {isPnlVisible ? `₹${item.taxes.toFixed(2)}` : '••••'}
                       </td>
                       <td style={{ padding: '10px 12px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--color-loss)', fontWeight: 800 }}>

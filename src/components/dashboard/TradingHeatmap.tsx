@@ -452,7 +452,7 @@ export const TradingHeatmap: React.FC<TradingHeatmapProps> = ({
                     {holidayName ? (
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                         <span style={{ fontSize: '1.5rem' }}>🎉</span>
-                        <strong style={{ color: '#f59e0b', fontSize: '0.9rem' }}>Market Holiday: {holidayName}</strong>
+                        <strong style={{ color: 'var(--warning)', fontSize: '0.9rem' }}>Market Holiday: {holidayName}</strong>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>NSE/BSE markets were closed on this calendar day.</span>
                       </div>
                     ) : isNoTradeDay ? (

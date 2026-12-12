@@ -1,3 +1,4 @@
+import { formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { useState, useEffect, useRef } from 'react';
 import { 
   Save, Trash2, ChevronLeft, ChevronRight, CheckCircle2, 
@@ -25,7 +26,7 @@ export function DailyNotesModal({
     deleteDailyNote 
   } = useTradeStore();
 
-  const getTodayStr = () => new Date().toISOString().split('T')[0];
+  const getTodayStr = () => formatLocalYYYYMMDD();
 
   const [selectedDate, setSelectedDate] = useState<string>(initialDate || getTodayStr());
   const [lessonsText, setLessonsText] = useState<string>('');
@@ -215,7 +216,7 @@ export function DailyNotesModal({
                 style={{ 
                   padding: '6px 12px', 
                   fontSize: '0.78rem', 
-                  color: '#ef4444', 
+                  color: 'var(--loss)',
                   borderColor: 'rgba(239, 68, 68, 0.3)',
                   display: 'flex',
                   alignItems: 'center',
@@ -300,7 +301,7 @@ export function DailyNotesModal({
               <button
                 onClick={handleSetToday}
                 className="btn btn-secondary"
-                style={{ padding: '3px 8px', fontSize: '0.72rem', fontWeight: 600, color: '#38bdf8' }}
+                style={{ padding: '3px 8px', fontSize: '0.72rem', fontWeight: 600, color: 'var(--accent-light)' }}
               >
                 Today
               </button>
@@ -576,7 +577,7 @@ export function DailyNotesModal({
                     }}
                     title={`Insert • ${point.text}: `}
                   >
-                    <span style={{ color: '#38bdf8', fontWeight: 700 }}>+</span>
+                    <span style={{ color: 'var(--accent-light)', fontWeight: 700 }}>+</span>
                     <span>{point.label}</span>
                   </button>
                 ))}
@@ -605,7 +606,7 @@ export function DailyNotesModal({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '4px',
-                    color: '#38bdf8',
+                    color: 'var(--accent-light)',
                     borderColor: 'rgba(56, 189, 248, 0.3)',
                     background: 'rgba(56, 189, 248, 0.06)'
                   }}

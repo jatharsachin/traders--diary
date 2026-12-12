@@ -279,12 +279,13 @@ export async function syncTradeToCloud(action: 'insert' | 'update' | 'delete', t
   }
 }
 
-export async function fetchTradesFromCloud(): Promise<Trade[] | null> {
+export async function fetchTradesFromCloud(expectedUserId?: string): Promise<Trade[] | null> {
   const client = getSupabaseClient();
   if (!client) return null;
 
   try {
     const { data: { user } } = await client.auth.getUser();
+    if (expectedUserId && user?.id !== expectedUserId) return null;
     if (!user) return null;
 
     let allData: any[] = [];
@@ -325,7 +326,7 @@ export async function fetchTradesFromCloud(): Promise<Trade[] | null> {
   }
 }
 
-export async function syncMetaToCloud(key: string, value: any) {
+export async function syncMetaToCloud(key: string, value: any, expectedUserId?: string) {
   if (!isCloudWriteAllowed()) {
     console.info(`[DEV WRITE GUARD] Skipped Supabase upsert on traders_diary_meta (${key})`);
     return;
@@ -338,6 +339,7 @@ export async function syncMetaToCloud(key: string, value: any) {
   emitSyncStatus('pending');
   try {
     const { data: { user } } = await client.auth.getUser();
+    if (expectedUserId && user?.id !== expectedUserId) return null;
     if (!user) {
       emitSyncStatus('synced');
       return;
@@ -356,12 +358,13 @@ export async function syncMetaToCloud(key: string, value: any) {
   }
 }
 
-export async function fetchMetaBatchFromCloud(): Promise<Record<string, any> | null> {
+export async function fetchMetaBatchFromCloud(expectedUserId?: string): Promise<Record<string, any> | null> {
   const client = getSupabaseClient();
   if (!client) return null;
 
   try {
     const { data: { user } } = await client.auth.getUser();
+    if (expectedUserId && user?.id !== expectedUserId) return null;
     if (!user) return null;
 
     const { data, error } = await client

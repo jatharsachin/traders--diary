@@ -250,7 +250,7 @@ h1, h2, h3, h4 {
 
 .nav-tab.active {
   color: #fff !important;
-  background: var(--primary) !important;
+  background: var(--action) !important;
   box-shadow: 
     inset 0 1px 0 rgba(255, 255, 255, 0.25), 
     0 2px 4px rgba(0, 0, 0, 0.18), 
@@ -272,14 +272,14 @@ h1, h2, h3, h4 {
 
 .badge-win {
   background: linear-gradient(135deg, rgba(48, 209, 88, 0.18) 0%, rgba(16, 185, 129, 0.08) 100%) !important;
-  color: #34d399 !important;
+  color: var(--profit) !important;
   border: 1px solid rgba(48, 209, 88, 0.38) !important;
   box-shadow: 0 0 12px rgba(48, 209, 88, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
 .badge-loss {
   background: linear-gradient(135deg, rgba(255, 69, 58, 0.18) 0%, rgba(239, 68, 68, 0.08) 100%) !important;
-  color: #f87171 !important;
+  color: var(--loss) !important;
   border: 1px solid rgba(255, 69, 58, 0.35) !important;
   box-shadow: 0 0 12px rgba(255, 69, 58, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
 }
@@ -556,25 +556,25 @@ select,
 .btn-accent-gold {
   background: rgba(234, 179, 8, 0.12) !important;
   border: 1px solid rgba(234, 179, 8, 0.35) !important;
-  color: #eab308 !important;
+  color: var(--warning) !important;
 }
 .btn-accent-gold:hover {
   background: rgba(234, 179, 8, 0.2) !important;
-  border-color: #eab308 !important;
+  border-color: var(--warning) !important;
 }
 
 .btn-accent-green {
   background: rgba(16, 185, 129, 0.1) !important;
   border: 1px solid rgba(16, 185, 129, 0.35) !important;
-  color: #10b981 !important;
+  color: var(--profit) !important;
 }
 .btn-accent-green:hover {
   background: rgba(16, 185, 129, 0.18) !important;
-  border-color: #10b981 !important;
+  border-color: var(--profit) !important;
 }
 
 .btn-primary {
-  background: #2f4b78;
+  background: var(--action);
   color: #f1f5f9;
   border-color: #5d87c9;
   font-weight: 600;
@@ -583,7 +583,7 @@ select,
 }
 
 .btn-primary:hover {
-  background: #395a8f;
+  background: var(--action-hover);
   color: #ffffff;
   border-color: #7aa3e3;
   box-shadow: none;
@@ -603,8 +603,8 @@ select,
 
 .btn-secondary:hover {
   background: var(--surface-hover);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--text);
   box-shadow: none;
 }
 
@@ -1238,16 +1238,17 @@ select,
 }
 
 .app-sidebar {
-  width: 250px;
+  width: 216px;
   background: var(--bg-card);
   backdrop-filter: blur(30px) saturate(190%);
   -webkit-backdrop-filter: blur(30px) saturate(190%);
   border-right: 1px solid var(--border-color);
-  padding: 20px;
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   height: 100vh;
+  height: 100dvh;
   position: sticky;
   top: 0;
   flex-shrink: 0;
@@ -1315,8 +1316,8 @@ select,
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
-  margin-bottom: 5px;
+  margin-top: 8px;
+  margin-bottom: 3px;
   padding: 0 6px;
 }
 
@@ -1324,7 +1325,7 @@ select,
   font-family: var(--font-sidebar);
   font-size: 0.63rem;
   font-weight: 750;
-  color: #64748b;
+  color: var(--dim);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   padding-left: 0;
@@ -1347,7 +1348,7 @@ select,
   border-radius: 9px;
   background: transparent;
   border: 1px solid transparent;
-  color: #94a3b8;
+  color: var(--muted);
   cursor: pointer;
   text-align: left;
   font-family: var(--font-sidebar);
@@ -1465,24 +1466,16 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
 }
 
 /* Tactical Log Trade Button */
-.sidebar-log-trade-btn {
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.14) 0%, rgba(0, 113, 227, 0.08) 100%) !important;
-  border: 1px solid rgba(10, 132, 255, 0.35) !important;
-  box-shadow: 0 2px 10px rgba(10, 132, 255, 0.12) !important;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+.app-sidebar .sidebar-log-trade-btn {
+  background: var(--action);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-sm);
 }
 
-.sidebar-log-trade-btn:hover {
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.24) 0%, rgba(0, 113, 227, 0.18) 100%) !important;
-  border-color: rgba(10, 132, 255, 0.6) !important;
-  box-shadow: 0 4px 18px rgba(10, 132, 255, 0.3) !important;
-  transform: translateY(-1px) !important;
-}
-
-.sidebar-log-trade-btn.active {
-  background: linear-gradient(135deg, rgba(10, 132, 255, 0.95) 0%, rgba(0, 113, 227, 0.95) 100%) !important;
-  border-color: rgba(255, 255, 255, 0.35) !important;
-  box-shadow: 0 6px 20px rgba(10, 132, 255, 0.45) !important;
+.app-sidebar .sidebar-log-trade-btn:hover {
+  background: var(--action-hover);
+  color: var(--accent-text);
 }
 
 .sidebar-kbd-shortcut {
@@ -1493,7 +1486,7 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #93c5fd;
+  color: var(--accent-text);
   letter-spacing: 0.04em;
   font-family: var(--font-mono, monospace);
 }
@@ -1505,21 +1498,21 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   padding: 1px 7px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
+  color: var(--muted);
   border: 1px solid rgba(255, 255, 255, 0.1);
   letter-spacing: -0.01em;
   transition: all 0.2s ease;
 }
 
 .sidebar-tab-btn:hover .sidebar-counter-badge {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .sidebar-tab-btn.active .sidebar-counter-badge {
-  background: rgba(10, 132, 255, 0.35);
-  color: #ffffff;
-  border-color: rgba(10, 132, 255, 0.5);
+  background: var(--action);
+  color: var(--accent-text);
+  border-color: var(--border);
 }
 
 /* Bottom status card */
@@ -1527,8 +1520,8 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   margin-top: auto;
   margin-bottom: 6px;
   padding: 9px 12px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
   border-radius: 10px;
   backdrop-filter: blur(10px);
   transition: all 0.25s ease;
@@ -1557,17 +1550,17 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
 }
 
 .sidebar-layout .main-content-wrapper {
-  padding: 18px 22px;
+  padding: 10px 16px;
 }
 
 .main-content-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
   border-bottom: 1.5px solid var(--border-color);
 }
 
@@ -1841,3 +1834,118 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
 
 
 
+
+/* Keep the action bar usable when the sidebar reduces available width. */
+@media screen {
+  :focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 2px;
+  }
+
+  .sidebar-menu .sidebar-tab-btn.active {
+    background: var(--accent-subtle);
+    border-color: var(--border);
+    color: var(--accent-light);
+  }
+
+  .sidebar-menu .sidebar-tab-btn.active::before {
+    background: var(--accent-light);
+    box-shadow: none;
+  }
+
+  .app-layout table thead th {
+    background-color: var(--surface-elevated);
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .app-layout tbody tr:hover {
+    background-color: var(--surface-hover);
+  }
+
+  .dashboard-summary {
+    flex-wrap: wrap !important;
+    padding: 14px !important;
+    background: linear-gradient(110deg, var(--surface-elevated), var(--surface) 65%) !important;
+    border-top: 2px solid var(--accent) !important;
+  }
+
+  .dashboard-summary .primary-pnl {
+    flex: 1 1 460px;
+    min-width: 0;
+    background: var(--bg) !important;
+    box-shadow: none !important;
+    padding: 10px 14px !important;
+    transform: none;
+  }
+
+  .primary-pnl > div,
+  .primary-pnl > div > div,
+  .primary-pnl .metric-value {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .primary-pnl > div > div:last-child {
+    font-variant-numeric: tabular-nums;
+    max-width: 100%;
+  }
+
+  .recent-sessions {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .dashboard-reminders {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .dashboard-reminders:empty { display: none; }
+  .weekly-review { min-height: 48px; color: var(--accent-light); }
+  .weekly-review:only-child { min-height: 34px; flex: 1; }
+  .dashboard-toolbar > div:first-child button[aria-pressed="false"] {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+  }
+  .dashboard-toolbar > div:first-child button:hover { background: var(--surface-hover); }
+}
+
+@media screen and (min-width: 1280px) and (max-width: 1499px) {
+  .sidebar-layout .header-status-desktop { display: none; }
+  .sidebar-layout .header-status-popover-wrap { display: flex; }
+}
+
+@media screen and (max-width: 1024px) {
+  .main-content-header .header-actions { margin-left: auto; flex-wrap: wrap; }
+}
+
+@media screen and (max-width: 639px) {
+  .sidebar-layout .main-content-wrapper { padding: 8px 10px; }
+  .main-content-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .header-filters {
+    grid-area: 2 / 1 / 3 / -1;
+    gap: 6px !important;
+  }
+  .header-filters > * { flex: 1 1 auto; min-width: 0; }
+  .header-actions { grid-area: 1 / 2; }
+  .dashboard-summary, .dashboard-toolbar { padding: 10px !important; }
+  .dashboard-summary > div:first-child { max-width: 100%; }
+  .dashboard-summary h2 { white-space: normal !important; overflow-wrap: anywhere; }
+  .dashboard-summary .primary-pnl { padding: 10px !important; }
+  .primary-pnl > div > div:last-child { width: 100%; justify-content: space-between; }
+  .dashboard-toolbar > div { width: 100%; }
+  .dashboard-toolbar > div:first-child {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-toolbar button { flex: auto; min-height: 36px; }
+  .weekly-review { width: 100%; min-height: 38px; }
+}

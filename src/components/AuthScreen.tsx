@@ -1,3 +1,4 @@
+import { ThemeSwitch } from './ui/ThemeSwitch';
 import React, { useState, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import logoImg from '../assets/tradediary_logo.webp';
@@ -153,6 +154,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
         position: 'relative',
       }}
     >
+      <div style={{ position: "absolute", top: 12, right: 12 }}><ThemeSwitch /></div>
       <div
         className="glass-card"
         style={{
@@ -199,7 +201,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
             }
           </p>
           {(view === 'signin' || view === 'signup') && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '4px', borderRadius: 'var(--radius-md)', background: '#11141a', border: '1px solid var(--border)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '4px', borderRadius: 'var(--radius-md)', background: 'var(--bg)', border: '1px solid var(--border)' }}>
               <button
                 type="button"
                 onClick={() => { setError(null); setSuccessMessage(null); setView('signin'); }}

@@ -447,12 +447,12 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <AlertTriangle size={16} color="#f87171" />
-                      <strong style={{ fontSize: '0.82rem', color: '#f87171' }}>
+                      <strong style={{ fontSize: '0.82rem', color: 'var(--loss)' }}>
                         Weekly Mistake Pattern:
                       </strong>
                     </div>
                     {mistakeStats.totalMistakeLoss > 0 && (
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f87171', background: 'rgba(239, 68, 68, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--loss)', background: 'rgba(239, 68, 68, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>
                         Loss: -{formatCurrency(mistakeStats.totalMistakeLoss)}
                       </span>
                     )}
@@ -616,7 +616,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                                   padding: '2px 8px', 
                                   borderRadius: '5px',
                                   background: 'rgba(10, 132, 255, 0.2)',
-                                  color: '#60a5fa',
+                                  color: 'var(--accent-light)',
                                   border: '1px solid rgba(10, 132, 255, 0.35)'
                                 }}
                               >
@@ -720,7 +720,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                                   padding: '2px 7px', 
                                   borderRadius: '9999px',
                                   background: 'rgba(48, 209, 88, 0.12)',
-                                  color: '#4ade80',
+                                  color: 'var(--profit)',
                                   border: '1px solid rgba(48, 209, 88, 0.25)'
                                 }}
                               >
@@ -903,7 +903,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                                 padding: '2px 7px', 
                                 borderRadius: '9999px',
                                 background: 'rgba(48, 209, 88, 0.12)',
-                                color: '#4ade80',
+                                color: 'var(--profit)',
                                 border: '1px solid rgba(48, 209, 88, 0.25)'
                               }}
                             >
@@ -997,7 +997,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                       />
                     </button>
                   ))}
-                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#fbbf24', marginLeft: '6px', width: '32px' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--warning)', marginLeft: '6px', width: '32px' }}>
                     {rating}/5
                   </span>
                 </div>
@@ -1021,7 +1021,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
 
               {/* Prompt 2: Mistakes & Lessons Learned */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', color: '#f87171' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--loss)' }}>
                   <AlertTriangle size={16} />
                   <span>2. Mistakes & Lessons Learned</span>
                 </label>
@@ -1037,7 +1037,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
 
               {/* Prompt 3: Action Plan & Goals */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', color: '#60a5fa' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-light)' }}>
                   <Target size={16} />
                   <span>3. Next Week Focus & Golden Rules</span>
                 </label>
@@ -1052,7 +1052,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
               </div>
 
               {saveMessage && (
-                <div style={{ color: '#34d399', fontSize: '0.8rem', fontWeight: 650, background: 'rgba(52, 211, 153, 0.12)', padding: '8px 14px', borderRadius: '8px', border: '1px solid rgba(52, 211, 153, 0.3)' }}>
+                <div style={{ color: 'var(--profit)', fontSize: '0.8rem', fontWeight: 650, background: 'rgba(52, 211, 153, 0.12)', padding: '8px 14px', borderRadius: '8px', border: '1px solid rgba(52, 211, 153, 0.3)' }}>
                   {saveMessage}
                 </div>
               )}

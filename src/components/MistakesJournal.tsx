@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
-import { filterTradesByFY } from '../utils/fyHelper';
+import { filterTradesByFY, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { groupHedgedTrades, cleanHedgeNote, isHedgeLeg } from '../utils/tradeGrouping';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { getTradeMistakes } from '../types';
@@ -106,7 +106,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
       }
       const token = match[0];
       if (token.startsWith('**') && token.endsWith('**')) {
-        parts.push(<strong key={key++} style={{ color: '#ffffff', fontWeight: 800 }}>{token.slice(2, -2)}</strong>);
+        parts.push(<strong key={key++} style={{ color: 'var(--text)', fontWeight: 800 }}>{token.slice(2, -2)}</strong>);
       } else if (token.startsWith('*') && token.endsWith('*')) {
         parts.push(<em key={key++} style={{ fontStyle: 'italic', color: '#f8fafc' }}>{token.slice(1, -1)}</em>);
       } else if (token.startsWith('<u>') && token.endsWith('</u>')) {
@@ -152,7 +152,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
       return (
         <div 
           className="journal-compact-content"
-          style={{ fontSize: '0.82rem', lineHeight: 1.35, color: '#f1f5f9', wordBreak: 'break-word' }}
+          style={{ fontSize: '0.82rem', lineHeight: 1.35, color: 'var(--text)', wordBreak: 'break-word' }}
           dangerouslySetInnerHTML={{ 
             __html: `<style>.journal-compact-content p, .journal-compact-content div { margin: 0; padding: 0; line-height: 1.35; } .journal-compact-content ul, .journal-compact-content ol { margin: 2px 0 2px 14px; padding: 0; } .journal-compact-content li { margin-bottom: 2px; line-height: 1.35; }</style>${cleanedHtml}` 
           }}
@@ -171,7 +171,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
       : lines;
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '0.82rem', lineHeight: 1.35, color: '#f1f5f9' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '0.82rem', lineHeight: 1.35, color: 'var(--text)' }}>
         {displayLines.map((line, idx) => {
           const trimmed = line.trim();
           if (!trimmed) {
@@ -180,7 +180,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
           if (trimmed.startsWith('• ') || trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
             return (
               <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', paddingLeft: '2px', lineHeight: 1.35 }}>
-                <span style={{ color: '#38bdf8', fontWeight: 800, userSelect: 'none' }}>•</span>
+                <span style={{ color: 'var(--accent-light)', fontWeight: 800, userSelect: 'none' }}>•</span>
                 <span>{renderInlineMarkdown(trimmed.substring(2))}</span>
               </div>
             );
@@ -189,7 +189,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
           if (numMatch) {
             return (
               <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', paddingLeft: '2px', lineHeight: 1.35 }}>
-                <span style={{ color: '#38bdf8', fontWeight: 700, minWidth: '16px', userSelect: 'none' }}>{numMatch[1]}.</span>
+                <span style={{ color: 'var(--accent-light)', fontWeight: 700, minWidth: '16px', userSelect: 'none' }}>{numMatch[1]}.</span>
                 <span>{renderInlineMarkdown(numMatch[2])}</span>
               </div>
             );
@@ -207,7 +207,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
             const content = trimmed.startsWith('☑ ') ? trimmed.substring(2) : trimmed.substring(4);
             return (
               <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', paddingLeft: '2px', lineHeight: 1.35 }}>
-                <span style={{ color: '#10b981', userSelect: 'none', fontSize: '0.9rem' }}>☑</span>
+                <span style={{ color: 'var(--profit)', userSelect: 'none', fontSize: '0.9rem' }}>☑</span>
                 <span style={{ textDecoration: 'line-through', opacity: 0.75 }}>{renderInlineMarkdown(content)}</span>
               </div>
             );
@@ -533,7 +533,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
             height: '28px', 
             borderRadius: '8px', 
             background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%)', 
-            color: '#38bdf8',
+            color: 'var(--accent-light)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -718,7 +718,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
           {/* + Write Day Note button */}
           <button
-            onClick={() => onOpenNoteModal?.(new Date().toISOString().split('T')[0])}
+            onClick={() => onOpenNoteModal?.(formatLocalYYYYMMDD())}
             className="btn btn-primary"
             style={{
               padding: '4px 9px',
@@ -755,7 +755,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
             Log trade notes or record day reflections to see them organized here.
           </p>
           <button
-            onClick={() => onOpenNoteModal?.(new Date().toISOString().split('T')[0])}
+            onClick={() => onOpenNoteModal?.(formatLocalYYYYMMDD())}
             className="btn btn-primary"
             style={{ padding: '7px 16px', fontSize: '0.82rem', fontWeight: 650, borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
@@ -816,7 +816,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                     </span>
 
                     {day.relativeLabel && (
-                      <span style={{ fontSize: '0.65rem', fontWeight: 750, padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' }}>
+                      <span style={{ fontSize: '0.65rem', fontWeight: 750, padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.15)', color: 'var(--accent-light)' }}>
                         {day.relativeLabel}
                       </span>
                     )}
@@ -853,7 +853,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                         display: 'flex',
                         alignItems: 'center',
                         gap: '3px',
-                        color: '#38bdf8',
+                        color: 'var(--accent-light)',
                         borderColor: 'rgba(56, 189, 248, 0.3)',
                         background: 'rgba(56, 189, 248, 0.06)'
                       }}
@@ -870,7 +870,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                         style={{
                           padding: '2px 5px',
                           fontSize: '0.7rem',
-                          color: '#f87171',
+                          color: 'var(--loss)',
                           borderColor: 'rgba(239, 68, 68, 0.3)',
                           display: 'flex',
                           alignItems: 'center'
@@ -927,7 +927,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                             gap: '5px'
                           }}
                         >
-                          <span style={{ fontWeight: 700, color: '#38bdf8', whiteSpace: 'nowrap' }}>💡 Lesson:</span>
+                          <span style={{ fontWeight: 700, color: 'var(--accent-light)', whiteSpace: 'nowrap' }}>💡 Lesson:</span>
                           <span style={{ whiteSpace: 'pre-wrap' }}>{day.dailyNote.lessons}</span>
                         </div>
                       )}
@@ -948,7 +948,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                             gap: '5px'
                           }}
                         >
-                          <span style={{ fontWeight: 700, color: '#a855f7', whiteSpace: 'nowrap' }}>🎯 Tomorrow:</span>
+                          <span style={{ fontWeight: 700, color: 'var(--violet)', whiteSpace: 'nowrap' }}>🎯 Tomorrow:</span>
                           <span style={{ whiteSpace: 'pre-wrap' }}>{day.dailyNote.planForTomorrow}</span>
                         </div>
                       )}
@@ -1018,7 +1018,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                 style={{ 
                                   fontSize: '0.68rem', 
                                   fontWeight: 700, 
-                                  color: '#38bdf8', 
+                                  color: 'var(--accent-light)',
                                   background: 'rgba(56, 189, 248, 0.08)', 
                                   border: '1px solid rgba(56, 189, 248, 0.22)', 
                                   padding: '1px 6px', 
@@ -1048,8 +1048,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                     padding: '1px 2px'
                                   }}
                                 >
-                                  <span style={{ color: '#38bdf8', fontWeight: 800, userSelect: 'none', fontSize: '0.8rem' }}>•</span>
-                                  <span style={{ fontWeight: 700, color: '#38bdf8', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>
+                                  <span style={{ color: 'var(--accent-light)', fontWeight: 800, userSelect: 'none', fontSize: '0.8rem' }}>•</span>
+                                  <span style={{ fontWeight: 700, color: 'var(--accent-light)', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>
                                     {item.strategy}
                                   </span>
                                   <span
@@ -1067,8 +1067,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                   >
                                     {isPnlVisible ? `${item.tradePnL >= 0 ? '+' : ''}₹${Math.round(item.tradePnL).toLocaleString('en-IN')}` : '••••'}
                                   </span>
-                                  <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>:</span>
-                                  <span style={{ color: '#f1f5f9', flex: 1, wordBreak: 'break-word' }}>
+                                  <span style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>:</span>
+                                  <span style={{ color: 'var(--text)', flex: 1, wordBreak: 'break-word' }}>
                                     {item.note}
                                   </span>
                                   {onEditTrade && (
@@ -1124,7 +1124,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                     }}
                                   >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                      <span style={{ fontSize: '0.72rem', fontWeight: 750, color: '#38bdf8' }}>
+                                      <span style={{ fontSize: '0.72rem', fontWeight: 750, color: 'var(--accent-light)' }}>
                                         🎯 {accGroup.displayName}
                                       </span>
                                       <span style={{ fontSize: '0.64rem', color: 'var(--text-dim)', fontWeight: 600 }}>
@@ -1157,8 +1157,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                           padding: '1px 2px'
                                         }}
                                       >
-                                        <span style={{ color: '#38bdf8', fontWeight: 800, userSelect: 'none', fontSize: '0.8rem' }}>•</span>
-                                        <span style={{ fontWeight: 700, color: '#38bdf8', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>
+                                        <span style={{ color: 'var(--accent-light)', fontWeight: 800, userSelect: 'none', fontSize: '0.8rem' }}>•</span>
+                                        <span style={{ fontWeight: 700, color: 'var(--accent-light)', whiteSpace: 'nowrap', fontSize: '0.72rem' }}>
                                           {item.strategy}
                                         </span>
                                         <span
@@ -1176,8 +1176,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                         >
                                           {isPnlVisible ? `${item.tradePnL >= 0 ? '+' : ''}₹${Math.round(item.tradePnL).toLocaleString('en-IN')}` : '••••'}
                                         </span>
-                                        <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>:</span>
-                                        <span style={{ color: '#f1f5f9', flex: 1, wordBreak: 'break-word' }}>
+                                        <span style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>:</span>
+                                        <span style={{ color: 'var(--text)', flex: 1, wordBreak: 'break-word' }}>
                                           {item.note}
                                         </span>
                                         {onEditTrade && (

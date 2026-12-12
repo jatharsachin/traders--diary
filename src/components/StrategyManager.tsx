@@ -178,7 +178,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                   gap: '6px', 
                   backgroundColor: 'rgba(250, 204, 21, 0.1)', 
                   border: '1px solid rgba(250, 204, 21, 0.2)',
-                  color: '#facc15',
+                  color: 'var(--warning)',
                   padding: '6px 12px',
                   borderRadius: '8px',
                   fontSize: '0.75rem',

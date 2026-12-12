@@ -1,3 +1,4 @@
+import { formatLocalYYYYMMDD } from '../utils/fyHelper';
 import React, { useState } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
@@ -167,7 +168,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
       qty,
       buyPrice,
       currentPrice,
-      date: invDate || new Date().toISOString().split('T')[0],
+      date: invDate || formatLocalYYYYMMDD(),
       notes: invNotes.trim(),
       status: 'ACTIVE' as const,
       broker: invBroker as any,
@@ -209,7 +210,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     setExitInv(inv);
     setExitQty(inv.qty.toString());
     setExitPrice(inv.currentPrice.toString());
-    setExitDate(new Date().toISOString().split('T')[0]);
+    setExitDate(formatLocalYYYYMMDD());
     setExitNotes('');
     setIsExitFormOpen(true);
   };
@@ -234,7 +235,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
       return;
     }
 
-    exitInvestment(exitInvId, parsedPrice, exitDate || new Date().toISOString().split('T')[0], exitNotes.trim() || 'Exited investment.', parsedQty);
+    exitInvestment(exitInvId, parsedPrice, exitDate || formatLocalYYYYMMDD(), exitNotes.trim() || 'Exited investment.', parsedQty);
     toast.success('Asset exit logged successfully!');
     resetExitForm();
   };
@@ -262,7 +263,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
   };
 
   const pieChartData = [
-    { name: 'Trading Cash', value: Math.max(0, currentCapital), color: '#10b981' },
+    { name: 'Trading Cash', value: Math.max(0, currentCapital), color: 'var(--profit)' },
     { name: 'ETFs', value: activeInvestments.filter(i => i.type === 'ETF').reduce((acc, i) => acc + (i.currentPrice * i.qty), 0), color: '#007aff' },
     { name: 'Bonds', value: activeInvestments.filter(i => i.type === 'BOND').reduce((acc, i) => acc + (i.currentPrice * i.qty), 0), color: '#8b5cf6' },
     { name: 'Stocks', value: activeInvestments.filter(i => i.type === 'EQUITY').reduce((acc, i) => acc + (i.currentPrice * i.qty), 0), color: '#ff9500' }
@@ -485,7 +486,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                     <span>{syncPricesLoading ? 'Syncing...' : 'Sync Live Prices'}</span>
                   </button>
                 )}
-                <button className="btn btn-primary" style={{ padding: '6px 10px', fontSize: '0.75rem' }} onClick={() => { setInvDate(new Date().toISOString().split('T')[0]); setIsInvFormOpen(true); }}>
+                <button className="btn btn-primary" style={{ padding: '6px 10px', fontSize: '0.75rem' }} onClick={() => { setInvDate(formatLocalYYYYMMDD()); setIsInvFormOpen(true); }}>
                   <Plus size={11} />
                   <span>Log Purchase</span>
                 </button>

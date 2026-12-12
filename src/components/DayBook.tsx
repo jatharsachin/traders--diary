@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { formatTimeToAMPM, getFinancialYear } from '../utils/fyHelper';
+import { formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { groupHedgedTrades } from '../utils/tradeGrouping';
 import { useTradeStore } from '../store/useTradeStore';
 import { 
@@ -33,7 +33,7 @@ export function DayBook({
     investments: allInvestments
   } = useTradeStore();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = formatLocalYYYYMMDD();
   const now = new Date();
   const currentMonthFirstDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
@@ -169,8 +169,8 @@ export function DayBook({
   // Calculate opening balance at startDate
   const getOpeningBalance = () => {
     const startCap = activeAccountId === 'Combined'
-      ? brokerAccounts.reduce((sum, a) => sum + a.startingCapital, 0)
-      : brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + a.startingCapital, 0);
+      ? brokerAccounts.reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0)
+      : brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
 
     const priorTrades = trades.filter(t => (t.exitDate || t.date) < startDate);
     const priorPnL = priorTrades.reduce((sum, t) => sum + t.netPnL, 0);
@@ -380,6 +380,7 @@ export function DayBook({
   const totalDebits = totalWithdrawals + invPurchasesTotal + rangeTrades.filter(t => t.netPnL < 0).reduce((sum, t) => sum + Math.abs(t.netPnL), 0);
 
   const formatCurrency = (val: number) => {
+    if (!Number.isFinite(val)) return '—';
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
@@ -857,7 +858,7 @@ export function DayBook({
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '0.74rem' }}>
                 <span>Best: <strong style={{ color: 'var(--color-win)' }}>{best?.symbol}</strong></span>
                 <span>Worst: <strong style={{ color: 'var(--color-loss)' }}>{worst?.symbol}</strong></span>
-                {mistakes.length > 0 && <span style={{ color: '#fbbf24' }}>Mistakes: {mistakes.slice(0, 3).join(', ')}</span>}
+                {mistakes.length > 0 && <span style={{ color: 'var(--warning)' }}>Mistakes: {mistakes.slice(0, 3).join(', ')}</span>}
                 <button type="button" className="btn btn-secondary" style={{ height: '28px', padding: '0 10px', fontSize: '0.72rem' }} onClick={copySummary}>
                   Copy Daily Summary
                 </button>
@@ -1047,11 +1048,11 @@ export function DayBook({
                                     
                                     <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
                                     
-                                    <span style={{ background: 'rgba(96, 165, 250, 0.08)', color: '#60a5fa', padding: '1px 5px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 550 }}>
+                                    <span style={{ background: 'rgba(96, 165, 250, 0.08)', color: 'var(--accent-light)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 550 }}>
                                       🎯 {item.strategy}
                                     </span>
                                     {item.mistake && item.mistake !== 'None' && (
-                                      <span style={{ background: 'rgba(245, 158, 11, 0.08)', color: '#f59e0b', padding: '1px 5px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 550 }}>
+                                      <span style={{ background: 'rgba(245, 158, 11, 0.08)', color: 'var(--warning)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 550 }}>
                                         ⚠️ {item.mistake}
                                       </span>
                                     )}

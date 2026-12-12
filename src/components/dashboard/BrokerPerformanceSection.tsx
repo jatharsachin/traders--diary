@@ -44,11 +44,11 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
             <Briefcase size={15} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h3 style={{ fontSize: '0.94rem', fontWeight: 700, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.01em' }}>
-                Broker-Wise Performance Breakdown ({selectedFY})
+                Broker performance ({selectedFY})
               </h3>
-              <span className="badge" style={{ fontSize: '0.64rem', padding: '1px 7px', background: 'rgba(10, 132, 255, 0.12)', color: '#60a5fa', border: '1px solid rgba(10, 132, 255, 0.3)', fontWeight: 650 }}>
+              <span className="badge" style={{ fontSize: '0.64rem', padding: '1px 7px', background: 'rgba(10, 132, 255, 0.12)', color: 'var(--accent-light)', border: '1px solid rgba(10, 132, 255, 0.3)', fontWeight: 650 }}>
                 {brokerStats.length} {brokerStats.length === 1 ? 'Account' : 'Accounts'}
               </span>
               <button
@@ -162,18 +162,18 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                       padding: '2px 7px',
                       background: stat.netPnL >= 0 ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)',
                       color: stat.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)',
-                      border: `1px solid ${stat.netPnL >= 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                      border: `1px solid ${isPnlVisible && stat.netPnL >= 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
                       fontWeight: 650
                     }}
                   >
-                    {stat.totalTrades} Trades
+                    {stat.totalTrades} {stat.totalTrades === 1 ? 'Trade' : 'Trades'}
                   </span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '0.82rem' }}>
                   <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Net P&L:</span>
                   <strong style={{ fontSize: '1.04rem', fontFamily: 'var(--font-mono)', color: stat.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                    {stat.netPnL >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(stat.netPnL).toLocaleString('en-IN') : '••••'}
+                    {isPnlVisible && stat.netPnL >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(stat.netPnL).toLocaleString('en-IN') : '••••'}
                   </strong>
                 </div>
 
@@ -207,7 +207,7 @@ export const BrokerPerformanceSection: React.FC<BrokerPerformanceSectionProps> =
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', borderTop: '1px dashed var(--border-color)', paddingTop: '6px', marginTop: '2px' }}>
                       <span style={{ color: 'var(--text-dim)', fontSize: '0.76rem' }}>Investment Return:</span>
                       <strong style={{ fontSize: '0.86rem', color: stat.investmentPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
-                        {stat.investmentPnL >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(stat.investmentPnL).toLocaleString('en-IN') : '••••'}
+                        {isPnlVisible && stat.investmentPnL >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(stat.investmentPnL).toLocaleString('en-IN') : '••••'}
                       </strong>
                     </div>
 

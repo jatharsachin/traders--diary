@@ -336,7 +336,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   padding: '2px 8px',
                   borderRadius: '4px',
                   background: 'rgba(16, 185, 129, 0.14)',
-                  color: '#10b981',
+                  color: 'var(--profit)',
                 }}
               >
                 {selectedFY} ({calc.isBudget2025Plus ? 'Budget 2025 Slabs' : 'Budget 2024 Slabs'})
@@ -379,7 +379,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
               borderRadius: '8px',
               background: 'rgba(16, 185, 129, 0.1)',
               border: '1px solid rgba(16, 185, 129, 0.25)',
-              color: '#10b981',
+              color: 'var(--profit)',
               fontSize: '0.72rem',
               fontWeight: 700,
               cursor: 'pointer',
@@ -470,7 +470,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           </div>
 
           {isMultiPersonCombined && (
-            <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.7rem', color: 'var(--accent-light)', fontWeight: 600 }}>
               Each person&apos;s PAN slab &amp; ₹1.25L LTCG exemption is computed separately and summed
             </span>
           )}
@@ -650,7 +650,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </strong>
                 </div>
                 {(calc.setOffAgainstStcg > 0 || calc.setOffAgainstLtcg > 0) && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#38bdf8' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--accent-light)' }}>
                     <span>Less: Sec 71(2) F&amp;O Loss Set-off:</span>
                     <strong style={{ fontFamily: 'var(--font-mono)' }}>
                       -{formatCurrency(calc.setOffAgainstStcg + calc.setOffAgainstLtcg)}
@@ -658,7 +658,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </div>
                 )}
                 {calc.ltcgExemptionUsed > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--profit)' }}>
                     <span>Less: Sec 112A LTCG Exemption (₹1.25L):</span>
                     <strong style={{ fontFamily: 'var(--font-mono)' }}>-{formatCurrency(calc.ltcgExemptionUsed)}</strong>
                   </div>
@@ -670,7 +670,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </span>
                 </div>
                 {(calc.unabsorbedStcl > 0 || calc.unabsorbedLtcl > 0) && (
-                  <div style={{ fontSize: '0.7rem', color: '#f59e0b', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--warning)', marginTop: '4px' }}>
                     Carry Forward (8 Yrs): STCL {formatCurrency(calc.unabsorbedStcl)} | LTCL {formatCurrency(calc.unabsorbedLtcl)}
                   </div>
                 )}
@@ -704,7 +704,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </strong>
                 </div>
                 {allowableExpenses > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--profit)' }}>
                     <span>Less: Sec 37 Trading Expenses:</span>
                     <strong style={{ fontFamily: 'var(--font-mono)' }}>-{formatCurrency(allowableExpenses)}</strong>
                   </div>
@@ -716,7 +716,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   </span>
                 </div>
                 {(calc.unabsorbedSpecLoss > 0 || calc.unabsorbedNonSpecLoss > 0) && (
-                  <div style={{ fontSize: '0.7rem', color: '#f59e0b', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--warning)', marginTop: '4px' }}>
                     Carry Forward: Speculative {formatCurrency(calc.unabsorbedSpecLoss)} (4 Yrs) | F&amp;O {formatCurrency(calc.unabsorbedNonSpecLoss)} (8 Yrs)
                   </div>
                 )}
@@ -740,7 +740,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                     <div style={{ fontSize: '0.88rem', fontWeight: 800, fontFamily: 'var(--font-mono)', margin: '4px 0' }}>
                       {formatCurrency((calc.totalEstimatedTax * sc.pct) / 100)}
                     </div>
-                    <div style={{ fontSize: '0.68rem', color: '#f59e0b' }}>Due: {sc.dueDate}</div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--warning)' }}>Due: {sc.dueDate}</div>
                   </div>
                 ))}
               </div>
@@ -756,7 +756,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                   ITR Filing Coach ({itrDueDates.assessmentYear})
                 </h3>
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#10b981' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--profit)' }}>
                 Due Date: {calc.requiresAudit ? itrDueDates.auditReturnDate : itrDueDates.nonAuditDate}
               </span>
             </div>
@@ -809,7 +809,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                       </tr>
                     ))}
                     {calc.businessTaxCalc.rebate87A > 0 && (
-                      <tr style={{ color: '#10b981' }}>
+                      <tr style={{ color: 'var(--profit)' }}>
                         <td colSpan={3} style={{ padding: '8px 10px', fontWeight: 600 }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span>Less: Sec 87A Rebate (Total Income ≤ {formatCurrency(calc.rebateLimit)})</span>
@@ -822,7 +822,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
                       </tr>
                     )}
                     {calc.businessTaxCalc.marginalRelief > 0 && (
-                      <tr style={{ color: '#38bdf8' }}>
+                      <tr style={{ color: 'var(--accent-light)' }}>
                         <td colSpan={3} style={{ padding: '8px 10px', fontWeight: 600 }}>Less: Sec 87A Marginal Relief</td>
                         <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
                           -{formatCurrency(calc.businessTaxCalc.marginalRelief)}

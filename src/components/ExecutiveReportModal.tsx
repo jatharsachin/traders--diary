@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Download, Printer, Eye, EyeOff, ShieldCheck, Sparkles, Award } from 'lucide-react';
 import { Modal } from './ui/Modal';
 import { useTradeStore } from '../store/useTradeStore';
-import { filterTradesByFY } from '../utils/fyHelper';
+import { filterTradesByFY, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { downloadExecutiveReportCardPNG, type ExecutiveReportData } from '../utils/executiveCardExporter';
 import { getTradeMistakes } from '../types';
 
@@ -39,7 +39,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
     const now = new Date();
     
     if (periodFilter === 'month') {
-      const currentMonthStr = now.toISOString().substring(0, 7);
+      const currentMonthStr = formatLocalYYYYMMDD(now).slice(0, 7);
       filtered = filtered.filter(t => t.date.startsWith(currentMonthStr));
     } else if (periodFilter === 'week') {
       const oneJan = new Date(now.getFullYear(), 0, 1);
@@ -72,7 +72,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
         filtered = filtered.filter(s => s.date >= startStr && s.date <= endStr);
       }
     } else if (periodFilter === 'month') {
-      const currentMonthStr = new Date().toISOString().substring(0, 7);
+      const currentMonthStr = formatLocalYYYYMMDD().slice(0, 7);
       filtered = filtered.filter(s => s.date.startsWith(currentMonthStr));
     }
     return filtered.reduce((sum, s) => sum + (s.amount || 0), 0);
@@ -280,10 +280,10 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                   <Sparkles size={22} color="#818cf8" />
                 </div>
                 <div>
-                  <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', letterSpacing: '0.02em' }}>
+                  <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '0.02em' }}>
                     TRADER'S DIARY EXECUTIVE SUMMARY
                   </h4>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 600 }}>
                     TRADER: {userName.toUpperCase()} • GENERATED ON {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                 </div>
@@ -320,7 +320,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                 }}
               >
                 <div>
-                  <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 650, letterSpacing: '0.04em' }}>
+                  <span style={{ fontSize: '0.68rem', color: 'var(--muted)', fontWeight: 650, letterSpacing: '0.04em' }}>
                     NET REALIZED TRADING P&L
                   </span>
                   <div style={{ fontSize: '2.1rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: netPnL >= 0 ? '#34d399' : '#f87171', marginTop: '4px' }}>
@@ -337,7 +337,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                       background: 'rgba(245, 158, 11, 0.12)', 
                       border: '1px solid rgba(245, 158, 11, 0.3)',
                       fontSize: '0.74rem',
-                      color: '#fbbf24',
+                      color: 'var(--warning)',
                       fontWeight: 650
                     }}
                   >
@@ -351,8 +351,8 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                     <div style={{ width: `${winRate}%`, height: '100%', background: '#34d399', borderRadius: '4px' }} />
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', marginTop: '6px', fontWeight: 600 }}>
-                    <span style={{ color: '#34d399' }}>{winningTrades.length} Wins ({winRate.toFixed(1)}%)</span>
-                    <span style={{ color: '#f87171' }}>{losingTrades.length} Losses</span>
+                    <span style={{ color: 'var(--profit)' }}>{winningTrades.length} Wins ({winRate.toFixed(1)}%)</span>
+                    <span style={{ color: 'var(--loss)' }}>{losingTrades.length} Losses</span>
                   </div>
                 </div>
               </div>
@@ -371,11 +371,11 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.64rem', color: '#94a3b8', fontWeight: 600, display: 'block' }}>WIN RATE</span>
-                    <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#60a5fa', fontFamily: 'var(--font-mono)' }}>{winRate.toFixed(1)}%</span>
+                    <span style={{ fontSize: '0.64rem', color: 'var(--muted)', fontWeight: 600, display: 'block' }}>WIN RATE</span>
+                    <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--accent-light)', fontFamily: 'var(--font-mono)' }}>{winRate.toFixed(1)}%</span>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '0.64rem', color: '#94a3b8', fontWeight: 600, display: 'block' }}>PROFIT FACTOR</span>
+                    <span style={{ fontSize: '0.64rem', color: 'var(--muted)', fontWeight: 600, display: 'block' }}>PROFIT FACTOR</span>
                     <span style={{ fontSize: '1.25rem', fontWeight: 800, color: profitFactor >= 1.5 ? '#34d399' : '#f87171', fontFamily: 'var(--font-mono)' }}>
                       {profitFactor === Infinity ? '∞' : profitFactor.toFixed(2)}
                     </span>
@@ -394,12 +394,12 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.64rem', color: '#94a3b8', fontWeight: 600, display: 'block' }}>TOTAL TRADES</span>
-                    <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', fontFamily: 'var(--font-mono)' }}>{totalTrades}</span>
+                    <span style={{ fontSize: '0.64rem', color: 'var(--muted)', fontWeight: 600, display: 'block' }}>TOTAL TRADES</span>
+                    <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text)', fontFamily: 'var(--font-mono)' }}>{totalTrades}</span>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '0.64rem', color: '#94a3b8', fontWeight: 600, display: 'block' }}>TOTAL CHARGES & LEAKAGE</span>
-                    <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fb923c', fontFamily: 'var(--font-mono)' }}>
+                    <span style={{ fontSize: '0.64rem', color: 'var(--muted)', fontWeight: 600, display: 'block' }}>TOTAL CHARGES & LEAKAGE</span>
+                    <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>
                       {isPnlVisible ? formatCurrency(totalBrokerage + totalTaxes + periodSubscriptions) : '••••'}
                     </span>
                   </div>
@@ -411,26 +411,26 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
               <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <span style={{ fontSize: '0.65rem', color: '#818cf8', fontWeight: 700, display: 'block', marginBottom: '4px' }}>💸 CHARGES BREAKDOWN</span>
-                <div style={{ fontSize: '0.72rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '2px', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '2px', fontFamily: 'var(--font-mono)' }}>
                   <div>Brokerage: {isPnlVisible ? formatCurrency(totalBrokerage) : '••••'}</div>
                   <div>Taxes: {isPnlVisible ? formatCurrency(totalTaxes) : '••••'}</div>
-                  <div style={{ color: '#fbbf24' }}>Subs: {isPnlVisible ? formatCurrency(periodSubscriptions) : '••••'}</div>
+                  <div style={{ color: 'var(--warning)' }}>Subs: {isPnlVisible ? formatCurrency(periodSubscriptions) : '••••'}</div>
                 </div>
               </div>
 
               <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <span style={{ fontSize: '0.65rem', color: '#34d399', fontWeight: 700, display: 'block', marginBottom: '4px' }}>⭐ HIGHLIGHTS</span>
-                <div style={{ fontSize: '0.72rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <div>Winner: <strong style={{ color: '#34d399' }}>{bestTrade ? `${bestTrade.symbol} (${formatCurrency(bestTrade.netPnL)})` : 'N/A'}</strong></div>
-                  <div>Top Tag: <strong style={{ color: '#fbbf24' }}>{topMistake}</strong></div>
+                <span style={{ fontSize: '0.65rem', color: 'var(--profit)', fontWeight: 700, display: 'block', marginBottom: '4px' }}>⭐ HIGHLIGHTS</span>
+                <div style={{ fontSize: '0.72rem', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <div>Winner: <strong style={{ color: 'var(--profit)' }}>{bestTrade ? `${bestTrade.symbol} (${formatCurrency(bestTrade.netPnL)})` : 'N/A'}</strong></div>
+                  <div>Top Tag: <strong style={{ color: 'var(--warning)' }}>{topMistake}</strong></div>
                 </div>
               </div>
 
               <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.08)', border: '1.5px solid rgba(16, 185, 129, 0.3)', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <ShieldCheck size={26} color="#34d399" />
                 <div>
-                  <span style={{ fontSize: '0.74rem', color: '#34d399', fontWeight: 800, display: 'block' }}>VERIFIED TRADER REPORT</span>
-                  <span style={{ fontSize: '0.62rem', color: '#94a3b8' }}>Double-entry ledger audited</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--profit)', fontWeight: 800, display: 'block' }}>VERIFIED TRADER REPORT</span>
+                  <span style={{ fontSize: '0.62rem', color: 'var(--muted)' }}>Double-entry ledger audited</span>
                 </div>
               </div>
             </div>

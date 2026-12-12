@@ -49,7 +49,7 @@ const SECTIONS: SectionItem[] = [
     title: '1. Quick-Start Guide',
     subtitle: '5-Minute Onboarding Workflow',
     icon: Rocket,
-    color: '#06b6d4',
+    color: 'var(--accent-light)',
     badge: 'START HERE',
     keywords: ['quick start', 'beginner', 'first trade', 'setup', 'onboarding', 'step', 'guide', 'workflow', 'how to use']
   },
@@ -58,7 +58,7 @@ const SECTIONS: SectionItem[] = [
     title: '2. Dashboard & KPIs',
     subtitle: 'Win Rate, Profit Factor & Drawdown',
     icon: LayoutDashboard,
-    color: '#3b82f6',
+    color: 'var(--accent-light)',
     keywords: ['dashboard', 'win rate', 'profit factor', 'expectancy', 'drawdown', 'equity curve', 'kpi', 'metrics', 'analytics']
   },
   {
@@ -66,7 +66,7 @@ const SECTIONS: SectionItem[] = [
     title: '3. Calendar & Day Book',
     subtitle: 'Tile vs Row View & No-Trade Days',
     icon: CalendarRange,
-    color: '#a855f7',
+    color: 'var(--violet)',
     keywords: ['calendar', 'day book', 'tile view', 'row view', 'no trade day', 'streak', 'heatmap', 'pdf review', 'weekend']
   },
   {
@@ -74,7 +74,7 @@ const SECTIONS: SectionItem[] = [
     title: '4. Trade Logger & Importers',
     subtitle: 'Manual Logs & Broker Paste',
     icon: ScrollText,
-    color: '#10b981',
+    color: 'var(--profit)',
     keywords: ['log trade', 'n key', 'shortcut', 'kotak neo', 'csv', 'broker import', 'options', 'manual log', 'symbol auto']
   },
   {
@@ -91,7 +91,7 @@ const SECTIONS: SectionItem[] = [
     title: '6. Contract Notes & Charges',
     subtitle: 'STT, GST, SEBI & Brokerage Audit',
     icon: FileSpreadsheet,
-    color: '#f59e0b',
+    color: 'var(--warning)',
     keywords: ['contract notes', 'stt', 'gst', 'sebi', 'exchange fees', 'brokerage', 'reconciliation', 'gross net', 'charges']
   },
   {
@@ -107,7 +107,7 @@ const SECTIONS: SectionItem[] = [
     title: '8. Bank & Broker Ledger',
     subtitle: 'Double-Entry Capital & Pay-In/Out',
     icon: Receipt,
-    color: '#eab308',
+    color: 'var(--warning)',
     keywords: ['bank ledger', 'double entry', 'pay in', 'pay out', 'capital', 'cash flow', 'sbi', 'hdfc', 'transfer']
   },
   {
@@ -131,7 +131,7 @@ const SECTIONS: SectionItem[] = [
     title: '11. Pro Features & Safety',
     subtitle: 'Risk Guard, Goals, Advance Tax & Sync',
     icon: ShieldCheck,
-    color: '#10b981',
+    color: 'var(--profit)',
     badge: 'NEW',
     keywords: ['weekly review', 'mistakes journal', 'safety', 'backup', 'restore', 'contract notes', 'reconciliation', 'global account scope', 'investments price sync', 'advance tax', 'risk guard', 'monthly goal', 'setup matrix']
   }
@@ -349,7 +349,7 @@ export function Help() {
             <div className="glass-card animate-tab-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  <div style={{ background: 'rgba(6, 182, 212, 0.15)', color: '#06b6d4', padding: '6px', borderRadius: '8px' }}>
+                  <div style={{ background: 'rgba(6, 182, 212, 0.15)', color: 'var(--accent-light)', padding: '6px', borderRadius: '8px' }}>
                     <Rocket size={20} />
                   </div>
                   <div>
@@ -357,7 +357,7 @@ export function Help() {
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>A beginner-friendly roadmap to get onboarded and master the system in 5 minutes</span>
                   </div>
                 </div>
-                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '3px 9px', borderRadius: '6px', background: 'rgba(6, 182, 212, 0.1)', color: '#06b6d4', border: '1px solid rgba(6, 182, 212, 0.25)' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '3px 9px', borderRadius: '6px', background: 'rgba(6, 182, 212, 0.1)', color: 'var(--accent-light)', border: '1px solid rgba(6, 182, 212, 0.25)' }}>
                   Onboarding Step-by-Step
                 </span>
               </div>
@@ -397,7 +397,7 @@ export function Help() {
                       <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                         Log Your Executions
                       </h3>
-                      <span style={{ fontSize: '0.65rem', color: '#3b82f6', fontWeight: 600 }}>+ Log Trade button or [N] Hotkey</span>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--accent-light)', fontWeight: 600 }}>+ Log Trade button or [N] Hotkey</span>
                     </div>
                     <p style={{ fontSize: '0.76rem', color: 'var(--text-dim)', margin: '6px 0 0 0', lineHeight: 1.5 }}>
                       Click the blue <strong>+ Log Trade</strong> button or press <strong>[N]</strong> on your keyboard. Fill in the Buy/Sell side, Contract Symbol (e.g. NIFTY 24400 CE), Entry/Exit prices, and Quantity. Most importantly, tag your verified <strong>Setup</strong> (e.g. Zen Credit Spread, Vacuum GRID) and your <strong>Emotional State</strong> (Calm 🧘 or Fear ⚡).
@@ -415,7 +415,7 @@ export function Help() {
                       <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                         Review Calendar & Mark Discipline Days
                       </h3>
-                      <span style={{ fontSize: '0.65rem', color: '#a855f7', fontWeight: 600 }}>Calendar & Day Book Tab</span>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--violet)', fontWeight: 600 }}>Calendar & Day Book Tab</span>
                     </div>
                     <p style={{ fontSize: '0.76rem', color: 'var(--text-dim)', margin: '6px 0 0 0', lineHeight: 1.5 }}>
                       Inspect your monthly distribution of green (Win) and red (Loss) days in the <strong>Calendar</strong>. Click any day to see its underlying executions. If the market gave no valid setup or you deliberately abstained from trading, toggle <strong>Mark as No-Trade Day 🛡️</strong> to track and reward discipline.
@@ -433,7 +433,7 @@ export function Help() {
                       <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                         Audit Contract Notes & Reconcile Charges
                       </h3>
-                      <span style={{ fontSize: '0.65rem', color: '#f59e0b', fontWeight: 600 }}>Contract Notes Tab</span>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--warning)', fontWeight: 600 }}>Contract Notes Tab</span>
                     </div>
                     <p style={{ fontSize: '0.76rem', color: 'var(--text-dim)', margin: '6px 0 0 0', lineHeight: 1.5 }}>
                       Cross-reference your broker's end-of-day contract note against TradeDiary Pro. Audit exact Brokerage, STT/CTT, Exchange Turnover Fees, GST, and SEBI turnover levies. Reconciling the gap between <strong>Gross P&L</strong> and <strong>Net Realized P&L</strong> prevents hidden brokerage leakage.
@@ -451,7 +451,7 @@ export function Help() {
                       <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                         Log Behavioral Reflections & Prep Tomorrow
                       </h3>
-                      <span style={{ fontSize: '0.65rem', color: '#10b981', fontWeight: 600 }}>Journal & Notes Tab</span>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--profit)', fontWeight: 600 }}>Journal & Notes Tab</span>
                     </div>
                     <p style={{ fontSize: '0.76rem', color: 'var(--text-dim)', margin: '6px 0 0 0', lineHeight: 1.5 }}>
                       After market close, head to <strong>Journal & Notes</strong>. Tag behavioral execution errors (e.g. <strong>FOMO</strong>, <strong>Overtrading</strong>, <strong>Early Exit</strong>), write down your daily market lessons, and outline your game plan for tomorrow's open.
@@ -477,7 +477,7 @@ export function Help() {
           {activeSection === 'dashboard' && (
             <div className="glass-card animate-tab-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                <div style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', padding: '6px', borderRadius: '8px' }}>
+                <div style={{ background: 'rgba(59, 130, 246, 0.15)', color: 'var(--accent-light)', padding: '6px', borderRadius: '8px' }}>
                   <LayoutDashboard size={20} />
                 </div>
                 <div>
@@ -509,7 +509,7 @@ export function Help() {
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                     Profit Factor
                   </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#3b82f6', margin: '4px 0' }}>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-light)', margin: '4px 0' }}>
                     Gross Profit ÷ Gross Loss
                   </div>
                   <p style={{ fontSize: '0.72rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
@@ -523,7 +523,7 @@ export function Help() {
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                     Expectancy Ratio
                   </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#a855f7', margin: '4px 0' }}>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--violet)', margin: '4px 0' }}>
                     (Win% × Avg Win) - (Loss% × Avg Loss)
                   </div>
                   <p style={{ fontSize: '0.72rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
@@ -566,7 +566,7 @@ export function Help() {
           {activeSection === 'calendar' && (
             <div className="glass-card animate-tab-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                <div style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#a855f7', padding: '6px', borderRadius: '8px' }}>
+                <div style={{ background: 'rgba(168, 85, 247, 0.15)', color: 'var(--violet)', padding: '6px', borderRadius: '8px' }}>
                   <CalendarRange size={20} />
                 </div>
                 <div>
@@ -651,7 +651,7 @@ export function Help() {
           {activeSection === 'logger' && (
             <div className="glass-card animate-tab-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                <div style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', padding: '6px', borderRadius: '8px' }}>
+                <div style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--profit)', padding: '6px', borderRadius: '8px' }}>
                   <ScrollText size={20} />
                 </div>
                 <div>
@@ -670,7 +670,7 @@ export function Help() {
                   <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Method 1: Manual Logging Dialog (+ Log Trade / [N] Hotkey)
                   </h3>
-                  <span style={{ fontSize: '0.65rem', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.65rem', background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit)', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
                     MOST ACCURATE
                   </span>
                 </div>
@@ -699,7 +699,7 @@ export function Help() {
                   <h3 style={{ fontSize: '0.88rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Method 2: Copy-Paste Kotak Neo / Broker Statements
                   </h3>
-                  <span style={{ fontSize: '0.65rem', background: 'rgba(6, 182, 212, 0.1)', color: '#06b6d4', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.65rem', background: 'rgba(6, 182, 212, 0.1)', color: 'var(--accent-light)', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
                     HIGH-SPEED
                   </span>
                 </div>
@@ -744,19 +744,19 @@ export function Help() {
                 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '14px', background: 'rgba(255,255,255,0.015)' }}>
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ color: '#10b981' }}>🧘 Mindset & Emotional States</span>
+                    <span style={{ color: 'var(--profit)' }}>🧘 Mindset & Emotional States</span>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.25)', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.12)', color: 'var(--profit)', border: '1px solid rgba(16, 185, 129, 0.25)', fontWeight: 700 }}>
                       CALM (Disciplined Execution)
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.25)', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--loss)', border: '1px solid rgba(239, 68, 68, 0.25)', fontWeight: 700 }}>
                       FEAR (Panic / Premature Cut)
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.25)', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.12)', color: 'var(--warning)', border: '1px solid rgba(245, 158, 11, 0.25)', fontWeight: 700 }}>
                       GREED (Over-leveraging)
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(168, 85, 247, 0.12)', color: '#a855f7', border: '1px solid rgba(168, 85, 247, 0.25)', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(168, 85, 247, 0.12)', color: 'var(--violet)', border: '1px solid rgba(168, 85, 247, 0.25)', fontWeight: 700 }}>
                       REVENGE (Chasing Losses)
                     </span>
                   </div>
@@ -767,19 +767,19 @@ export function Help() {
 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '10px', padding: '14px', background: 'rgba(255,255,255,0.015)' }}>
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ color: '#ef4444' }}>⚠️ Behavioral Mistake Tags</span>
+                    <span style={{ color: 'var(--loss)' }}>⚠️ Behavioral Mistake Tags</span>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss)', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
                       EARLY EXIT (Cutting Winners)
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss)', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
                       FOMO (Chasing Extended Green)
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss)', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
                       OVERTRADING (Unplanned Fills)
                     </span>
-                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.68rem', padding: '3px 8px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss)', border: '1px solid rgba(239, 68, 68, 0.2)', fontWeight: 600 }}>
                       NO STOP LOSS (Unprotected Risk)
                     </span>
                   </div>
@@ -813,7 +813,7 @@ export function Help() {
           {activeSection === 'contractNotes' && (
             <div className="glass-card animate-tab-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                <div style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', padding: '6px', borderRadius: '8px' }}>
+                <div style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--warning)', padding: '6px', borderRadius: '8px' }}>
                   <FileSpreadsheet size={20} />
                 </div>
                 <div>
@@ -830,28 +830,28 @@ export function Help() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', background: 'rgba(255,255,255,0.015)' }}>
-                  <strong style={{ fontSize: '0.76rem', color: '#f59e0b', display: 'block', marginBottom: '4px' }}>Brokerage</strong>
+                  <strong style={{ fontSize: '0.76rem', color: 'var(--warning)', display: 'block', marginBottom: '4px' }}>Brokerage</strong>
                   <p style={{ fontSize: '0.71rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
                     Typically a flat ₹20 per executed order (or 0.03%). A completed trade (both entry and exit legs) incurs ₹40 standard brokerage.
                   </p>
                 </div>
 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', background: 'rgba(255,255,255,0.015)' }}>
-                  <strong style={{ fontSize: '0.76rem', color: '#f59e0b', display: 'block', marginBottom: '4px' }}>STT / CTT (Govt Tax)</strong>
+                  <strong style={{ fontSize: '0.76rem', color: 'var(--warning)', display: 'block', marginBottom: '4px' }}>STT / CTT (Govt Tax)</strong>
                   <p style={{ fontSize: '0.71rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
                     Securities Transaction Tax levied on option premium sell-side turnover (0.1% to 0.125%). Option buy legs incur zero STT.
                   </p>
                 </div>
 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', background: 'rgba(255,255,255,0.015)' }}>
-                  <strong style={{ fontSize: '0.76rem', color: '#f59e0b', display: 'block', marginBottom: '4px' }}>Exchange Tx & SEBI Levies</strong>
+                  <strong style={{ fontSize: '0.76rem', color: 'var(--warning)', display: 'block', marginBottom: '4px' }}>Exchange Tx & SEBI Levies</strong>
                   <p style={{ fontSize: '0.71rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
                     NSE/BSE exchange turnover fees plus SEBI regulatory turnover charges (₹10 per crore turnover).
                   </p>
                 </div>
 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', background: 'rgba(255,255,255,0.015)' }}>
-                  <strong style={{ fontSize: '0.76rem', color: '#f59e0b', display: 'block', marginBottom: '4px' }}>GST (18% Goods & Services Tax)</strong>
+                  <strong style={{ fontSize: '0.76rem', color: 'var(--warning)', display: 'block', marginBottom: '4px' }}>GST (18% Goods & Services Tax)</strong>
                   <p style={{ fontSize: '0.71rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
                     Calculated as 18% on the sum of (Brokerage + Exchange Tx Fee + SEBI Turnover Fee).
                   </p>
@@ -928,7 +928,7 @@ export function Help() {
           {activeSection === 'ledger' && (
             <div className="glass-card animate-tab-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-                <div style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#eab308', padding: '6px', borderRadius: '8px' }}>
+                <div style={{ background: 'rgba(234, 179, 8, 0.15)', color: 'var(--warning)', padding: '6px', borderRadius: '8px' }}>
                   <Receipt size={20} />
                 </div>
                 <div>
@@ -1031,19 +1031,19 @@ export function Help() {
                       <td style={{ padding: '9px 12px', color: 'var(--color-win)' }}>Brokerage, internet bills, advisory fees, hardware depreciation</td>
                     </tr>
                     <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                      <td style={{ padding: '9px 12px', fontWeight: 700, color: '#f59e0b' }}>Equity Intraday</td>
+                      <td style={{ padding: '9px 12px', fontWeight: 700, color: 'var(--warning)' }}>Equity Intraday</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>Section 73</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>Speculative Business Income</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>Intraday losses can only be set off against speculative intraday gains</td>
                     </tr>
                     <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                      <td style={{ padding: '9px 12px', fontWeight: 700, color: '#10b981' }}>Short-Term Capital Gain (STCG)</td>
+                      <td style={{ padding: '9px 12px', fontWeight: 700, color: 'var(--profit)' }}>Short-Term Capital Gain (STCG)</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>Section 111A</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>Flat 20% on equity shares held under 12 months</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-muted)' }}>Business expense deductions not permitted</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: '9px 12px', fontWeight: 700, color: '#a855f7' }}>Long-Term Capital Gain (LTCG)</td>
+                      <td style={{ padding: '9px 12px', fontWeight: 700, color: 'var(--violet)' }}>Long-Term Capital Gain (LTCG)</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>Section 112A</td>
                       <td style={{ padding: '9px 12px', color: 'var(--text-dim)' }}>12.5% on profits exceeding ₹1.25 Lakh per financial year</td>
                       <td style={{ padding: '9px 12px', color: 'var(--color-win)' }}>First ₹1,25,000 annual capital gains completely tax-free</td>
@@ -1121,7 +1121,7 @@ export function Help() {
                 </div>
 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', background: 'rgba(255,255,255,0.015)', display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <kbd style={{ background: 'rgba(255,255,255,0.08)', border: '1.5px solid var(--border-color-active)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.85rem', fontWeight: 800, color: '#a855f7', fontFamily: 'monospace' }}>
+                  <kbd style={{ background: 'rgba(255,255,255,0.08)', border: '1.5px solid var(--border-color-active)', borderRadius: '6px', padding: '6px 10px', fontSize: '0.85rem', fontWeight: 800, color: 'var(--violet)', fontFamily: 'monospace' }}>
                     FY Switcher
                   </kbd>
                   <div>

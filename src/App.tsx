@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { applyUiTheme } from './utils/uiTheme';
+import { ThemeSwitch } from './components/ui/ThemeSwitch';
 import { applyUiDensity, getStoredUiDensity } from './utils/uiDensity';
 import { formatIndianCard } from './utils/indianCurrency';
 
@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
-import { FINANCIAL_YEARS } from './utils/fyHelper';
+import { FINANCIAL_YEARS, formatLocalYYYYMMDD } from './utils/fyHelper';
 import { ToastContainer } from './components/ToastContainer';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { useNiftyTicker, isMarketOpen } from './hooks/useNiftyTicker';
@@ -147,7 +147,7 @@ export default function App() {
   const [isCapitalModalOpen, setIsCapitalModalOpen] = useState(false);
 
   const handleOpenDailyNotes = (date?: string) => {
-    setDailyNotesDate(date || new Date().toISOString().split('T')[0]);
+    setDailyNotesDate(date || formatLocalYYYYMMDD());
     setIsDailyNotesOpen(true);
   };
   const [isRecoveryActive, setIsRecoveryActive] = useState(false);
@@ -480,9 +480,7 @@ export default function App() {
     }
   }, [allInvestments, syncAllInvestmentPrices]);
 
-  // App is dark-only; apply persisted UI density
   useEffect(() => {
-    applyUiTheme('dark');
     applyUiDensity(getStoredUiDensity());
   }, []);
 
@@ -618,7 +616,7 @@ export default function App() {
             onClick={handleNewTrade}
             title="Log Trade (N)"
           >
-            <Plus size={18} color={isLoggerOpen ? '#ffffff' : 'var(--primary)'} />
+            <Plus size={18} color="currentColor" />
             {!isSidebarCollapsed && (
               <>
                 <span>Log Trade</span>
@@ -775,14 +773,14 @@ export default function App() {
           {/* Bottom Live Status Widget */}
           <div className="hide-collapsed sidebar-status-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#cbd5e1' }}>
+              <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--muted)' }}>
                 {activeAccountIds.length > 1 ? `${activeAccountIds.length} Brokers Linked` : '1 Broker Linked'}
               </span>
-              <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#60a5fa', background: 'rgba(10, 132, 255, 0.14)', padding: '1px 8px', borderRadius: '9999px', border: '1px solid rgba(10, 132, 255, 0.28)' }}>
+              <span style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--accent-light)', background: 'rgba(10, 132, 255, 0.14)', padding: '1px 8px', borderRadius: '9999px', border: '1px solid rgba(10, 132, 255, 0.28)' }}>
                 {selectedFY || 'FY 26-27'}
               </span>
             </div>
-            <div style={{ fontSize: '0.66rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <div style={{ fontSize: '0.66rem', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {isCombinedView ? 'Multi-Broker Terminal' : (() => {
                 const acc = brokerAccounts.find(a => a.id === activeAccountId);
                 return acc ? `${acc.broker} (${acc.accountName})` : 'Primary Broker';
@@ -1191,6 +1189,7 @@ export default function App() {
                 )}
               </div>
 
+              <ThemeSwitch />
               {/* Standalone Logout Action Button (kept on top) */}
               <button 
                 onClick={() => {
@@ -1259,7 +1258,7 @@ export default function App() {
                   fontSize: '0.85rem', 
                   fontWeight: 700, 
                   fontFamily: 'var(--font-mono)',
-                  color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' 
+                  color: !isPnlVisible ? 'var(--muted)' : totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)'
                 }}
               >
                 ₹{isPnlVisible ? Math.round(currentCapital).toLocaleString('en-IN') : '••••'}
@@ -1282,7 +1281,7 @@ export default function App() {
                 height: '38px',
                 boxShadow: 'var(--shadow-card)',
                 whiteSpace: 'nowrap',
-                color: '#38bdf8',
+                color: 'var(--accent-light)',
                 fontWeight: 650,
                 fontSize: '0.8rem',
                 cursor: 'pointer',
@@ -1332,7 +1331,7 @@ export default function App() {
                 if (todayTrades.length === 0) return null;
                 return todayTrades.reduce((sum, t) => sum + (t.netPnL || 0), 0);
               };
-              const todayPnL = getTodayNetPnL();
+              const todayPnL = isPnlVisible ? getTodayNetPnL() : null;
               const isProfit = todayPnL !== null && todayPnL >= 0;
 
               return (
@@ -1372,7 +1371,7 @@ export default function App() {
                       color: todayPnL === null ? 'var(--text-dim)' : isProfit ? 'var(--color-win)' : 'var(--color-loss)' 
                     }}
                   >
-                    {todayPnL === null 
+                    {!isPnlVisible ? '••••' : todayPnL === null
                       ? 'No Trades' 
                       : (isProfit ? '+' : '') + '₹' + (isPnlVisible ? Math.round(todayPnL).toLocaleString('en-IN') : '••••')
                     }
@@ -1611,7 +1610,7 @@ export default function App() {
             </button>
 
             {/* Account & Financial Year Selectors */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="header-filters" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               {/* Account Dropdown */}
               {/* Account Dropdown with Checkbox Ticks */}
               <AccountFilterDropdown 
@@ -1650,7 +1649,7 @@ export default function App() {
                 value={selectedSegment}
                 onChange={(e) => setSelectedSegment(e.target.value)}
                 aria-label="Filter by Segment"
-                className="hide-below-640"
+                className="segment-selector"
                 style={{
                   fontSize: '0.78rem',
                   fontWeight: 700,
@@ -1675,7 +1674,8 @@ export default function App() {
             </div>
 
             {/* Right controls: Wealth, Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              <ThemeSwitch />
               {/* Capital & Total Wealth pills (visible >= 640px; also in Status popover < 1280px) */}
               {(() => {
                 const capCard = formatIndianCard(currentCapital);
@@ -1703,7 +1703,7 @@ export default function App() {
                       <span style={{ fontSize: '0.67rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700, color: 'var(--muted)' }}>
                         Capital
                       </span>
-                      <strong style={{ color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
+                      <strong style={{ color: !isPnlVisible ? 'var(--muted)' : totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)', fontWeight: 750 }}>
                         {isPnlVisible ? capCard.short : '••••'}
                       </strong>
                     </div>
@@ -1837,7 +1837,7 @@ export default function App() {
                       style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', cursor: 'pointer' }}
                     >
                       <span style={{ color: 'var(--text-dim)', fontWeight: 700 }}>Capital</span>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: !isPnlVisible ? 'var(--muted)' : totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                         {isPnlVisible ? formatIndianCard(currentCapital).full : '••••'}
                       </span>
                     </div>
@@ -2060,7 +2060,7 @@ export default function App() {
                   <div style={{ fontWeight: 700, fontSize: 15, color: '#e2e8f0' }}>
                     Add your first account
                   </div>
-                  <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 2 }}>
+                  <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
                     No broker accounts are configured yet. Add a broker account to track capital, brokerage, and P&amp;L accurately.
                   </div>
                 </div>

@@ -1,3 +1,5 @@
+import { WidgetBoard } from './dashboard/WidgetBoard';
+import { PerformanceAnalytics } from './dashboard/PerformanceAnalytics';
 import { useState, useEffect, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -8,7 +10,7 @@ import {
   Eye, EyeOff, Save, Award, BookOpen, Calendar
 } from 'lucide-react';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, Legend, PieChart, Pie } from 'recharts';
-import { filterTradesByFY } from '../utils/fyHelper';
+import { filterTradesByFY, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { OFFLINE_NSE_HOLIDAYS } from './TradingCalendar';
 import { ExecutiveReportModal } from './ExecutiveReportModal';
@@ -131,6 +133,7 @@ export function Dashboard({
   const [selectedChartMonth, setSelectedChartMonth] = useState<string>('');
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isJournalModalOpen, setIsJournalModalOpen] = useState(false);
+  const owner = useTradeStore(s => s.sessionUser?.id ?? 'guest');
   const [dashboardSection, setDashboardSection] = useState<'overview' | 'performance' | 'discipline' | 'review'>('overview');
   const [isReportsMenuOpen, setIsReportsMenuOpen] = useState(false);
 
@@ -235,9 +238,7 @@ export function Dashboard({
   };
 
   const missingLogDates = getMissingLogDates();
-  const [isCoachExpanded, setIsCoachExpanded] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerHeight >= 800 : true
-  );
+  const [isCoachExpanded, setIsCoachExpanded] = useState(false);
 
   const getStartingCapitalForActiveFY = () => {
     let startCap = 0;
@@ -270,13 +271,6 @@ export function Dashboard({
 
   const activeBaseCapital = getStartingCapitalForActiveFY();
   
-  // Calculate effectiveBaseCapital with proper individual/combined fallbacks
-  const fallbackCapital = activeAccountId === 'Combined'
-    ? brokerAccounts.filter(a => a.active).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0)
-    : brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
-
-  const effectiveBaseCapital = (Number(activeBaseCapital) || Number(fallbackCapital) || 1);
-
   const rawTradesByFY = useMemo(() => {
     return filterTradesByFY(activeTrades, selectedFY);
   }, [activeTrades, selectedFY]);
@@ -386,14 +380,16 @@ export function Dashboard({
   const periodWithdrawals = currentPeriodAdjustments.filter(a => a.type === 'WITHDRAWAL').reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
   const netPeriodAdjustments = periodDeposits - periodWithdrawals;
 
-  // Deployed capital is effectiveBaseCapital (starting capital at start of FY) + net deposits during FY
-  const activeDeployedCapital = Math.max(1, effectiveBaseCapital + netPeriodAdjustments);
+  // Deployed capital is activeBaseCapital (starting capital at start of FY) + net deposits during FY
+  const periodCapital = activeBaseCapital + netPeriodAdjustments;
+  const activeDeployedCapital = Math.max(1, periodCapital);
 
   // Combined calculations using activeBaseCapital
   const displayNetPnL = showCombined ? (totalNetPnL + totalInvReturns) : totalNetPnL;
 
-  const tradingReturnPct = (totalNetPnL / activeDeployedCapital) * 100;
-  const combinedReturnPct = (activeDeployedCapital + totalInvInvested) > 0 ? ((totalNetPnL + totalInvReturns) / (activeDeployedCapital + totalInvInvested)) * 100 : 0;
+  const tradingReturnPct = periodCapital > 0 ? (totalNetPnL / periodCapital) * 100 : null;
+  const combinedCapital = periodCapital + totalInvInvested;
+  const combinedReturnPct = combinedCapital > 0 ? (displayNetPnL / combinedCapital) * 100 : null;
 
   const grossProfit = trades.reduce((acc, t) => (t.netPnL > 0 ? acc + t.netPnL : acc), 0);
   const grossLoss = Math.abs(trades.reduce((acc, t) => (t.netPnL < 0 ? acc + t.netPnL : acc), 0));
@@ -462,7 +458,7 @@ export function Dashboard({
 
   // Monthly stats for dropdown select
   const availableMonths = Array.from(new Set(sortedTrades.map(t => (t.exitDate || t.date).substring(0, 7)))).sort().reverse();
-  const activeChartMonth = selectedChartMonth || (availableMonths[0] || new Date().toISOString().substring(0, 7));
+  const activeChartMonth = selectedChartMonth || (availableMonths[0] || formatLocalYYYYMMDD().slice(0, 7));
   const selectedMonthTrades = sortedTrades.filter(t => (t.exitDate || t.date).startsWith(activeChartMonth));
   const selectedMonthPnL = selectedMonthTrades.reduce((sum, t) => sum + t.netPnL, 0);
 
@@ -487,7 +483,7 @@ export function Dashboard({
   const getModifiedDietzReturn = (days: number) => {
     const cutoffDate = new Date(anchorDate);
     cutoffDate.setDate(cutoffDate.getDate() - days);
-    const cutoffStr = cutoffDate.toISOString().split('T')[0];
+    const cutoffStr = formatLocalYYYYMMDD(cutoffDate);
 
     const periodTrades = sortedTrades.filter((t) => (t.exitDate || t.date) >= cutoffStr);
     const pnl = periodTrades.reduce((acc, t) => acc + t.netPnL, 0);
@@ -500,7 +496,7 @@ export function Dashboard({
     }
 
     const priorTradesPnL = activeTrades
-      .filter((t) => t.date < cutoffStr && isMatchAccount(t.brokerAccountId, t.broker))
+      .filter((t) => (t.exitDate || t.date) < cutoffStr && isMatchAccount(t.brokerAccountId, t.broker))
       .reduce((acc, t) => acc + t.netPnL, 0);
 
     const priorAdjustments = capitalAdjustments
@@ -514,7 +510,7 @@ export function Dashboard({
 
     const periodAdjustments = capitalAdjustments.filter((a) => {
       const matchesAccount = isMatchAccount(a.brokerAccountId, a.broker);
-      return matchesAccount && a.date >= cutoffStr && a.date <= anchorDate.toISOString().split('T')[0];
+      return matchesAccount && a.date >= cutoffStr && a.date <= formatLocalYYYYMMDD(anchorDate);
     });
 
     const totalDays = Math.max(1, days);
@@ -532,8 +528,8 @@ export function Dashboard({
       }
     });
 
-    const averageDeployedCapital = Math.max(1, beginningCapital + weightedCashFlows);
-    const pct = (pnl / averageDeployedCapital) * 100;
+    const averageDeployedCapital = beginningCapital + weightedCashFlows;
+    const pct = averageDeployedCapital > 0 ? (pnl / averageDeployedCapital) * 100 : null;
 
     return { pnl, pct, averageDeployedCapital };
   };
@@ -572,8 +568,8 @@ export function Dashboard({
       }
     });
 
-    const averageDeployedCapital = Math.max(1, startCap + weightedCashFlows);
-    const pct = (displayNetPnL / averageDeployedCapital) * 100;
+    const averageDeployedCapital = startCap + weightedCashFlows;
+    const pct = averageDeployedCapital > 0 ? (displayNetPnL / averageDeployedCapital) * 100 : null;
 
     return { pct, averageDeployedCapital };
   };
@@ -582,11 +578,12 @@ export function Dashboard({
   const allTimePct = allTimeReturn.pct;
   const allTimeDeployedCapital = allTimeReturn.averageDeployedCapital;
 
-  const firstTradeDate = useMemo(() => parseLocalDate(sortedTrades[0]?.date || new Date().toISOString().split('T')[0]), [sortedTrades]);
+  const firstTradeDate = useMemo(() => parseLocalDate(sortedTrades[0]?.date || formatLocalYYYYMMDD()), [sortedTrades]);
   const timeDiffMs = useMemo(() => anchorDate.getTime() - firstTradeDate.getTime(), [anchorDate, firstTradeDate]);
   const yearsDiff = timeDiffMs / (1000 * 60 * 60 * 24 * 365.25);
   const isExtrapolated = yearsDiff < 1.0;
   const cagr = useMemo(() => {
+    if (allTimePct === null) return null;
     return yearsDiff > 0.04
       ? (Math.pow(Math.max(0.1, (allTimeDeployedCapital + displayNetPnL) / allTimeDeployedCapital), 1 / yearsDiff) - 1) * 100
       : allTimePct;
@@ -916,7 +913,7 @@ export function Dashboard({
     if (curvePoints.length === 0) {
       return [{
         tradeIndex: 0,
-        date: new Date().toISOString().split('T')[0],
+        date: formatLocalYYYYMMDD(),
         symbol: 'Initial Capital',
         netPnL: 0,
         tradingPnL: Math.round(startingCapital * 100) / 100
@@ -927,7 +924,7 @@ export function Dashboard({
       return [
         {
           tradeIndex: 0,
-          date: allFyTrades[0]?.date || new Date().toISOString().split('T')[0],
+          date: allFyTrades[0]?.date || formatLocalYYYYMMDD(),
           symbol: 'Initial Capital',
           netPnL: 0,
           tradingPnL: Math.round(startingCapital * 100) / 100
@@ -940,7 +937,7 @@ export function Dashboard({
     const days = daysMap[timeRange as keyof typeof daysMap];
     const cutoff = new Date(anchorDate);
     cutoff.setDate(cutoff.getDate() - days);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
+    const cutoffStr = formatLocalYYYYMMDD(cutoff);
 
     const filteredPoints = curvePoints.filter(pt => pt.date >= cutoffStr);
     const priorPoints = curvePoints.filter(pt => pt.date < cutoffStr);
@@ -1224,9 +1221,9 @@ export function Dashboard({
 
   const getDisciplineGrade = (score: number) => {
     if (score >= 95) return { grade: 'A+', color: 'var(--color-win)', desc: 'Flawless Execution!' };
-    if (score >= 90) return { grade: 'A', color: '#34d399', desc: 'Highly Disciplined.' };
-    if (score >= 80) return { grade: 'B', color: '#60a5fa', desc: 'Good focus. Avoid minor slips.' };
-    if (score >= 70) return { grade: 'C', color: '#fb923c', desc: 'Average. Emotional entries detected.' };
+    if (score >= 90) return { grade: 'A', color: 'var(--profit)', desc: 'Highly Disciplined.' };
+    if (score >= 80) return { grade: 'B', color: 'var(--accent-light)', desc: 'Good focus. Avoid minor slips.' };
+    if (score >= 70) return { grade: 'C', color: 'var(--warning)', desc: 'Average. Emotional entries detected.' };
     return { grade: 'D', color: 'var(--color-loss)', desc: 'Discipline leak! Review trading plan.' };
   };
   const disciplineInfo = getDisciplineGrade(disciplineScore);
@@ -1323,199 +1320,9 @@ export function Dashboard({
         </div>
       )}
 
-      {/* 12. Weekend/Holiday-Aware Coach Reminder (1-line collapsible strip) */}
-      {missingLogDates.length > 0 && (
-        <div
-          className="glass-card"
-          style={{
-            padding: '10px 14px',
-            background: 'rgba(239, 68, 68, 0.08)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            borderRadius: '10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: isCoachExpanded ? '10px' : '0px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-loss)', minWidth: 0 }}>
-              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
-                Coach Reminder: {missingLogDates.length} missing market {missingLogDates.length === 1 ? 'day' : 'days'} unlogged
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsCoachExpanded((prev) => !prev)}
-              className="btn btn-secondary"
-              style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}
-            >
-              {isCoachExpanded ? 'Hide' : 'Review'}
-            </button>
-          </div>
-          {isCoachExpanded && (
-            <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
-            {missingLogDates.map(date => {
-              const formattedDate = parseLocalDate(date).toLocaleDateString('en-IN', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-              });
-              return (
-                <div 
-                  key={date} 
-                  style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'center', 
-                    padding: '8px 12px', 
-                    background: 'rgba(255,255,255,0.02)', 
-                    borderRadius: '8px', 
-                    border: '1px solid var(--border-color)',
-                    flexWrap: 'wrap',
-                    gap: '10px'
-                  }}
-                >
-                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-main)' }}>
-                    {formattedDate}
-                  </span>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button 
-                      onClick={() => onNavigateToTab?.('logs')}
-                      className="btn btn-primary" 
-                      style={{ padding: '4px 10px', fontSize: '0.75rem', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      Log Trade
-                    </button>
-                    <button 
-                      onClick={() => toggleNoTradeDay(date)}
-                      className="btn btn-secondary" 
-                      style={{ padding: '4px 10px', fontSize: '0.75rem', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-color)' }}
-                    >
-                      Mark No-Trade Day
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Quick Helper for Newly Started Accounts */}
-          {activeAccountId && activeAccountId !== 'Combined' && !activeAccountId.includes(',') && (
-            <div 
-              style={{ 
-                marginTop: '4px', 
-                paddingTop: '8px', 
-                borderTop: '1px dashed rgba(239, 68, 68, 0.2)', 
-                display: 'flex', 
-                justifyContent: 'space-between', 
-                alignItems: 'center', 
-                flexWrap: 'wrap', 
-                gap: '8px' 
-              }}
-            >
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                Started trading recently on this account? Set your trading start date so previous dates aren't flagged:
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const accId = activeAccountId;
-                  const todayStr = new Date().toISOString().split('T')[0];
-                  const chosenDate = prompt('Enter Trading Start Date for this account (YYYY-MM-DD):', effectiveTradingStartDate || todayStr);
-                  if (chosenDate && /^\d{4}-\d{2}-\d{2}$/.test(chosenDate)) {
-                    editBrokerAccount(accId, { startDate: chosenDate });
-                    toast.success(`Trading start date set to ${chosenDate} for this account!`);
-                  }
-                }}
-                className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.7rem', padding: '3px 8px', height: '26px' }}
-              >
-                <Calendar size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                <span>Set Trading Start Date</span>
-              </button>
-            </div>
-          )}
-            </>
-          )}
-        </div>
-      )}
-      
-      {/* Weekend Review Ritual Banner (Shown on Weekends Saturday/Sunday) */}
-      {(() => {
-        const dayOfWeek = new Date().getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        const reminderPref = localStorage.getItem('traders_diary_weekend_reminder');
-        const isEnabled = reminderPref !== 'false';
-        if (!isWeekend || !isEnabled) return null;
-
-        return (
-          <div 
-            className="glass-card animate-tab-panel"
-            style={{
-              padding: '12px 18px',
-              marginBottom: '14px',
-              borderRadius: '14px',
-              border: '1.5px solid rgba(10, 132, 255, 0.4)',
-              background: 'linear-gradient(135deg, rgba(10, 132, 255, 0.12) 0%, rgba(191, 90, 242, 0.08) 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px',
-              boxShadow: '0 8px 24px -6px rgba(10, 132, 255, 0.25)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '10px',
-                background: 'rgba(10, 132, 255, 0.2)',
-                color: 'var(--primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.25rem',
-                flexShrink: 0,
-                border: '1px solid rgba(10, 132, 255, 0.35)'
-              }}>
-                <Calendar size={18} color="var(--accent-light)" />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '0.92rem', color: 'var(--text-main)', letterSpacing: '-0.01em' }}>
-                    Weekend Routine: Review Weekly Notes & Mistakes
-                  </strong>
-                  <span style={{ fontSize: '0.66rem', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px', background: 'rgba(10, 132, 255, 0.2)', color: 'var(--primary)', border: '1px solid rgba(10, 132, 255, 0.35)' }}>
-                    Weekend Routine
-                  </span>
-                </div>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Market is closed. Audit your trade notes and execution errors from this week to eliminate repeat mistakes next week!
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                onClick={() => setIsJournalModalOpen(true)}
-                className="btn btn-primary"
-                style={{ padding: '7px 16px', fontSize: '0.78rem', gap: '6px', fontWeight: 700 }}
-              >
-                <BookOpen size={15} />
-                <span>Review Notes & Mistakes</span>
-              </button>
-            </div>
-          </div>
-        );
-      })()}
-
       {/* Redesigned Welcome Banner */}
       <div 
-        className="glass-card animate-tab-panel" 
+        className="glass-card animate-tab-panel dashboard-summary"
         style={{ 
           padding: '7px 14px', 
           display: 'flex', 
@@ -1628,9 +1435,148 @@ export function Dashboard({
         />
       </div>
 
+      <div className="dashboard-reminders">
+        {/* 12. Weekend/Holiday-Aware Coach Reminder (1-line collapsible strip) */}
+        {missingLogDates.length > 0 && (
+          <div
+            className="glass-card"
+            style={{
+              padding: '10px 14px',
+              background: 'var(--surface)',
+              flex: '1 1 250px',
+              border: '1px solid var(--border)',
+              borderRadius: '10px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: isCoachExpanded ? '10px' : '0px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--warning)', minWidth: 0 }}>
+                <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                  {missingLogDates.length} unlogged market {missingLogDates.length === 1 ? 'day' : 'days'}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-expanded={isCoachExpanded}
+                onClick={() => setIsCoachExpanded((prev) => !prev)}
+                className="btn btn-secondary"
+                style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}
+              >
+                {isCoachExpanded ? 'Hide' : 'Review'}
+              </button>
+            </div>
+            {isCoachExpanded && (
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+              {missingLogDates.map(date => {
+                const formattedDate = parseLocalDate(date).toLocaleDateString('en-IN', {
+                  weekday: 'long',
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric'
+                });
+                return (
+                  <div
+                    key={date}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '8px 12px',
+                      background: 'rgba(255,255,255,0.02)',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-color)',
+                      flexWrap: 'wrap',
+                      gap: '10px'
+                    }}
+                  >
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                      {formattedDate}
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        onClick={() => onNavigateToTab?.('logs')}
+                        className="btn btn-primary"
+                        style={{ padding: '4px 10px', fontSize: '0.75rem', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        Log Trade
+                      </button>
+                      <button
+                        onClick={() => toggleNoTradeDay(date)}
+                        className="btn btn-secondary"
+                        style={{ padding: '4px 10px', fontSize: '0.75rem', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-color)' }}
+                      >
+                        Mark No-Trade Day
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Quick Helper for Newly Started Accounts */}
+            {activeAccountId && activeAccountId !== 'Combined' && !activeAccountId.includes(',') && (
+              <div
+                style={{
+                  marginTop: '4px',
+                  paddingTop: '8px',
+                  borderTop: '1px dashed rgba(239, 68, 68, 0.2)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px'
+                }}
+              >
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  Started trading recently on this account? Set your trading start date so previous dates aren't flagged:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const accId = activeAccountId;
+                    const todayStr = formatLocalYYYYMMDD();
+                    const chosenDate = prompt('Enter Trading Start Date for this account (YYYY-MM-DD):', effectiveTradingStartDate || todayStr);
+                    if (chosenDate && /^\d{4}-\d{2}-\d{2}$/.test(chosenDate)) {
+                      editBrokerAccount(accId, { startDate: chosenDate });
+                      toast.success(`Trading start date set to ${chosenDate} for this account!`);
+                    }
+                  }}
+                  className="btn btn-secondary btn-sm"
+                  style={{ fontSize: '0.7rem', padding: '3px 8px', height: '26px' }}
+                >
+                  <Calendar size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                  <span>Set Trading Start Date</span>
+                </button>
+              </div>
+            )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Weekend Review Ritual Banner (Shown on Weekends Saturday/Sunday) */}
+        {(() => {
+          const dayOfWeek = new Date().getDay();
+          const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+          const reminderPref = localStorage.getItem('traders_diary_weekend_reminder');
+          const isEnabled = reminderPref !== 'false';
+          if (!isWeekend || !isEnabled) return null;
+
+          return (
+            <button type="button" className="btn btn-secondary weekly-review" onClick={() => setIsJournalModalOpen(true)}>
+              <BookOpen size={16} /> {missingLogDates.length ? 'Weekly review' : 'Review weekly notes and mistakes'}
+            </button>
+          );
+        })()}
+      </div>
+
       {/* Compact Section Tabs & Actions Bar */}
       <div
-        className="glass-card"
+        className="glass-card dashboard-toolbar"
         style={{
           padding: '8px 14px',
           display: 'flex',
@@ -1651,6 +1597,7 @@ export function Dashboard({
           ).map((tab) => (
             <button
               key={tab.id}
+              aria-pressed={dashboardSection === tab.id}
               type="button"
               onClick={() => setDashboardSection(tab.id)}
               className={`btn ${dashboardSection === tab.id ? 'btn-primary' : 'btn-secondary'}`}
@@ -1795,16 +1742,13 @@ export function Dashboard({
       </div>
 
       {dashboardSection === 'overview' && (
-        <>
-          {/* Broker-wise Performance Summary (Top position preserved) */}
-          <BrokerPerformanceSection
+        <WidgetBoard key={owner} owner={owner} widgets={{
+          brokers: <BrokerPerformanceSection
             brokerStats={brokerStats}
             selectedFY={selectedFY}
             isPnlVisible={isPnlVisible}
-          />
-
-          {/* Equity Curve Chart */}
-          <EquityCurveChart
+          />,
+          equity: <EquityCurveChart
             buttonStats={buttonStats}
             timeRange={timeRange}
             setTimeRange={setTimeRange}
@@ -1815,10 +1759,9 @@ export function Dashboard({
             equityData={equityData}
             isPnlVisible={isPnlVisible}
             formatCurrency={formatCurrency}
-          />
-
-          {/* GitHub-style Trading Performance Heatmap */}
-          <TradingHeatmap
+          />,
+          analytics: <PerformanceAnalytics trades={trades} visible={isPnlVisible} />,
+          heatmap: <TradingHeatmap
             rawTrades={rawTrades}
             selectedFY={selectedFY}
             selectedBroker={selectedBroker}
@@ -1828,10 +1771,8 @@ export function Dashboard({
             investments={investments}
             onSelectDateFilter={onSelectDateFilter}
             onOpenDayBookDate={onSelectDayBookDate}
-          />
-
-          {/* Compact Weekly Review Summary Strip */}
-          {activeRetroWeek && (
+          />,
+          weekly: activeRetroWeek ? (
             <div className="glass-card" style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', fontSize: '0.76rem' }}>
               <span style={{ color: 'var(--text-muted)' }}>
                 <strong style={{ color: 'var(--text-main)' }}>Latest Week ({activeRetroWeek.formattedRange}):</strong>{' '}
@@ -1849,8 +1790,12 @@ export function Dashboard({
                 Open Review
               </button>
             </div>
-          )}
-        </>
+          ) : <div className="glass-card">No weekly summary for this selection.</div>,
+        }} />
+      )}
+
+      {dashboardSection === 'performance' && (
+        <PerformanceAnalytics trades={trades} visible={isPnlVisible} />
       )}
 
       {(dashboardSection === 'performance' || dashboardSection === 'discipline') && (
@@ -1866,27 +1811,27 @@ export function Dashboard({
             <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>1 Month Return</div>
               <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)', color: m1.pnl >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                {isPnlVisible ? formatCurrency(m1.pnl) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>({m1.pct.toFixed(1)}%)</span>
+                {isPnlVisible ? formatCurrency(m1.pnl) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{isPnlVisible && (m1.pct === null ? '—' : `(${m1.pct.toFixed(1)}%)`)}</span>
               </div>
             </div>
             <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>3 Months Return</div>
               <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)', color: m3.pnl >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                {isPnlVisible ? formatCurrency(m3.pnl) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>({m3.pct.toFixed(1)}%)</span>
+                {isPnlVisible ? formatCurrency(m3.pnl) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{isPnlVisible && (m3.pct === null ? '—' : `(${m3.pct.toFixed(1)}%)`)}</span>
               </div>
             </div>
             <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>All Time P&L</div>
               <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)', color: totalNetPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                {isPnlVisible ? formatCurrency(totalNetPnL) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>({allTimePct.toFixed(1)}%)</span>
+                {isPnlVisible ? formatCurrency(totalNetPnL) : '••••'} <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{isPnlVisible && (allTimePct === null ? '—' : `(${allTimePct.toFixed(1)}%)`)}</span>
               </div>
             </div>
              <div style={{ background: 'rgba(255,255,255,0.015)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '62px' }}>
                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                  Annualized CAGR {isExtrapolated && <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>(Projected)</span>}
                </div>
-               <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: cagr >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                 {cagr.toFixed(1)}%
+               <div style={{ fontSize: '1.15rem', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: cagr === null ? 'var(--muted)' : cagr >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                 {!isPnlVisible ? '••••' : cagr !== null && Number.isFinite(cagr) ? `${cagr.toFixed(1)}%` : '—'}
                </div>
                {isExtrapolated && (
                  <div style={{ fontSize: '0.58rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -2711,7 +2656,7 @@ export function Dashboard({
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', fontWeight: 700 }}>
                           <span>{item.symbol}</span>
-                          <span style={{ fontFamily: 'var(--font-mono)', color: '#38bdf8' }}>{share.toFixed(1)}%</span>
+                          <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-light)' }}>{share.toFixed(1)}%</span>
                         </div>
                         <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
                           {isPnlVisible ? formatIndianTable(item.value) : '••••'} · {item.broker}

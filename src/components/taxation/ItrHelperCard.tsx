@@ -45,7 +45,7 @@ export const ItrHelperCard: React.FC<ItrHelperCardProps> = ({
           <h3 style={{ fontSize: '0.94rem', fontWeight: 700, margin: 0 }}>
             ITR Helper &amp; CA Summary ({selectedFY})
           </h3>
-          <span className="badge" style={{ fontSize: '0.68rem', background: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
+          <span className="badge" style={{ fontSize: '0.68rem', background: 'rgba(245, 158, 11, 0.14)', color: 'var(--warning)', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
             Estimate Only — Verify with CA
           </span>
         </div>
@@ -96,7 +96,7 @@ export const ItrHelperCard: React.FC<ItrHelperCardProps> = ({
         </div>
         <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
           <div style={{ color: 'var(--text-dim)', fontSize: '0.68rem' }}>Total Est. Tax</div>
-          <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', marginTop: '2px', color: '#fbbf24' }}>
+          <div style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', marginTop: '2px', color: 'var(--warning)' }}>
             {fmt(calc.totalEstimatedTax)}
           </div>
         </div>

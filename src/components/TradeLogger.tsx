@@ -4,7 +4,7 @@ import { useTradeStore } from '../store/useTradeStore';
 import type { Segment, Product, Broker, TradeAction, Emotion, Mistake } from '../types';
 import { getTradeMistakes } from '../types';
 import { X, Save, ShieldAlert, Check, AlertTriangle, Copy, Zap, CheckCircle2, Image as ImageIcon, Trash2 } from 'lucide-react';
-import { getFinancialYear } from '../utils/fyHelper';
+import { getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { getLotSize, extractSymbolRoot } from '../utils/lotSizeHelper';
 import { savePastedChartImage, deleteChartImage } from '../utils/chartStorage';
 import { ChartPreview } from './ui/ChartPreview';
@@ -29,7 +29,7 @@ interface TradeLoggerProps {
 
 const DEFAULT_FORM_STATE = {
   brokerAccountId: '',
-  date: new Date().toISOString().split('T')[0],
+  date: formatLocalYYYYMMDD(),
   entryTime: new Date().toTimeString().slice(0, 5),
   exitTime: new Date(Date.now() + 15 * 60 * 1000).toTimeString().slice(0, 5), // Default 15 mins hold
   exitDate: '',
@@ -644,7 +644,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
       }
 
       const getDefaultDateForFY = (fy: string): string => {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = formatLocalYYYYMMDD();
         if (fy === 'All') return todayStr;
         
         const todayFY = getFinancialYear(todayStr);
@@ -1402,7 +1402,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   gap: '8px',
                   backgroundColor: 'rgba(234, 179, 8, 0.1)',
                   border: '1px solid rgba(234, 179, 8, 0.35)',
-                  color: '#eab308',
+                  color: 'var(--warning)',
                   padding: '10px 14px',
                   borderRadius: '8px',
                   marginBottom: '16px',
@@ -1423,7 +1423,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   gap: '8px',
                   backgroundColor: 'rgba(245, 158, 11, 0.12)',
                   border: '1px solid rgba(245, 158, 11, 0.4)',
-                  color: '#fbbf24',
+                  color: 'var(--warning)',
                   padding: '10px 14px',
                   borderRadius: '8px',
                   marginBottom: '12px',
@@ -1445,7 +1445,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   gap: '8px',
                   backgroundColor: 'rgba(56, 189, 248, 0.08)',
                   border: '1px solid rgba(56, 189, 248, 0.25)',
-                  color: '#7dd3fc',
+                  color: 'var(--accent-light)',
                   padding: '8px 12px',
                   borderRadius: '8px',
                   marginBottom: '12px',
@@ -1715,7 +1715,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       {isMultiLeg && (
                         <>
                           <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ color: '#bf5af2', fontWeight: 650 }}>Lots</label>
+                            <label className="form-label" style={{ color: 'var(--violet)', fontWeight: 650 }}>Lots</label>
                             <input
                               type="number"
                               step="any"
@@ -1728,7 +1728,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                             />
                           </div>
                           <div className="form-group" style={{ marginBottom: 0 }}>
-                            <label className="form-label" style={{ color: '#bf5af2', fontWeight: 650 }}>Total Quantity</label>
+                            <label className="form-label" style={{ color: 'var(--violet)', fontWeight: 650 }}>Total Quantity</label>
                             <input
                               type="number"
                               name="qty"
@@ -2022,7 +2022,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       type="button"
                       onClick={() => handleQuickDerivative('F&O', 'NIFTY', 'FUT')}
                       className="btn"
-                      style={{ padding: '4px 10px', fontSize: '0.75rem', background: 'rgba(168, 85, 247, 0.1)', border: '1px solid rgba(168, 85, 247, 0.25)', color: '#c084fc', height: '28px', cursor: 'pointer', borderRadius: '6px' }}
+                      style={{ padding: '4px 10px', fontSize: '0.75rem', background: 'rgba(168, 85, 247, 0.1)', border: '1px solid rgba(168, 85, 247, 0.25)', color: 'var(--violet)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}
                     >
                       + NIFTY FUT
                     </button>
@@ -2030,7 +2030,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       type="button"
                       onClick={() => handleQuickDerivative('F&O', 'BANKNIFTY', 'FUT')}
                       className="btn"
-                      style={{ padding: '4px 10px', fontSize: '0.75rem', background: 'rgba(168, 85, 247, 0.1)', border: '1px solid rgba(168, 85, 247, 0.25)', color: '#c084fc', height: '28px', cursor: 'pointer', borderRadius: '6px' }}
+                      style={{ padding: '4px 10px', fontSize: '0.75rem', background: 'rgba(168, 85, 247, 0.1)', border: '1px solid rgba(168, 85, 247, 0.25)', color: 'var(--violet)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}
                     >
                       + BANKNIFTY FUT
                     </button>
@@ -2046,7 +2046,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                         type="button"
                         onClick={() => handleQuickSymbol(stock)}
                         className="btn"
-                        style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.22)', color: '#10b981', height: '28px', cursor: 'pointer', borderRadius: '6px' }}
+                        style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.22)', color: 'var(--profit)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}
                       >
                         + {stock}
                       </button>
@@ -2070,10 +2070,10 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       <button type="button" onClick={() => handleQuickDerivative('Commodity', 'GOLD', 'PE', 75000)} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.22)', color: 'var(--color-loss)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
                         + GOLD PE
                       </button>
-                      <button type="button" onClick={() => handleQuickDerivative('Commodity', 'SILVER', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.22)', color: '#f59e0b', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
+                      <button type="button" onClick={() => handleQuickDerivative('Commodity', 'SILVER', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.22)', color: 'var(--warning)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
                         + SILVER FUT
                       </button>
-                      <button type="button" onClick={() => handleQuickDerivative('Commodity', 'NATURALGAS', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.22)', color: '#f59e0b', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
+                      <button type="button" onClick={() => handleQuickDerivative('Commodity', 'NATURALGAS', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.22)', color: 'var(--warning)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
                         + NATURALGAS FUT
                       </button>
                     </div>
@@ -2089,10 +2089,10 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     <button type="button" onClick={() => handleQuickDerivative('Currency', 'USDINR', 'PE', 84.5)} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.22)', color: 'var(--color-loss)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
                       + USDINR PE
                     </button>
-                    <button type="button" onClick={() => handleQuickDerivative('Currency', 'USDINR', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.22)', color: '#38bdf8', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
+                    <button type="button" onClick={() => handleQuickDerivative('Currency', 'USDINR', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.22)', color: 'var(--accent-light)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
                       + USDINR FUT
                     </button>
-                    <button type="button" onClick={() => handleQuickDerivative('Currency', 'EURINR', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.22)', color: '#38bdf8', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
+                    <button type="button" onClick={() => handleQuickDerivative('Currency', 'EURINR', 'FUT')} className="btn" style={{ padding: '4px 10px', fontSize: '0.74rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.22)', color: 'var(--accent-light)', height: '28px', cursor: 'pointer', borderRadius: '6px' }}>
                       + EURINR FUT
                     </button>
                   </div>
@@ -2113,7 +2113,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     }}
                   >
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ color: '#f59e0b', fontWeight: 600 }}>Contract Type</label>
+                      <label className="form-label" style={{ color: 'var(--warning)', fontWeight: 600 }}>Contract Type</label>
                       <select
                         name="optionType"
                         value={formData.optionType}
@@ -2127,7 +2127,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       </select>
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label className="form-label" style={{ color: '#f59e0b', fontWeight: 600 }}>Strike Price (if Option)</label>
+                      <label className="form-label" style={{ color: 'var(--warning)', fontWeight: 600 }}>Strike Price (if Option)</label>
                       <input
                         type="number"
                         step="any"
@@ -2192,7 +2192,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                 }}
               >
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" style={{ color: '#bf5af2', fontWeight: 600 }}>Lots</label>
+                  <label className="form-label" style={{ color: 'var(--violet)', fontWeight: 600 }}>Lots</label>
                   <input
                     type="number"
                     step="any"
@@ -2204,7 +2204,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" style={{ color: '#bf5af2', fontWeight: 600 }}>Lot Size</label>
+                  <label className="form-label" style={{ color: 'var(--violet)', fontWeight: 600 }}>Lot Size</label>
                   <input
                     type="number"
                     value={lotSizeInput}
@@ -2215,7 +2215,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                   />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" style={{ color: '#bf5af2', fontWeight: 600 }}>Total Quantity</label>
+                  <label className="form-label" style={{ color: 'var(--violet)', fontWeight: 600 }}>Total Quantity</label>
                   <input
                     type="number"
                     name="qty"
@@ -2281,7 +2281,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                           setPartialExits([{ id: '1', qty: formData.qty || 0, price: formData.exitPrice || 0, time: formData.exitTime || new Date().toTimeString().slice(0, 5) }]);
                         }
                       }}
-                      style={{ background: 'none', border: 'none', color: '#bf5af2', fontSize: '0.72rem', cursor: 'pointer', padding: 0, lineHeight: 1 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--violet)', fontSize: '0.72rem', cursor: 'pointer', padding: 0, lineHeight: 1 }}
                     >
                       {usePartialExits ? "← Single Exit" : "+ Partial Exits"}
                     </button>
@@ -2770,7 +2770,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                     gap: '6px',
                     background: 'rgba(234, 179, 8, 0.15)',
                     border: '1px solid rgba(234, 179, 8, 0.4)',
-                    color: '#eab308',
+                    color: 'var(--warning)',
                     fontWeight: 650
                   }}
                   title="Save this trade and keep window open with the same setup for faster consecutive trade entries"

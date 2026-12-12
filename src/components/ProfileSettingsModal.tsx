@@ -1476,7 +1476,7 @@ export function ProfileSettingsModal({
                       <span>Copy SQL</span>
                     </button>
                   </div>
-                  <p style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 600, marginBottom: '12px' }}>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--profit)', fontWeight: 600, marginBottom: '12px' }}>
                     तुमचा डेटा सुरक्षित ठेवण्यासाठी हा SQL कोड Supabase Dashboard → SQL Editor मध्ये पेस्ट करून Run करा.
                   </p>
                   <pre
@@ -1608,7 +1608,7 @@ export function ProfileSettingsModal({
             {activeTab === 'reference' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="glass-card" style={{ padding: '14px 18px', border: '1px solid rgba(245, 158, 11, 0.35)', background: 'rgba(245, 158, 11, 0.06)' }}>
-                  <div style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--warning)', fontWeight: 600 }}>
                     टिप: कर (Tax) भरण्यापूर्वी किंवा मोठ्या ट्रेडपूर्वी अधिकृत NSE/BSE/Broker संकेतस्थळावर दर तपासून घ्या. जिथे &quot;Needs verification&quot; लिहिले आहे, ते दर अद्याप अधिकृत पानावरून घेतलेले नाहीत.
                   </div>
                 </div>
@@ -1620,28 +1620,28 @@ export function ProfileSettingsModal({
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '0.75rem' }}>
                     <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Options STT (Sell)</div>
-                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foOptions.sttSellRate.value * 100).toFixed(3)}%</div>
+                      <div style={{ color: 'var(--accent-light)', fontWeight: 600 }}>{(STATUTORY_RATES.foOptions.sttSellRate.value * 100).toFixed(3)}%</div>
                       <a href={STATUTORY_RATES.foOptions.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.foOptions.sttSellRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
                     </div>
                     <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>F&amp;O Futures STT (Sell)</div>
-                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.foFutures.sttSellRate.value * 100).toFixed(3)}%</div>
+                      <div style={{ color: 'var(--accent-light)', fontWeight: 600 }}>{(STATUTORY_RATES.foFutures.sttSellRate.value * 100).toFixed(3)}%</div>
                       <a href={STATUTORY_RATES.foFutures.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.foFutures.sttSellRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
                     </div>
                     <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>Equity Intraday STT (Sell)</div>
-                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>{(STATUTORY_RATES.equityIntraday.sttSellRate.value * 100).toFixed(4)}%</div>
+                      <div style={{ color: 'var(--accent-light)', fontWeight: 600 }}>{(STATUTORY_RATES.equityIntraday.sttSellRate.value * 100).toFixed(4)}%</div>
                       <a href={STATUTORY_RATES.equityIntraday.sttSellRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.equityIntraday.sttSellRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
                     </div>
                     <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>SEBI Fee &amp; GST</div>
-                      <div style={{ color: '#38bdf8', fontWeight: 600 }}>₹10/Cr + {(STATUTORY_RATES.gstRate.value * 100).toFixed(0)}% GST</div>
+                      <div style={{ color: 'var(--accent-light)', fontWeight: 600 }}>₹10/Cr + {(STATUTORY_RATES.gstRate.value * 100).toFixed(0)}% GST</div>
                       <a href={STATUTORY_RATES.gstRate.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-muted)', fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         Source ({STATUTORY_RATES.gstRate.fetchedAt}) <ExternalLink size={10} />
                       </a>
@@ -1658,11 +1658,11 @@ export function ProfileSettingsModal({
                       <div key={broker} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: '6px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                         <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{broker}</span>
                         {sched.sourceUrl ? (
-                          <a href={sched.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <a href={sched.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--profit)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                             Options ₹{sched.optionsFlatFee ?? '—'} · Verified ({sched.fetchedAt}) <ExternalLink size={11} />
                           </a>
                         ) : (
-                          <span style={{ color: '#f59e0b' }}>Needs verification / Not fetched</span>
+                          <span style={{ color: 'var(--warning)' }}>Needs verification / Not fetched</span>
                         )}
                       </div>
                     ))}
@@ -1678,9 +1678,9 @@ export function ProfileSettingsModal({
                       <div key={entry.symbolRoot} style={{ padding: '8px 10px', borderRadius: '6px', background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
                         <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{entry.symbolRoot}</div>
                         {entry.lotSize !== null ? (
-                          <div style={{ color: '#38bdf8' }}>Lot: {entry.lotSize} (from {entry.effectiveFrom})</div>
+                          <div style={{ color: 'var(--accent-light)' }}>Lot: {entry.lotSize} (from {entry.effectiveFrom})</div>
                         ) : (
-                          <div style={{ color: '#f59e0b' }}>Needs verification / Not fetched</div>
+                          <div style={{ color: 'var(--warning)' }}>Needs verification / Not fetched</div>
                         )}
                       </div>
                     ))}

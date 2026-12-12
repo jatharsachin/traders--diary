@@ -473,7 +473,6 @@ body,
 
 .main-content-header {
   min-height: 44px;
-  max-height: 56px;
   padding: 6px 0;
   margin-bottom: clamp(10px, 1.4vw, 16px);
   flex-wrap: nowrap;
@@ -573,7 +572,7 @@ body,
 input,
 select,
 textarea {
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 
 input:-webkit-autofill,
@@ -588,7 +587,7 @@ select:-webkit-autofill {
 
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.85) opacity(0.75);
+  filter: opacity(0.85);
   cursor: pointer;
 }
 

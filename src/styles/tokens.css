@@ -7,25 +7,27 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core Surfaces & Text (Deep Obsidian Black Hierarchy) */
-  --bg: #07080c;
-  --surface: #0d0f15;
-  --surface-elevated: #141720;
-  --surface-hover: #1b1f2b;
+  /* Core Surfaces & Text (Graphite) */
+  --bg: #050505;
+  --surface: #111112;
+  --surface-elevated: #1b1b1e;
+  --surface-hover: #262629;
   --surface-subtle: rgba(255, 255, 255, 0.03);
 
-  --text: #e8eaed;
-  --muted: #9aa0a6;
-  --dim: #6b7280;
+  --text: #f5f5f6;
+  --muted: #c0c0c7;
+  --dim: #a0a0aa;
 
-  --border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.105);
   --border-strong: rgba(255, 255, 255, 0.14);
 
-  /* Brand Accent (Google Antigravity Balanced Slate-Blue) */
-  --accent: #42669e;
-  --accent-hover: #4e77b5;
-  --accent-light: #8ab4f8;
-  --accent-subtle: rgba(138, 180, 248, 0.16);
+  /* Brand Accent (Cobalt) */
+  --accent: #79a6ff;
+  --accent-hover: #91b5ff;
+  --accent-light: #90bcff;
+  --accent-subtle: rgba(108, 151, 255, 0.14);
+  --action: #285bca;
+  --action-hover: #3367d5;
   --accent-text: #f1f5f9;
 
   /* Semantic Data Colours (P&L / Status ONLY) */
@@ -37,6 +39,7 @@
   --loss-bg: rgba(248, 113, 113, 0.12);
   --loss-border: rgba(248, 113, 113, 0.28);
 
+  --violet: #d0a6ff;
   --warning: #fbbf24;
   --warning-bg: rgba(251, 191, 36, 0.12);
   --warning-border: rgba(251, 191, 36, 0.28);
@@ -121,6 +124,38 @@
   --shadow-card: var(--shadow-sm);
   --shadow-glow: var(--shadow-md);
   --bg-tooltip-opaque: var(--surface-elevated);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-elevated: #f0f2f6;
+  --surface-hover: #e7ebf2;
+  --surface-subtle: #f7f8fa;
+  --text: #18191e;
+  --muted: #414957;
+  --dim: #596274;
+  --border: #dce0e8;
+  --border-strong: #bac2cf;
+  --accent: #2554bb;
+  --accent-hover: #1b4399;
+  --accent-light: #204fab;
+  --accent-subtle: #e5edff;
+  --profit: #00724e;
+  --profit-bg: #e2f7ef;
+  --profit-border: #99d9c0;
+  --loss: #bb283c;
+  --loss-bg: #ffebee;
+  --loss-border: #f4b4be;
+  --violet: #7131ac;
+  --warning: #895000;
+  --warning-bg: #fff2d8;
+  --warning-border: #f2ce88;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 9%);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 14%);
+  --focus-ring: 0 0 0 3px rgb(37 84 187 / 24%);
 }
 
 @media (prefers-reduced-motion: reduce) {
