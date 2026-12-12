@@ -9,11 +9,13 @@ import { toast } from '../utils/toast';
 interface AuthScreenProps {
   recoveryMode?: boolean;
   onRecoveryComplete?: () => void;
+  initialView?: 'signin' | 'signup';
+  onBackToHome?: () => void;
 }
 
-export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScreenProps) {
+export function AuthScreen({ recoveryMode = false, onRecoveryComplete, initialView = 'signin', onBackToHome }: AuthScreenProps) {
   const { signInUser, signUpUser, sendPasswordResetEmail, updatePassword, signOutUser } = useTradeStore();
-  const [view, setView] = useState<'signin' | 'signup' | 'forgot' | 'recovery'>(recoveryMode ? 'recovery' : 'signin');
+  const [view, setView] = useState<'signin' | 'signup' | 'forgot' | 'recovery'>(recoveryMode ? 'recovery' : initialView);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -30,11 +32,11 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
     if (recoveryMode) {
       setView('recovery');
     } else {
-      setView('signin');
+      setView(initialView);
     }
     setShowPassword(false);
     setShowConfirmPassword(false);
-  }, [recoveryMode]);
+  }, [recoveryMode, initialView]);
 
   useEffect(() => {
     setShowPassword(false);
@@ -202,6 +204,25 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
             }
           </p>
           {(view === 'signin' || view === 'signup') && (
+            <>
+              {onBackToHome && (
+                <div style={{ marginBottom: '12px', textAlign: 'left' }}>
+                  <button
+                    type="button"
+                    onClick={onBackToHome}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--muted)',
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    ← Back to Home
+                  </button>
+                </div>
+              )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '4px', borderRadius: 'var(--radius-md)', background: 'var(--bg)', border: '1px solid var(--border)' }}>
               <button
                 type="button"
@@ -238,6 +259,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
                 Create Account
               </button>
             </div>
+            </>
           )}
         </div>
 

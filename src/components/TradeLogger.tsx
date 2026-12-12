@@ -12,6 +12,7 @@ import { getLotSize, extractSymbolRoot } from '../utils/lotSizeHelper';
 import { savePastedChartImage, deleteChartImage } from '../utils/chartStorage';
 import { ChartPreview } from './ui/ChartPreview';
 import { calculateBreakEvenPoints } from '../utils/proFeatures';
+import { readUserScopedStorage, writeUserScopedStorage, removeUserScopedStorage } from '../utils/userScopedStorage';
 
 interface TradeTemplate {
   name: string;
@@ -188,7 +189,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [tradeTemplates, setTradeTemplates] = useState<TradeTemplate[]>(() => {
     try {
-      const raw = localStorage.getItem('tdp_trade_templates');
+      const raw = readUserScopedStorage('tdp_trade_templates');
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
     } catch {
@@ -222,7 +223,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
     const nextList = [nextTpl, ...tradeTemplates.filter((t) => t.name !== label)].slice(0, 12);
     setTradeTemplates(nextList);
     try {
-      localStorage.setItem('tdp_trade_templates', JSON.stringify(nextList));
+      writeUserScopedStorage('tdp_trade_templates', JSON.stringify(nextList));
     } catch {
       // ignore storage errors
     }
@@ -615,7 +616,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
       setEditingLeg1Id(null);
       setEditingLeg2Id(null);
       setIsMultiLeg(false);
-      const draft = localStorage.getItem('traders_diary_draft_trade');
+      const draft = readUserScopedStorage('traders_diary_draft_trade');
       if (draft) {
         try {
           const parsed = JSON.parse(draft);
@@ -902,7 +903,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
   // Save draft to localStorage as user types
   useEffect(() => {
     if (!editTradeId && isOpen) {
-      localStorage.setItem('traders_diary_draft_trade', JSON.stringify({
+      writeUserScopedStorage('traders_diary_draft_trade', JSON.stringify({
         ...formData,
         tagsInput
       }));
@@ -1223,7 +1224,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
       setPartialExits([{ id: '1', qty: 0, price: 0, time: currentTimeStr }]);
       setTimeout(() => setSuccessMessage(''), 5000);
     } else {
-      localStorage.removeItem('traders_diary_draft_trade');
+      removeUserScopedStorage('traders_diary_draft_trade');
       onClose();
     }
   };
@@ -1277,7 +1278,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
       console.error('Error saving lot size on close', e);
     }
 
-    localStorage.removeItem('traders_diary_draft_trade');
+    removeUserScopedStorage('traders_diary_draft_trade');
     onClose();
   };
 

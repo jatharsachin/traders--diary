@@ -1,5 +1,6 @@
 import type { Trade, BrokerChargesConfig } from '../types';
 import { calculateIndianTaxesAndBrokerage } from './taxEngine';
+import { readUserScopedStorage, writeUserScopedStorage, removeUserScopedStorage } from './userScopedStorage';
 
 // ---- F1: Advance Tax ----
 export interface AdvanceTaxInstalment {
@@ -43,7 +44,7 @@ export interface RiskGuardSettings {
 
 export function loadRiskGuardSettings(): RiskGuardSettings {
   try {
-    const raw = localStorage.getItem(RISK_GUARD_KEY);
+    const raw = readUserScopedStorage(RISK_GUARD_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
   return { maxDailyLoss: null, maxTradesPerDay: null, maxDailyCharges: null };
@@ -51,7 +52,7 @@ export function loadRiskGuardSettings(): RiskGuardSettings {
 
 export function saveRiskGuardSettings(settings: RiskGuardSettings): void {
   try {
-    localStorage.setItem(RISK_GUARD_KEY, JSON.stringify(settings));
+    writeUserScopedStorage(RISK_GUARD_KEY, JSON.stringify(settings));
   } catch { /* ignore */ }
 }
 
@@ -180,7 +181,7 @@ export interface WeeklyReviewReflection {
 
 export function loadWeeklyReviews(): Record<string, WeeklyReviewReflection> {
   try {
-    const raw = localStorage.getItem(WEEKLY_REVIEWS_KEY);
+    const raw = readUserScopedStorage(WEEKLY_REVIEWS_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
   return {};
@@ -190,7 +191,7 @@ export function saveWeeklyReview(weekId: string, entry: WeeklyReviewReflection):
   try {
     const all = loadWeeklyReviews();
     all[weekId] = entry;
-    localStorage.setItem(WEEKLY_REVIEWS_KEY, JSON.stringify(all));
+    writeUserScopedStorage(WEEKLY_REVIEWS_KEY, JSON.stringify(all));
   } catch { /* ignore */ }
 }
 
@@ -199,7 +200,7 @@ export const MONTHLY_GOAL_KEY = 'tdp_monthly_goal';
 
 export function loadMonthlyGoal(): number | null {
   try {
-    const raw = localStorage.getItem(MONTHLY_GOAL_KEY);
+    const raw = readUserScopedStorage(MONTHLY_GOAL_KEY);
     if (!raw) return null;
     const num = Number(raw);
     return Number.isFinite(num) && num > 0 ? num : null;
@@ -210,8 +211,8 @@ export function loadMonthlyGoal(): number | null {
 
 export function saveMonthlyGoal(goal: number | null): void {
   try {
-    if (goal && goal > 0) localStorage.setItem(MONTHLY_GOAL_KEY, String(goal));
-    else localStorage.removeItem(MONTHLY_GOAL_KEY);
+    if (goal && goal > 0) writeUserScopedStorage(MONTHLY_GOAL_KEY, String(goal));
+    else removeUserScopedStorage(MONTHLY_GOAL_KEY);
   } catch { /* ignore */ }
 }
 

@@ -11,6 +11,7 @@ import {
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { DateRangePicker } from './ui';
+import { readUserScopedStorage, writeUserScopedStorage } from '../utils/userScopedStorage';
 
 interface DayBookProps {
   activeAccountId?: string;
@@ -47,7 +48,7 @@ export function DayBook({
   const [viewMode, setViewMode] = useState<'ledger' | 'replay'>('ledger');
   const [daybookNotesMap, setDaybookNotesMap] = useState<Record<string, string>>(() => {
     try {
-      const raw = localStorage.getItem('tdp_daybook_notes');
+      const raw = readUserScopedStorage('tdp_daybook_notes');
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -68,7 +69,7 @@ export function DayBook({
       } else {
         delete next[activeNoteDate];
       }
-      localStorage.setItem('tdp_daybook_notes', JSON.stringify(next));
+      writeUserScopedStorage('tdp_daybook_notes', JSON.stringify(next));
       setDaybookNotesMap(next);
       toast.success(`Saved DayBook note for ${activeNoteDate}`);
     } catch {

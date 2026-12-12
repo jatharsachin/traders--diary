@@ -13,6 +13,7 @@ import { formatIndianCard } from './utils/indianCurrency';
 
 
 import { AuthScreen } from './components/AuthScreen';
+import { LandingPage } from './components/LandingPage';
 
 
 
@@ -153,6 +154,8 @@ export default function App() {
     setIsDailyNotesOpen(true);
   };
   const [isRecoveryActive, setIsRecoveryActive] = useState(false);
+  const [showAuthScreen, setShowAuthScreen] = useState(false);
+  const [authInitialView, setAuthInitialView] = useState<'signin' | 'signup'>('signin');
 
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -540,7 +543,22 @@ export default function App() {
   }
 
   if (!sessionUser) {
-    return <AuthScreen />;
+    if (!showAuthScreen) {
+      return (
+        <LandingPage
+          onGetStarted={(mode = 'signup') => {
+            setAuthInitialView(mode);
+            setShowAuthScreen(true);
+          }}
+        />
+      );
+    }
+    return (
+      <AuthScreen
+        initialView={authInitialView}
+        onBackToHome={() => setShowAuthScreen(false)}
+      />
+    );
   }
 
   return (

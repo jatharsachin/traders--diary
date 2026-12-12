@@ -5,17 +5,10 @@ import { useTradeStore } from '../store/useTradeStore';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { 
   Plus, Edit2, Trash, Briefcase, BarChart2, ArrowUpRight,
-  RefreshCw, Save, Eye, EyeOff
+  Save, Eye, EyeOff
 } from 'lucide-react';
 import logoImg from '../assets/tradediary_logo.webp';
 import { brokerOption, BROKER_LOGOS } from '../utils/brandLogos';
-import {
-  loadQuoteCache,
-  syncQuotesToCache,
-  getQuoteStatus,
-  isSuspiciousQuoteDeviation,
-  type QuoteCacheMap,
-} from '../utils/marketQuotesCache';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 
@@ -108,34 +101,6 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
 
   // Calculations: Combined Wealth Portfolio
   const combinedWealth = currentCapital + totalInvCurrent;
-
-  // Live Price Sync logic (stored in separate tdp_market_quotes_cache, never overwrites investments)
-  const [syncPricesLoading, setSyncPricesLoading] = useState(false);
-  const [quoteCache, setQuoteCache] = useState<QuoteCacheMap>(() => loadQuoteCache());
-
-  const handleSyncAllPrices = async () => {
-    const activeInvs = investments.filter((i) => i.status === 'ACTIVE');
-    if (activeInvs.length === 0) return;
-
-    setSyncPricesLoading(true);
-    const { cache, updatedCount, failedSymbols } = await syncQuotesToCache(
-      activeInvs.map((i) => i.symbol),
-      { force: true }
-    );
-    setQuoteCache({ ...cache });
-
-    if (updatedCount > 0) {
-      if (failedSymbols.length > 0) {
-        toast.info(`Synced ${updatedCount} quotes (cached). Manual fallback for: ${failedSymbols.join(', ')}`);
-      } else {
-        toast.success(`Synced ${updatedCount} live market quotes into cache!`);
-      }
-    } else {
-      toast.info('No live quotes returned; showing manual/cached prices.');
-    }
-
-    setSyncPricesLoading(false);
-  };
 
   // Handlers: Investments form
   const handleAddOrEditInvestment = (e: React.FormEvent) => {
@@ -482,12 +447,6 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                 >
                   {isPnlVisible ? <EyeOff size={13} /> : <Eye size={13} />}
                 </button>
-                {investments.filter(i => i.status === 'ACTIVE').length > 0 && (
-                  <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px' }} onClick={handleSyncAllPrices} disabled={syncPricesLoading}>
-                    <RefreshCw size={11} className={syncPricesLoading ? 'animate-spin' : ''} />
-                    <span>{syncPricesLoading ? 'Syncing...' : 'Sync Live Prices'}</span>
-                  </button>
-                )}
                 <button className="btn btn-primary" style={{ padding: '6px 10px', fontSize: '0.75rem' }} onClick={() => { setInvDate(formatLocalYYYYMMDD()); setIsInvFormOpen(true); }}>
                   <Plus size={11} />
                   <span>Log Purchase</span>
@@ -545,10 +504,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                     </thead>
                     <tbody>
                       {activeInvestments.map((inv) => {
-                        const cached = quoteCache[inv.symbol.trim().toUpperCase()];
-                        const quoteStatus = getQuoteStatus(cached);
-                        const displayLtp = cached?.price ?? inv.currentPrice;
-                        const isSuspicious = isSuspiciousQuoteDeviation(displayLtp, inv.buyPrice);
+                        const displayLtp = inv.currentPrice;
                         const cost = inv.buyPrice * inv.qty;
                         const currentVal = displayLtp * inv.qty;
                         const gain = currentVal - cost;
@@ -565,18 +521,13 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                                   style={{
                                     fontSize: '0.56rem',
                                     padding: '1px 5px',
-                                    background: quoteStatus === 'fresh' ? 'var(--profit-bg)' : quoteStatus === 'failed' ? 'var(--loss-bg)' : 'var(--surface-subtle)',
-                                    color: quoteStatus === 'fresh' ? 'var(--profit)' : quoteStatus === 'failed' ? 'var(--loss)' : 'var(--text-dim)',
+                                    background: 'var(--surface-subtle)',
+                                    color: 'var(--text-dim)',
                                   }}
-                                  title={cached?.fetchedAt ? `Last synced: ${new Date(cached.fetchedAt).toLocaleTimeString()}` : 'Manual price'}
+                                  title="Manual price (edit holding to update LTP)"
                                 >
-                                  {quoteStatus === 'fresh' ? 'Fresh' : quoteStatus === 'stale' ? 'Stale' : quoteStatus === 'failed' ? 'Failed' : 'Manual'}
+                                  Manual
                                 </span>
-                                {isSuspicious && (
-                                  <span className="tdp-badge tdp-badge--warning" style={{ fontSize: '0.56rem', padding: '1px 5px' }}>
-                                    check split/price source
-                                  </span>
-                                )}
                               </div>
                               <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', fontWeight: 400 }}>{inv.date}</span>
                             </td>
@@ -596,7 +547,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                             <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{inv.qty}</td>
                             <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>₹{isPnlVisible ? inv.buyPrice.toLocaleString('en-IN') : '••••'}</td>
                             <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
-                              {syncPricesLoading ? '...' : (isPnlVisible ? `₹${displayLtp.toLocaleString('en-IN')}` : '••••')}
+                              {isPnlVisible ? `₹${displayLtp.toLocaleString('en-IN')}` : '••••'}
                             </td>
                             <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: gain >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                               <div>{gain >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(gain).toLocaleString('en-IN') : '••••'}</div>

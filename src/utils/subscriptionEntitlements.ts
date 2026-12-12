@@ -1,0 +1,72 @@
+export type PlanTier = 'free' | 'pro';
+export type SubscriptionStatus = 'trialing' | 'active' | 'expired' | 'cancelled';
+
+export interface SubscriptionSnapshot {
+  plan: PlanTier;
+  status: SubscriptionStatus;
+  trialEndsAt?: string | null;
+  currentPeriodEnd?: string | null;
+}
+
+export const SAAS_PLANS = {
+  free: {
+    name: 'Free',
+    monthlyInr: 0,
+    yearlyInr: 0,
+    maxMonthlyTrades: 30,
+    maxBrokerAccounts: 1,
+    features: [
+      'Up to 30 trades / month',
+      '1 Broker Account',
+      'Dashboard & Calendar',
+      'Local JSON Backup & Export (Always Free)',
+    ],
+  },
+  pro: {
+    name: 'Pro',
+    monthlyInr: 149,
+    yearlyInr: 1499,
+    trialDays: 14,
+    maxMonthlyTrades: Infinity,
+    maxBrokerAccounts: Infinity,
+    features: [
+      'Unlimited Trade Logs & Broker Accounts',
+      '14-Day Free Pro Trial (No Card Needed)',
+      'Cloud Sync & Multi-Device Access',
+      'Taxation, ITR Helper & A4 PDF Reports',
+      'Advanced Analytics & Psychology Audit',
+    ],
+  },
+} as const;
+
+export function isProEntitled(sub: SubscriptionSnapshot | null | undefined, nowMs: number = Date.now()): boolean {
+  if (!sub) return false;
+  if (sub.plan === 'pro' && sub.status === 'active') {
+    if (!sub.currentPeriodEnd) return true;
+    const endMs = Date.parse(sub.currentPeriodEnd);
+    return Number.isFinite(endMs) ? endMs > nowMs : true;
+  }
+  if (sub.status === 'trialing' && sub.trialEndsAt) {
+    const trialMs = Date.parse(sub.trialEndsAt);
+    return Number.isFinite(trialMs) && trialMs > nowMs;
+  }
+  return false;
+}
+
+export function getTrialDaysRemaining(sub: SubscriptionSnapshot | null | undefined, nowMs: number = Date.now()): number {
+  if (!sub || sub.status !== 'trialing' || !sub.trialEndsAt) return 0;
+  const diff = Date.parse(sub.trialEndsAt) - nowMs;
+  if (!Number.isFinite(diff) || diff <= 0) return 0;
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
+
+export function getPlanLimits(sub: SubscriptionSnapshot | null | undefined, nowMs: number = Date.now()) {
+  const pro = isProEntitled(sub, nowMs);
+  return {
+    tier: (pro ? 'pro' : 'free') as PlanTier,
+    isPro: pro,
+    maxMonthlyTrades: pro ? Infinity : SAAS_PLANS.free.maxMonthlyTrades,
+    maxBrokerAccounts: pro ? Infinity : SAAS_PLANS.free.maxBrokerAccounts,
+    canExportOwnData: true, // User data is ALWAYS readable & exportable
+  };
+}
