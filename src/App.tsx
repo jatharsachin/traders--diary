@@ -23,9 +23,11 @@ import { Modal } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
   BookOpen, BookOpenCheck, Menu, HelpCircle, NotebookPen,
-  BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText, ShieldCheck, Megaphone
+  BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText, ShieldCheck, Megaphone, Crown
 } from 'lucide-react';
 import { isAdminUser, loadAdminSaaSState, type AdminAnnouncementRecord } from './utils/adminSaaS';
+import { fetchMySubscriptionSnapshot, getRenewalReminderState, type ExtendedSubscriptionSnapshot } from './utils/subscriptionFlow';
+import { getTrialDaysRemaining, isProEntitled } from './utils/subscriptionEntitlements';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
 import { financialYearOptions, formatLocalYYYYMMDD } from './utils/fyHelper';
@@ -132,6 +134,7 @@ const MistakesJournal = safeLazy(() => import('./components/MistakesJournal').th
 const DailyNotesModal = safeLazy(() => import('./components/DailyNotesModal').then(m => ({ default: m.DailyNotesModal })));
 const CapitalBreakdownModal = safeLazy(() => import('./components/CapitalBreakdownModal').then(m => ({ default: m.CapitalBreakdownModal })));
 const AdminPanel = safeLazy(() => import('./components/AdminPanel').then(m => ({ default: m.AdminPanel })));
+const SubscriptionModal = safeLazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionModal })));
 
 export default function App() {
   const location = useLocation();
@@ -162,6 +165,9 @@ export default function App() {
   const [authInitialView, setAuthInitialView] = useState<'signin' | 'signup'>('signin');
   const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>(() => loadAdminSaaSState().announcements);
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
+  const [subscription, setSubscription] = useState<ExtendedSubscriptionSnapshot>({ plan: 'free', status: 'trialing' });
+  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [isRenewalDismissed, setIsRenewalDismissed] = useState(false);
 
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -458,6 +464,17 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, [setSessionUser, loadUserData]);
+
+  useEffect(() => {
+    if (!sessionUser?.id) return;
+    let active = true;
+    fetchMySubscriptionSnapshot(sessionUser.created_at).then((snap) => {
+      if (active) setSubscription(snap);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sessionUser?.id, sessionUser?.created_at]);
 
   // Global 'Ctrl+K', 'N', '/', '?', and 'Esc' keyboard shortcuts
   useEffect(() => {
@@ -844,6 +861,23 @@ export default function App() {
                 <LifeBuoy size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Help & Guides</span>
+            </button>
+
+            <button
+              onClick={() => { setIsSubscriptionModalOpen(true); setIsMobileSidebarOpen(false); }}
+              className="sidebar-tab-btn"
+              title="Plan & Billing"
+            >
+              <div className="sidebar-icon-pod">
+                <Crown size={18} color="#10b981" aria-hidden />
+              </div>
+              <span className="hide-collapsed">
+                {subscription.status === 'trialing' && getTrialDaysRemaining(subscription) > 0
+                  ? `Trial (${getTrialDaysRemaining(subscription)}d)`
+                  : isProEntitled(subscription)
+                    ? 'Pro Plan'
+                    : 'Free Plan'}
+              </span>
             </button>
 
             {isAdminUser(sessionUser) && (
@@ -1656,7 +1690,24 @@ export default function App() {
                 Help
               </button>
 
-              {isAdminUser(sessionUser) && (
+              <button
+              onClick={() => { setIsSubscriptionModalOpen(true); setIsMobileSidebarOpen(false); }}
+              className="sidebar-tab-btn"
+              title="Plan & Billing"
+            >
+              <div className="sidebar-icon-pod">
+                <Crown size={18} color="#10b981" aria-hidden />
+              </div>
+              <span className="hide-collapsed">
+                {subscription.status === 'trialing' && getTrialDaysRemaining(subscription) > 0
+                  ? `Trial (${getTrialDaysRemaining(subscription)}d)`
+                  : isProEntitled(subscription)
+                    ? 'Pro Plan'
+                    : 'Free Plan'}
+              </span>
+            </button>
+
+            {isAdminUser(sessionUser) && (
                 <button
                   onClick={() => setActiveTab('admin')}
                   ref={activeTab === 'admin' ? slideSelection : undefined}
@@ -2217,6 +2268,49 @@ export default function App() {
                   </button>
                 </div>
               ))}
+            {!isRenewalDismissed && (() => {
+              const reminder = getRenewalReminderState(subscription);
+              if (!reminder.showReminder) return null;
+              return (
+                <div
+                  style={{
+                    marginBottom: '12px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(245, 158, 11, 0.42)',
+                    background: 'rgba(245, 158, 11, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem' }}>
+                    <Crown size={16} color="#f59e0b" />
+                    <span>{reminder.message}</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ fontSize: '0.76rem', padding: '5px 12px' }}
+                      onClick={() => setIsSubscriptionModalOpen(true)}
+                    >
+                      Select Plan / Renew
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsRenewalDismissed(true)}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: '2px' }}
+                      aria-label="Dismiss renewal reminder"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
             {activeTab === 'dashboard' && (
               <ErrorBoundary fallbackTitle="The Dashboard failed to render">
                 <Dashboard 
@@ -2328,6 +2422,15 @@ export default function App() {
       </main>
 
       <Suspense fallback={null}>
+        {isSubscriptionModalOpen && (
+          <SubscriptionModal
+            isOpen={isSubscriptionModalOpen}
+            onClose={() => setIsSubscriptionModalOpen(false)}
+            subscription={subscription}
+            userEmail={sessionUser?.email}
+            onSubscriptionUpdated={setSubscription}
+          />
+        )}
         {/* Log Form Modal Overlay */}
         {isLoggerOpen && (
           <TradeLogger 

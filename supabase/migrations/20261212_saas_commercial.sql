@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
   status TEXT NOT NULL DEFAULT 'trialing' CHECK (status IN ('trialing', 'active', 'expired', 'cancelled')),
   trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 days'),
   current_period_end TIMESTAMPTZ,
+  autopay_enabled BOOLEAN NOT NULL DEFAULT FALSE,
   razorpay_customer_id TEXT,
   razorpay_subscription_id TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -156,3 +157,32 @@ ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "user_sessions_own" ON public.user_sessions;
 CREATE POLICY "user_sessions_own" ON public.user_sessions
   FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- 10. Auto-provision Profile + 30-Day Free Pro Trial on User Registration
+CREATE OR REPLACE FUNCTION public.handle_new_user_saas()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.profiles (user_id, email, full_name)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', TRIM(COALESCE(NEW.raw_user_meta_data->>'first_name', '') || ' ' || COALESCE(NEW.raw_user_meta_data->>'last_name', '')))
+  )
+  ON CONFLICT (user_id) DO NOTHING;
+
+  INSERT INTO public.subscriptions (user_id, plan, status, trial_ends_at)
+  VALUES (NEW.id, 'free', 'trialing', NOW() + INTERVAL '30 days')
+  ON CONFLICT (user_id) DO NOTHING;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created_saas ON auth.users;
+CREATE TRIGGER on_auth_user_created_saas
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user_saas();

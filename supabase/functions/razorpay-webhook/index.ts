@@ -96,6 +96,22 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  if (event.event === 'subscription.cancelled' || event.event === 'subscription.halted') {
+    const subEntity = event.payload?.subscription?.entity;
+    const userId = subEntity?.notes?.user_id;
+    if (userId) {
+      await supabase
+        .from('subscriptions')
+        .update({
+          plan: 'free',
+          status: 'expired',
+          autopay_enabled: false,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', userId);
+    }
+  }
+
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
