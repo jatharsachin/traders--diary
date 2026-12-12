@@ -3,6 +3,8 @@ import {
   isProEntitled,
   getTrialDaysRemaining,
   getPlanLimits,
+  canCreateTrade,
+  canCreateBrokerAccount,
 } from '../subscriptionEntitlements';
 
 describe('subscriptionEntitlements', () => {
@@ -42,5 +44,16 @@ describe('subscriptionEntitlements', () => {
     };
     expect(isProEntitled(activePro, now)).toBe(true);
     expect(getPlanLimits(activePro, now).tier).toBe('pro');
+  });
+
+  it('keeps existing data viewable & exportable on expiry while gating only new Pro writes', () => {
+    const expired = { plan: 'free' as const, status: 'expired' as const };
+    const limits = getPlanLimits(expired, now);
+    expect(limits.canViewExistingData).toBe(true);
+    expect(limits.canExportOwnData).toBe(true);
+    expect(limits.neverDeleteOnExpiry).toBe(true);
+    expect(canCreateTrade(expired, 29, now).allowed).toBe(true);
+    expect(canCreateTrade(expired, 30, now).allowed).toBe(false);
+    expect(canCreateBrokerAccount(expired, 1, now).allowed).toBe(false);
   });
 });

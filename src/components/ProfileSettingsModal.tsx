@@ -16,6 +16,7 @@ import { OFFICIAL_LOT_SIZES } from '../data/lotSizes';
 import { OFFICIAL_EXPIRY_RULES } from '../data/expiryCalendar';
 import rlsMigrationSql from '../../supabase/migrations/20261205_fix_rls.sql?raw';
 import { TwoFactorSettings } from './TwoFactorSettings';
+import { DeviceSessionSettings } from './DeviceSessionSettings';
 import {
   listSafetySnapshots,
   restoreFromSafetySnapshot,
@@ -1455,10 +1456,11 @@ export function ProfileSettingsModal({
               </div>
             )}
 
-            {/* TAB: Security (2FA + RLS SQL) */}
+            {/* TAB: Security (2FA + Multi-Device + RLS SQL) */}
             {activeTab === 'security' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <TwoFactorSettings />
+                <DeviceSessionSettings />
                 <div className="glass-card" style={{ padding: '20px', border: '1px solid rgba(16, 185, 129, 0.28)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
                     <h3 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>

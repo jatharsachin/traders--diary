@@ -121,3 +121,38 @@ CREATE POLICY "announcements_read_active" ON public.announcements
 DROP POLICY IF EXISTS "pricing_read_all" ON public.platform_pricing;
 CREATE POLICY "pricing_read_all" ON public.platform_pricing
   FOR SELECT USING (TRUE);
+
+-- 8. Server-Side Entitlement Helper (Postgres RLS / RPC safe)
+CREATE OR REPLACE FUNCTION public.is_user_pro(uid UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.subscriptions s
+    WHERE s.user_id = uid
+      AND (
+        (s.plan = 'pro' AND s.status = 'active' AND (s.current_period_end IS NULL OR s.current_period_end > NOW()))
+        OR (s.status = 'trialing' AND s.trial_ends_at > NOW())
+      )
+  );
+$$;
+
+-- 9. Multi-Device Session Control (Track & revoke active device logins)
+CREATE TABLE IF NOT EXISTS public.user_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  device_id TEXT NOT NULL,
+  device_label TEXT,
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (user_id, device_id)
+);
+
+ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "user_sessions_own" ON public.user_sessions;
+CREATE POLICY "user_sessions_own" ON public.user_sessions
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);

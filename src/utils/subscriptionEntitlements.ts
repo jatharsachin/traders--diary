@@ -67,6 +67,38 @@ export function getPlanLimits(sub: SubscriptionSnapshot | null | undefined, nowM
     isPro: pro,
     maxMonthlyTrades: pro ? Infinity : SAAS_PLANS.free.maxMonthlyTrades,
     maxBrokerAccounts: pro ? Infinity : SAAS_PLANS.free.maxBrokerAccounts,
+    canViewExistingData: true, // Expired users can ALWAYS view historical data
     canExportOwnData: true, // User data is ALWAYS readable & exportable
+    neverDeleteOnExpiry: true,
+  };
+}
+
+export function canCreateTrade(
+  sub: SubscriptionSnapshot | null | undefined,
+  currentMonthTradeCount: number,
+  nowMs: number = Date.now()
+): { allowed: boolean; reason?: string } {
+  const limits = getPlanLimits(sub, nowMs);
+  if (limits.isPro || currentMonthTradeCount < limits.maxMonthlyTrades) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason: `Free plan allows up to ${limits.maxMonthlyTrades} new trades/month. Your existing trades remain readable & exportable.`,
+  };
+}
+
+export function canCreateBrokerAccount(
+  sub: SubscriptionSnapshot | null | undefined,
+  currentBrokerCount: number,
+  nowMs: number = Date.now()
+): { allowed: boolean; reason?: string } {
+  const limits = getPlanLimits(sub, nowMs);
+  if (limits.isPro || currentBrokerCount < limits.maxBrokerAccounts) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason: `Free plan allows ${limits.maxBrokerAccounts} broker account. Upgrade to Pro for unlimited accounts; existing data stays safe.`,
   };
 }
