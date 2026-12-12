@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   TrendingUp,
   ShieldCheck,
@@ -33,12 +33,59 @@ import {
   LandingComparisonTable,
   LandingQuickInquiryForm,
 } from './LandingExtras';
+import '../styles/landing.css';
 
 interface LandingPageProps {
   onGetStarted: (mode?: 'signin' | 'signup') => void;
 }
 
 type TourTabId = 'dashboard' | 'logs' | 'taxation' | 'psychology' | 'ledger';
+type HeroProfileId = 'fno' | 'swing' | 'spreads';
+
+const HERO_PROFILES: Record<
+  HeroProfileId,
+  {
+    label: string;
+    netPnL: string;
+    winRate: string;
+    charges: string;
+    grade: string;
+    curvePath: string;
+    areaPath: string;
+    returnTag: string;
+  }
+> = {
+  fno: {
+    label: 'F&O Options',
+    netPnL: '+₹1,42,850',
+    winRate: '61.4%',
+    charges: '₹18,420',
+    grade: 'A- (84%)',
+    curvePath: 'M0 78 L35 66 L70 72 L105 52 L140 58 L175 38 L210 43 L245 24 L280 28 L320 10',
+    areaPath: 'M0 78 L35 66 L70 72 L105 52 L140 58 L175 38 L210 43 L245 24 L280 28 L320 10 L320 90 L0 90 Z',
+    returnTag: '+18.6% FY',
+  },
+  swing: {
+    label: 'Swing Equity',
+    netPnL: '+₹2,18,400',
+    winRate: '68.0%',
+    charges: '₹9,150',
+    grade: 'A (91%)',
+    curvePath: 'M0 82 L40 74 L80 65 L120 68 L160 50 L200 42 L240 30 L280 22 L320 8',
+    areaPath: 'M0 82 L40 74 L80 65 L120 68 L160 50 L200 42 L240 30 L280 22 L320 8 L320 90 L0 90 Z',
+    returnTag: '+24.2% FY',
+  },
+  spreads: {
+    label: 'Option Spreads',
+    netPnL: '+₹96,320',
+    winRate: '74.5%',
+    charges: '₹11,280',
+    grade: 'A+ (94%)',
+    curvePath: 'M0 75 L45 70 L90 62 L135 56 L180 48 L225 41 L270 32 L320 18',
+    areaPath: 'M0 75 L45 70 L90 62 L135 56 L180 48 L225 41 L270 32 L320 18 L320 90 L0 90 Z',
+    returnTag: '+14.8% FY',
+  },
+};
 
 const TOUR_TABS: Array<{
   id: TourTabId;
@@ -134,39 +181,6 @@ const HOW_IT_WORKS = [
   },
 ];
 
-const FEATURES = [
-  {
-    icon: <TrendingUp size={20} />,
-    title: 'Multi-Account Analytics',
-    desc: 'Track Equity, F&O, Commodity & Currency trades across multiple trading accounts with clean net P&L and equity curves.',
-  },
-  {
-    icon: <Calculator size={20} />,
-    title: 'Indian Tax & Brokerage Engine',
-    desc: 'FY-wise STCG/LTCG, F&O turnover, STT, stamp duty, SEBI fees, and advance tax estimates ready for your CA.',
-  },
-  {
-    icon: <BookOpenCheck size={20} />,
-    title: 'Psychology & Mistakes Journal',
-    desc: 'Log trade setups, emotional state, weekly reviews, and mistake leakage to protect discipline and capital.',
-  },
-  {
-    icon: <Layers size={20} />,
-    title: 'Ledger, Investments & Contract Notes',
-    desc: 'Reconcile contract notes, manage bank ledger & capital adjustments, and track manual investment holdings.',
-  },
-  {
-    icon: <ShieldCheck size={20} />,
-    title: 'Isolated Cloud Sync & JSON Export',
-    desc: 'Row-level isolated cloud storage with instant JSON backup and export — your trading history stays yours.',
-  },
-  {
-    icon: <Lock size={20} />,
-    title: 'Zero Data Lock-In Guarantee',
-    desc: 'Even if a Pro plan expires, your historical trades, notes, and ledger remain safely readable and exportable during the 90-day grace window.',
-  },
-];
-
 const FAQS = [
   {
     q: 'How does the 1-Month (30-Day) Free Trial work?',
@@ -193,9 +207,27 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
   const [activeTourTab, setActiveTourTab] = useState<TourTabId>('dashboard');
   const [zoomedScreenshot, setZoomedScreenshot] = useState<{ src: string; title: string } | null>(null);
   const [showOfferBanner, setShowOfferBanner] = useState(true);
+  const [heroProfile, setHeroProfile] = useState<HeroProfileId>('fno');
+  const [scrollPct, setScrollPct] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      if (total <= 0) {
+        setScrollPct(0);
+        return;
+      }
+      setScrollPct(Math.min(100, Math.max(0, (window.scrollY / total) * 100)));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const activeTourIndex = TOUR_TABS.findIndex((t) => t.id === activeTourTab);
   const activeTour = TOUR_TABS[activeTourIndex] || TOUR_TABS[0];
+  const activeHero = HERO_PROFILES[heroProfile];
 
   const handleStepTour = (dir: -1 | 1) => {
     const nextIdx = (activeTourIndex + dir + TOUR_TABS.length) % TOUR_TABS.length;
@@ -212,6 +244,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         flexDirection: 'column',
       }}
     >
+      {/* Top Scroll Progress Bar */}
+      <div className="tdp-landing-scroll-bar" style={{ width: `${scrollPct}%` }} aria-hidden="true" />
+
       {/* Early-Bird Launch Offer Banner */}
       {showOfferBanner && (
         <div
@@ -258,7 +293,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         </div>
       )}
 
-      {/* Top Nav (uses surface tokens for both Dark and Light themes) */}
+      {/* Top Nav */}
       <header
         style={{
           position: 'sticky',
@@ -293,16 +328,11 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <a href="#tour" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-              Software Tour
-            </a>
-            <a href="#features" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-              Features
-            </a>
-            <a href="#pricing" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-              Pricing
-            </a>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <a href="#tour" className="tdp-nav-link">Software Tour</a>
+            <a href="#features" className="tdp-nav-link">Features</a>
+            <a href="#pricing" className="tdp-nav-link">Pricing</a>
+            <a href="#inquiry" className="tdp-nav-link">Contact</a>
             <ThemeSwitch />
             <button
               type="button"
@@ -325,59 +355,46 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
       </header>
 
       <main style={{ flex: 1 }}>
-        {/* Hero Banner with Trading Candlestick & Equity Grid Background */}
+        {/* Modern 2-Column Hero with Candlestick Banner + Interactive Live Snapshot */}
         <section
           style={{
             position: 'relative',
             overflow: 'hidden',
             borderBottom: '1px solid var(--border)',
-            background: 'radial-gradient(circle at 50% 0%, var(--accent-subtle) 0%, var(--bg) 68%)',
+            background: 'radial-gradient(circle at 30% 0%, var(--accent-subtle) 0%, var(--bg) 68%)',
           }}
         >
-          {/* Trading Chart SVG Backdrop */}
+          {/* Subtle Trading Candlestick & Grid Backdrop */}
           <svg
             aria-hidden="true"
-            viewBox="0 0 1200 380"
+            viewBox="0 0 1200 420"
             preserveAspectRatio="none"
             style={{
               position: 'absolute',
               inset: 0,
               width: '100%',
               height: '100%',
-              opacity: 0.22,
+              opacity: 0.16,
               pointerEvents: 'none',
             }}
           >
-            {/* Subtle Terminal Grid */}
             <g stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="4 6">
-              <line x1="0" y1="80" x2="1200" y2="80" />
-              <line x1="0" y1="160" x2="1200" y2="160" />
-              <line x1="0" y1="240" x2="1200" y2="240" />
-              <line x1="0" y1="320" x2="1200" y2="320" />
-              <line x1="200" y1="0" x2="200" y2="380" />
-              <line x1="450" y1="0" x2="450" y2="380" />
-              <line x1="750" y1="0" x2="750" y2="380" />
-              <line x1="1000" y1="0" x2="1000" y2="380" />
+              <line x1="0" y1="90" x2="1200" y2="90" />
+              <line x1="0" y1="180" x2="1200" y2="180" />
+              <line x1="0" y1="270" x2="1200" y2="270" />
+              <line x1="0" y1="360" x2="1200" y2="360" />
+              <line x1="220" y1="0" x2="220" y2="420" />
+              <line x1="540" y1="0" x2="540" y2="420" />
+              <line x1="860" y1="0" x2="860" y2="420" />
             </g>
-            {/* Equity Trendline */}
-            <path
-              d="M0 320 L110 290 L220 302 L340 245 L460 260 L580 198 L700 212 L820 148 L950 162 L1080 95 L1200 62"
-              fill="none"
-              stroke="var(--profit)"
-              strokeWidth="2.4"
-            />
-            {/* Candlestick Silhouettes */}
             {[
-              { x: 90, y1: 250, y2: 315, bodyY: 268, h: 28, up: true },
-              { x: 165, y1: 235, y2: 300, bodyY: 252, h: 26, up: false },
-              { x: 250, y1: 220, y2: 292, bodyY: 236, h: 34, up: true },
-              { x: 340, y1: 195, y2: 265, bodyY: 210, h: 32, up: true },
-              { x: 430, y1: 205, y2: 278, bodyY: 222, h: 30, up: false },
-              { x: 770, y1: 135, y2: 215, bodyY: 152, h: 36, up: true },
-              { x: 860, y1: 120, y2: 190, bodyY: 138, h: 28, up: false },
-              { x: 955, y1: 95, y2: 170, bodyY: 112, h: 36, up: true },
-              { x: 1055, y1: 72, y2: 145, bodyY: 88, h: 34, up: true },
-              { x: 1135, y1: 55, y2: 125, bodyY: 68, h: 32, up: true },
+              { x: 90, y1: 270, y2: 340, bodyY: 288, h: 30, up: true },
+              { x: 165, y1: 255, y2: 325, bodyY: 272, h: 28, up: false },
+              { x: 255, y1: 235, y2: 310, bodyY: 252, h: 36, up: true },
+              { x: 350, y1: 210, y2: 285, bodyY: 226, h: 34, up: true },
+              { x: 930, y1: 120, y2: 195, bodyY: 138, h: 34, up: true },
+              { x: 1020, y1: 95, y2: 170, bodyY: 112, h: 32, up: false },
+              { x: 1110, y1: 68, y2: 145, bodyY: 84, h: 36, up: true },
             ].map((c) => (
               <g key={c.x}>
                 <line x1={c.x} y1={c.y1} x2={c.x} y2={c.y2} stroke={c.up ? 'var(--profit)' : 'var(--loss)'} strokeWidth="2" />
@@ -387,100 +404,171 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           </svg>
 
           <div
+            className="tdp-hero-grid"
             style={{
               position: 'relative',
               zIndex: 1,
-              maxWidth: '1080px',
+              maxWidth: '1180px',
               margin: '0 auto',
-              padding: '62px 20px 48px',
-              textAlign: 'center',
+              padding: '54px 20px 56px',
             }}
           >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '5px 13px',
-                borderRadius: '999px',
-                border: '1px solid var(--profit-border)',
-                background: 'var(--profit-bg)',
-                fontSize: '0.78rem',
-                color: 'var(--profit)',
-                marginBottom: '18px',
-                fontWeight: 700,
-              }}
-            >
-              <Sparkles size={14} /> Built for Indian Equity, F&amp;O, Commodity &amp; Currency Traders
+            {/* Left Copy */}
+            <div className="tdp-fade-in">
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '5px 13px',
+                  borderRadius: '999px',
+                  border: '1px solid var(--profit-border)',
+                  background: 'var(--profit-bg)',
+                  fontSize: '0.78rem',
+                  color: 'var(--profit)',
+                  marginBottom: '18px',
+                  fontWeight: 700,
+                }}
+              >
+                <span className="tdp-live-dot" />
+                <span>Built for Indian Equity, F&amp;O, Commodity &amp; Currency Traders</span>
+              </div>
+
+              <h1
+                style={{
+                  fontSize: 'clamp(2.05rem, 4vw, 3.25rem)',
+                  lineHeight: 1.09,
+                  fontWeight: 800,
+                  letterSpacing: '-0.03em',
+                  margin: '0 0 18px',
+                  color: 'var(--text)',
+                }}
+              >
+                Trade With Clarity. Keep Every Rupee Accounted For.
+              </h1>
+
+              <p
+                style={{
+                  fontSize: '1.03rem',
+                  lineHeight: 1.65,
+                  color: 'var(--muted)',
+                  maxWidth: '580px',
+                  margin: '0 0 26px',
+                }}
+              >
+                TradeDiary Pro brings your multi-account trade logs, Indian brokerage &amp; FY taxation estimates,
+                emotional mistake audits, and bank ledger together in one fast, distraction-free terminal.
+              </p>
+
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => onGetStarted('signup')}
+                  style={{ padding: '12px 24px', fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                >
+                  Start 1-Month Free Trial <ArrowRight size={17} />
+                </button>
+                <a
+                  href="#tour"
+                  className="btn btn-secondary"
+                  style={{ padding: '12px 22px', fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
+                >
+                  <PlayCircle size={17} /> Explore Live Tour
+                </a>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px', maxWidth: '520px' }}>
+                <div style={{ padding: '10px 12px', borderRadius: '10px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--profit)' }}>30 Days</div>
+                  <div style={{ fontSize: '0.73rem', color: 'var(--muted)' }}>Free Pro Trial</div>
+                </div>
+                <div style={{ padding: '10px 12px', borderRadius: '10px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--accent)' }}>90 Days</div>
+                  <div style={{ fontSize: '0.73rem', color: 'var(--muted)' }}>Post-Expiry Grace</div>
+                </div>
+                <div style={{ padding: '10px 12px', borderRadius: '10px', background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--text)' }}>100%</div>
+                  <div style={{ fontSize: '0.73rem', color: 'var(--muted)' }}>JSON Data Export</div>
+                </div>
+              </div>
             </div>
 
-            <h1
-              style={{
-                fontSize: 'clamp(2.05rem, 4.5vw, 3.45rem)',
-                lineHeight: 1.1,
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
-                margin: '0 auto 18px',
-                maxWidth: '860px',
-                color: 'var(--text)',
-              }}
-            >
-              Turn Every Trade Into Clear Data, Discipline &amp; Tax-Ready Clarity
-            </h1>
-
-            <p
-              style={{
-                fontSize: '1.06rem',
-                lineHeight: 1.65,
-                color: 'var(--muted)',
-                maxWidth: '700px',
-                margin: '0 auto 28px',
-              }}
-            >
-              TradeDiary Pro combines multi-account trade logging, Indian brokerage &amp; FY taxation estimates,
-              psychology audits, and bank ledger reconciliation in one fast trading journal.
-            </p>
-
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => onGetStarted('signup')}
-                style={{ padding: '12px 24px', fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-              >
-                Start 1-Month Free Trial <ArrowRight size={17} />
-              </button>
-              <a
-                href="#tour"
-                className="btn btn-secondary"
-                style={{ padding: '12px 22px', fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
-              >
-                <PlayCircle size={17} /> Take Interactive Tour
-              </a>
-            </div>
-
+            {/* Right Interactive Live Sample Snapshot */}
             <div
+              className="glass-card tdp-hover-card"
               style={{
-                marginTop: '22px',
+                borderRadius: '18px',
+                border: '1px solid var(--border-strong)',
+                background: 'var(--surface)',
+                padding: '18px',
+                boxShadow: 'var(--shadow-lg)',
                 display: 'flex',
-                justifyContent: 'center',
-                flexWrap: 'wrap',
-                gap: '10px 20px',
-                fontSize: '0.82rem',
-                color: 'var(--muted)',
-                fontWeight: 500,
+                flexDirection: 'column',
+                gap: '14px',
               }}
             >
-              <span>✓ 30-Day Pro Trial (No Card)</span>
-              <span>✓ Google Sign-In Ready</span>
-              <span>✓ FY Tax &amp; Brokerage Engine</span>
-              <span>✓ 90-Day Grace &amp; JSON Export</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} color="var(--profit)" /> INTERACTIVE PREVIEW (SAMPLE DATA)
+                </span>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  {(['fno', 'swing', 'spreads'] as HeroProfileId[]).map((pid) => (
+                    <button
+                      key={pid}
+                      type="button"
+                      onClick={() => setHeroProfile(pid)}
+                      className={heroProfile === pid ? 'btn btn-primary' : 'btn btn-secondary'}
+                      style={{ fontSize: '0.72rem', padding: '4px 9px' }}
+                    >
+                      {HERO_PROFILES[pid].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ padding: '12px', borderRadius: '10px', background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>NET REALIZED P&amp;L</div>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--profit)', fontVariantNumeric: 'tabular-nums' }}>
+                    {activeHero.netPnL}
+                  </div>
+                </div>
+                <div style={{ padding: '12px', borderRadius: '10px', background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>WIN RATE / DISCIPLINE</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                    {activeHero.winRate} <span style={{ fontSize: '0.78rem', color: 'var(--accent)' }}>• {activeHero.grade}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ padding: '12px', borderRadius: '10px', background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--muted)', marginBottom: '6px' }}>
+                  <span>Equity Curve ({activeHero.label})</span>
+                  <span style={{ color: 'var(--profit)', fontWeight: 700 }}>{activeHero.returnTag}</span>
+                </div>
+                <svg viewBox="0 0 320 90" style={{ width: '100%', height: '92px', display: 'block' }}>
+                  <defs>
+                    <linearGradient id="heroCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--profit)" stopOpacity="0.34" />
+                      <stop offset="100%" stopColor="var(--profit)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={activeHero.areaPath} fill="url(#heroCurveGrad)" />
+                  <path d={activeHero.curvePath} fill="none" stroke="var(--profit)" strokeWidth="2.4" />
+                </svg>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--muted)' }}>
+                <span>Statutory Charges Tracked: <strong style={{ color: 'var(--warning)' }}>{activeHero.charges}</strong></span>
+                <a href="#tour" style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}>See Full Screens ↓</a>
+              </div>
             </div>
           </div>
         </section>
 
         {/* Interactive Software Tour */}
-        <section id="tour" style={{ maxWidth: '1140px', margin: '0 auto', padding: '40px 20px 54px' }}>
+        <section id="tour" style={{ maxWidth: '1140px', margin: '0 auto', padding: '44px 20px 54px' }}>
           <div style={{ textAlign: 'center', marginBottom: '22px' }}>
             <h2 style={{ fontSize: '1.7rem', fontWeight: 800, margin: '0 0 8px', color: 'var(--text)' }}>
               Interactive Software Tour
@@ -490,7 +578,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </p>
           </div>
 
-          {/* Tour Tabs */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '18px' }}>
             {TOUR_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -510,7 +597,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             })}
           </div>
 
-          {/* Terminal Preview Frame */}
           <div
             className="glass-card"
             style={{
@@ -521,7 +607,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               boxShadow: 'var(--shadow-lg)',
             }}
           >
-            {/* Window Top Bar */}
             <div
               style={{
                 display: 'flex',
@@ -553,8 +638,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               </div>
             </div>
 
-            {/* Tour Body: Left explanation + Right actual screenshot */}
             <div
+              key={activeTour.id}
+              className="tdp-fade-in"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
@@ -597,7 +683,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 </button>
               </div>
 
-              {/* Actual Software Screenshot Preview */}
               <div
                 style={{
                   borderRadius: '12px',
@@ -644,7 +729,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             {HOW_IT_WORKS.map((item) => (
               <div
                 key={item.step}
-                className="glass-card"
+                className="glass-card tdp-hover-card"
                 style={{ padding: '22px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)' }}
               >
                 <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--profit)', fontFamily: 'var(--font-mono)', marginBottom: '8px' }}>
@@ -663,34 +748,58 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         {/* Interactive Brokerage & Break-Even Mini Calculator */}
         <LandingBrokerageCalculator />
 
-        {/* Features */}
+        {/* Bento Grid Features */}
         <section id="features" style={{ maxWidth: '1120px', margin: '0 auto', padding: '16px 20px 52px' }}>
           <h2 style={{ textAlign: 'center', fontSize: '1.65rem', fontWeight: 800, marginBottom: '26px', color: 'var(--text)' }}>
             Everything Serious Traders Track Daily
           </h2>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '16px',
-            }}
-          >
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="glass-card"
-                style={{
-                  padding: '20px',
-                  borderRadius: '14px',
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface)',
-                }}
-              >
-                <div style={{ color: 'var(--accent)', marginBottom: '10px' }}>{f.icon}</div>
-                <h3 style={{ fontSize: '1.02rem', fontWeight: 700, margin: '0 0 8px', color: 'var(--text)' }}>{f.title}</h3>
-                <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--muted)' }}>{f.desc}</p>
+          <div className="tdp-bento-grid">
+            <div className="glass-card tdp-hover-card tdp-bento-span-2" style={{ padding: '22px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+              <div style={{ color: 'var(--accent)', marginBottom: '10px' }}><Calculator size={20} /></div>
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 700, margin: '0 0 8px', color: 'var(--text)' }}>Indian Tax &amp; Advance Tax Engine</h3>
+              <p style={{ margin: '0 0 14px', fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--muted)' }}>
+                Automatic FY-wise STCG (111A), LTCG (112A), F&amp;O turnover, STT, stamp duty, SEBI fees, and 15 Jun / 15 Sep / 15 Dec / 15 Mar advance tax schedule ready for your CA.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', fontSize: '0.74rem' }}>
+                {['15 Jun • 15%', '15 Sep • 45%', '15 Dec • 75%', '15 Mar • 100%'].map((q) => (
+                  <div key={q} style={{ padding: '7px 8px', borderRadius: '8px', background: 'var(--surface-elevated)', border: '1px solid var(--border)', textAlign: 'center', fontWeight: 600, color: 'var(--text)' }}>
+                    {q}
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            <div className="glass-card tdp-hover-card" style={{ padding: '22px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+              <div style={{ color: 'var(--profit)', marginBottom: '10px' }}><TrendingUp size={20} /></div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 8px', color: 'var(--text)' }}>Multi-Account Analytics</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--muted)' }}>
+                Track Equity, F&amp;O, Commodity &amp; Currency trades across multiple accounts with clean net P&amp;L and equity curves.
+              </p>
+            </div>
+
+            <div className="glass-card tdp-hover-card" style={{ padding: '22px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+              <div style={{ color: 'var(--warning)', marginBottom: '10px' }}><BookOpenCheck size={20} /></div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 8px', color: 'var(--text)' }}>Psychology &amp; Mistakes Audit</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--muted)' }}>
+                Log trade setups, emotional state, weekly reviews, and mistake leakage to protect discipline and capital.
+              </p>
+            </div>
+
+            <div className="glass-card tdp-hover-card" style={{ padding: '22px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+              <div style={{ color: 'var(--accent)', marginBottom: '10px' }}><Layers size={20} /></div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 8px', color: 'var(--text)' }}>Ledger &amp; Holdings</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--muted)' }}>
+                Reconcile contract notes, manage bank ledger &amp; capital adjustments, and track manual investment holdings.
+              </p>
+            </div>
+
+            <div className="glass-card tdp-hover-card" style={{ padding: '22px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)' }}>
+              <div style={{ color: 'var(--profit)', marginBottom: '10px' }}><ShieldCheck size={20} /></div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 8px', color: 'var(--text)' }}>Zero Data Lock-In</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--muted)' }}>
+                Row-level isolated cloud storage with instant JSON backup and 90-day post-expiry read-only retention.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -739,7 +848,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           >
             {/* Free */}
             <div
-              className="glass-card"
+              className="glass-card tdp-hover-card"
               style={{
                 padding: '24px',
                 borderRadius: '16px',
@@ -771,7 +880,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
             {/* Pro */}
             <div
-              className="glass-card"
+              className="glass-card tdp-hover-card"
               style={{
                 padding: '24px',
                 borderRadius: '16px',
@@ -835,8 +944,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)' }}>
-                Clear Data Retention &amp; User Agreement
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <Lock size={17} color="var(--profit)" /> Clear Data Retention &amp; User Agreement
               </h3>
               <button
                 type="button"
@@ -849,19 +958,19 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', fontSize: '0.86rem' }}>
               <div style={{ padding: '12px', borderRadius: '10px', background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}>
-                <strong style={{ color: 'var(--profit)' }}>Active / 30-Day Trial</strong>
+                <strong style={{ color: 'var(--profit)' }}>1. Active / 30-Day Trial</strong>
                 <p style={{ margin: '6px 0 0', color: 'var(--muted)', lineHeight: 1.5 }}>
                   Full cloud sync across devices for all your trades, notes, ledger &amp; tax summaries.
                 </p>
               </div>
               <div style={{ padding: '12px', borderRadius: '10px', background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}>
-                <strong style={{ color: 'var(--warning)' }}>90-Day Post-Expiry Grace Window</strong>
+                <strong style={{ color: 'var(--warning)' }}>2. 90-Day Post-Expiry Grace</strong>
                 <p style={{ margin: '6px 0 0', color: 'var(--muted)', lineHeight: 1.5 }}>
                   If you leave or your plan expires, your cloud data stays safe in read-only mode for <strong>90 days</strong> with instant JSON export.
                 </p>
               </div>
               <div style={{ padding: '12px', borderRadius: '10px', background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}>
-                <strong style={{ color: 'var(--accent)' }}>After 90 Days Inactivity</strong>
+                <strong style={{ color: 'var(--accent)' }}>3. After 90 Days Inactivity</strong>
                 <p style={{ margin: '6px 0 0', color: 'var(--muted)', lineHeight: 1.5 }}>
                   Email reminders are sent 30 days &amp; 7 days prior. Inactive expired accounts are cleaned up after 90 days to keep database storage fast.
                 </p>
