@@ -4,6 +4,9 @@ import {
   computeAdminMetrics,
   extendCustomerSubscription,
   isAdminUser,
+  isOwnerCustomer,
+  getRetentionDaysRemaining,
+  resetCustomerTrial,
 } from '../adminSaaS';
 
 describe('adminSaaS helpers', () => {
@@ -36,5 +39,22 @@ describe('adminSaaS helpers', () => {
     expect(isAdminUser({ email: 'jatharsachin@gmail.com' })).toBe(true);
     expect(isAdminUser({ email: 'random@example.com', app_metadata: { role: 'admin' } })).toBe(true);
     expect(isAdminUser({ email: 'random@example.com' })).toBe(false);
+  });
+
+  it('protects owner customer and computes 90-day retention & trial reset', () => {
+    const state = getDefaultAdminSaaSState();
+    const owner = state.customers[0];
+    const expired = state.customers.find((c) => c.status === 'expired')!;
+    expect(isOwnerCustomer(owner)).toBe(true);
+    expect(isOwnerCustomer(expired)).toBe(false);
+
+    const daysLeft = getRetentionDaysRemaining(expired);
+    expect(daysLeft).not.toBeNull();
+    expect(daysLeft!).toBeGreaterThanOrEqual(0);
+    expect(daysLeft!).toBeLessThanOrEqual(90);
+
+    const reset = resetCustomerTrial(expired, 30, Date.parse('2026-12-12T00:00:00Z'));
+    expect(reset.status).toBe('trialing');
+    expect(reset.trialEndsAt).toBe('2027-01-11T00:00:00.000Z');
   });
 });

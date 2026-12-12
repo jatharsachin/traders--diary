@@ -2,6 +2,28 @@ import { SAAS_PLANS, type PlanTier, type SubscriptionStatus } from './subscripti
 
 export const ADMIN_SAAS_STORAGE_KEY = 'tdp_admin_saas_state';
 
+export type AdminAuditCategory = 'Customer' | 'Coupon' | 'Payment' | 'Announcement' | 'Pricing' | 'Database' | 'Inquiry';
+
+export interface AdminAuditLogRecord {
+  id: string;
+  timestamp: string;
+  adminEmail: string;
+  category: AdminAuditCategory;
+  target: string;
+  actionSummary: string;
+  reasonNote: string;
+}
+
+export interface AdminInquiryRecord {
+  id: string;
+  name: string;
+  email: string;
+  tradingStyle: string;
+  message: string;
+  createdAt: string;
+  status: 'New' | 'Replied' | 'Resolved';
+}
+
 export interface AdminCustomerRecord {
   userId: string;
   email: string;
@@ -13,6 +35,7 @@ export interface AdminCustomerRecord {
   currentPeriodEnd: string | null;
   isBlocked: boolean;
   joinedAt: string;
+  accountCount?: number;
 }
 
 export interface AdminCouponRecord {
@@ -60,7 +83,11 @@ export interface AdminSaaSState {
   payments: AdminPaymentRecord[];
   announcements: AdminAnnouncementRecord[];
   pricing: AdminPricingConfig;
+  auditLogs: AdminAuditLogRecord[];
+  inquiries: AdminInquiryRecord[];
 }
+
+const OWNER_EMAILS = ['jathar.sachin30@gmail.com', 'jatharsachin@gmail.com', 'sachinjathar@gmail.com'];
 
 export function isAdminUser(user: { email?: string | null; app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null | undefined): boolean {
   if (!user) return false;
@@ -70,8 +97,22 @@ export function isAdminUser(user: { email?: string | null; app_metadata?: Record
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  const defaultOwners = ['jathar.sachin30@gmail.com', 'jatharsachin@gmail.com', 'sachinjathar@gmail.com'];
-  return [...defaultOwners, ...configured].includes(email);
+  return [...OWNER_EMAILS, ...configured].includes(email);
+}
+
+export function isOwnerCustomer(customer: Pick<AdminCustomerRecord, 'email' | 'fullName'>): boolean {
+  const email = customer.email.trim().toLowerCase();
+  return OWNER_EMAILS.includes(email) || customer.fullName.toLowerCase().includes('(owner)');
+}
+
+export function getRetentionDaysRemaining(customer: Pick<AdminCustomerRecord, 'status' | 'trialEndsAt' | 'currentPeriodEnd'>, nowMs: number = Date.now()): number | null {
+  if (customer.status !== 'expired' && customer.status !== 'cancelled') return null;
+  const refDate = customer.currentPeriodEnd || customer.trialEndsAt;
+  if (!refDate) return 90;
+  const parsed = Date.parse(refDate);
+  if (!Number.isFinite(parsed)) return 90;
+  const daysElapsed = Math.max(0, Math.floor((nowMs - parsed) / (1000 * 60 * 60 * 24)));
+  return Math.max(0, 90 - daysElapsed);
 }
 
 export function getDefaultAdminSaaSState(): AdminSaaSState {
@@ -81,7 +122,7 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
     customers: [
       {
         userId: 'sample-owner-1',
-        email: 'jatharsachin@gmail.com',
+        email: 'jathar.sachin30@gmail.com',
         fullName: 'Sachin Jathar (Owner)',
         plan: 'pro',
         status: 'active',
@@ -90,6 +131,7 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
         currentPeriodEnd: new Date(now + 365 * dayMs).toISOString(),
         isBlocked: false,
         joinedAt: new Date(now - 90 * dayMs).toISOString(),
+        accountCount: 3,
       },
       {
         userId: 'sample-trial-2',
@@ -102,6 +144,7 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
         currentPeriodEnd: null,
         isBlocked: false,
         joinedAt: new Date(now - 6 * dayMs).toISOString(),
+        accountCount: 1,
       },
       {
         userId: 'sample-paid-3',
@@ -114,6 +157,7 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
         currentPeriodEnd: new Date(now + 65 * dayMs).toISOString(),
         isBlocked: false,
         joinedAt: new Date(now - 45 * dayMs).toISOString(),
+        accountCount: 2,
       },
       {
         userId: 'sample-expired-4',
@@ -122,10 +166,11 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
         plan: 'free',
         status: 'expired',
         billingCycle: null,
-        trialEndsAt: new Date(now - 5 * dayMs).toISOString(),
+        trialEndsAt: new Date(now - 26 * dayMs).toISOString(),
         currentPeriodEnd: null,
         isBlocked: false,
-        joinedAt: new Date(now - 35 * dayMs).toISOString(),
+        joinedAt: new Date(now - 56 * dayMs).toISOString(),
+        accountCount: 1,
       },
     ],
     coupons: [
@@ -153,7 +198,7 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
       },
       {
         id: 'pay-2',
-        userEmail: 'jatharsachin@gmail.com',
+        userEmail: 'jathar.sachin30@gmail.com',
         razorpayPaymentId: 'pay_RzpDemo002',
         amountInr: 1499,
         plan: 'pro',
@@ -170,6 +215,18 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
       freeMaxMonthlyTrades: SAAS_PLANS.free.maxMonthlyTrades,
       freeMaxBrokerAccounts: SAAS_PLANS.free.maxBrokerAccounts,
     },
+    auditLogs: [],
+    inquiries: [
+      {
+        id: 'inq-1',
+        name: 'Vikram Joshi',
+        email: 'vikram.trades@example.com',
+        tradingStyle: 'Option Spread Seller',
+        message: 'Does the Quarterly Pro plan include hedged spread grouping and FY tax reports?',
+        createdAt: new Date(now - 2 * dayMs).toISOString(),
+        status: 'New',
+      },
+    ],
   };
 }
 
@@ -186,6 +243,8 @@ export function loadAdminSaaSState(): AdminSaaSState {
       payments: Array.isArray(parsed.payments) ? parsed.payments : defaults.payments,
       announcements: Array.isArray(parsed.announcements) ? parsed.announcements : defaults.announcements,
       pricing: parsed.pricing ? { ...defaults.pricing, ...parsed.pricing } : defaults.pricing,
+      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : defaults.auditLogs,
+      inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : defaults.inquiries,
     };
   } catch {
     return getDefaultAdminSaaSState();
@@ -254,5 +313,38 @@ export function extendCustomerSubscription(
     status: plan === 'pro' ? 'active' : 'expired',
     billingCycle: plan === 'pro' ? (daysToAdd >= 300 ? 'yearly' : 'quarterly') : null,
     currentPeriodEnd: plan === 'pro' ? nextEnd : null,
+  };
+}
+
+export function resetCustomerTrial(
+  customer: AdminCustomerRecord,
+  trialDays: number = 30,
+  nowMs: number = Date.now()
+): AdminCustomerRecord {
+  return {
+    ...customer,
+    plan: 'free',
+    status: 'trialing',
+    billingCycle: null,
+    trialEndsAt: new Date(nowMs + trialDays * 24 * 60 * 60 * 1000).toISOString(),
+    currentPeriodEnd: null,
+  };
+}
+
+export function createAuditLogEntry(
+  adminEmail: string,
+  category: AdminAuditCategory,
+  target: string,
+  actionSummary: string,
+  reasonNote: string
+): AdminAuditLogRecord {
+  return {
+    id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    adminEmail,
+    category,
+    target,
+    actionSummary,
+    reasonNote,
   };
 }

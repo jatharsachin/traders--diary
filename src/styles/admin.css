@@ -1,0 +1,132 @@
+/* TradeDiary Pro — Super Admin Panel Unified Boxed Input & Layout System (Dark & Light Parity) */
+
+.tdp-admin-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.tdp-admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tdp-admin-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+.tdp-boxed-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.tdp-boxed-wrap:hover {
+  border-color: var(--border-strong);
+}
+
+.tdp-boxed-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+  background: var(--surface);
+}
+
+.tdp-boxed-wrap.has-error {
+  border-color: var(--loss);
+}
+
+.tdp-boxed-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-family: inherit;
+  padding: 8px 0;
+}
+
+.tdp-boxed-input::placeholder {
+  color: var(--dim);
+}
+
+.tdp-boxed-select {
+  width: 100%;
+  min-height: 41px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tdp-boxed-select:hover {
+  border-color: var(--border-strong);
+}
+
+.tdp-boxed-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.tdp-boxed-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tdp-boxed-textarea:hover {
+  border-color: var(--border-strong);
+}
+
+.tdp-boxed-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+  background: var(--surface);
+}
+
+.tdp-boxed-affix {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.tdp-admin-error {
+  font-size: 0.74rem;
+  color: var(--loss);
+}
+
+.tdp-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
