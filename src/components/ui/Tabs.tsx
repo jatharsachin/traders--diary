@@ -1,3 +1,4 @@
+import { slideSelection } from '../../utils/motion';
 import React from 'react';
 
 export interface TabOption<T extends string = string> {
@@ -26,6 +27,7 @@ export function Tabs<T extends string = string>({
           key={opt.id}
           type="button"
           role="tab"
+          ref={value === opt.id ? slideSelection : undefined} data-slide="soft"
           aria-selected={value === opt.id}
           className="tdp-tab-btn"
           onClick={() => onChange(opt.id)}

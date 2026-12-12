@@ -1,4 +1,4 @@
-import { exitDialog } from '../utils/motion';
+import { exitDialog, slideSelection } from '../utils/motion';
 import { TradeOptionEditor, useTradeChoices } from './ui/TradeOptionEditor';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -2473,6 +2473,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
                       <button
                         type="button"
                         key={emo.value}
+                        ref={isSelected ? slideSelection : undefined}
                         onClick={() => setFormData((prev) => ({ ...prev, emotion: emo.value }))}
                         className="btn"
                         style={{

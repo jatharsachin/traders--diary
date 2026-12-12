@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { useState, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTradeStore } from '../store/useTradeStore';
@@ -594,6 +595,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
           return (
             <button
               key={tab.id}
+              ref={active ? slideSelection : undefined} data-slide="soft"
               onClick={() => setSubTab(tab.id as typeof subTab)}
               style={{
                 display: 'flex',

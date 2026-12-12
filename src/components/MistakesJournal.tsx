@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { filterTradesByFY, formatLocalYYYYMMDD } from '../utils/fyHelper';
@@ -442,6 +443,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
               <button
                 type="button"
                 role="tab"
+                ref={mistakeChartMetric === 'count' ? slideSelection : undefined} data-slide="soft"
                 aria-selected={mistakeChartMetric === 'count'}
                 className="tdp-tab-btn"
                 onClick={() => setMistakeChartMetric('count')}
@@ -451,6 +453,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
               <button
                 type="button"
                 role="tab"
+                ref={mistakeChartMetric === 'loss' ? slideSelection : undefined} data-slide="soft"
                 aria-selected={mistakeChartMetric === 'loss'}
                 className="tdp-tab-btn"
                 onClick={() => setMistakeChartMetric('loss')}
@@ -626,6 +629,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
         {/* Quick Filter Pills */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
           <button
+            ref={typeFilter === 'all' ? slideSelection : undefined}
             onClick={() => setTypeFilter('all')}
             className="btn"
             style={{
@@ -642,6 +646,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
           </button>
 
           <button
+            ref={typeFilter === 'notes' ? slideSelection : undefined}
             onClick={() => setTypeFilter('notes')}
             className="btn"
             style={{
@@ -658,6 +663,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
           </button>
 
           <button
+            ref={typeFilter === 'losses' ? slideSelection : undefined}
             onClick={() => setTypeFilter('losses')}
             className="btn"
             style={{

@@ -1,4 +1,4 @@
-import { slideSelection } from '../utils/motion';
+import { exitMenu, slideSelection } from '../utils/motion';
 import { WidgetBoard } from './dashboard/WidgetBoard';
 import { PerformanceAnalytics } from './dashboard/PerformanceAnalytics';
 import { useState, useEffect, useMemo } from 'react';
@@ -1696,8 +1696,8 @@ export function Dashboard({
               <span>Reports</span>
             </button>
             {isReportsMenuOpen && (
-              <div
-                className="glass-card"
+              <div ref={exitMenu}
+                className="glass-card motion-menu"
                 style={{
                   position: 'absolute',
                   top: '36px',

@@ -1,4 +1,4 @@
-import { exitDialog } from '../utils/motion';
+import { exitDialog, slideSelection } from '../utils/motion';
 import { formatLocalYYYYMMDD } from '../utils/fyHelper';
 import React, { useState } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
@@ -498,10 +498,10 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
 
           {/* Subtabs active vs closed */}
           <div style={{ display: 'flex', gap: '14px', borderBottom: '1px solid var(--border-color)', marginBottom: '16px' }}>
-            <button onClick={() => setLedgerSubTab('active')} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'active' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
+            <button ref={ledgerSubTab === 'active' ? slideSelection : undefined} data-slide="line" onClick={() => setLedgerSubTab('active')} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'active' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
               Active Holdings ({activeInvestments.length})
             </button>
-            <button onClick={() => setLedgerSubTab('exited')} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'exited' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'exited' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
+            <button ref={ledgerSubTab === 'exited' ? slideSelection : undefined} data-slide="line" onClick={() => setLedgerSubTab('exited')} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'exited' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'exited' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
               Closed Portfolio ({exitedInvestments.length})
             </button>
           </div>

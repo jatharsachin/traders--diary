@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { useState, useMemo } from 'react';
 import { 
   Rocket, 
@@ -285,6 +286,7 @@ export function Help() {
               return (
                 <button 
                   key={sec.id}
+                  ref={isActive ? slideSelection : undefined}
                   onClick={() => setActiveSection(sec.id)}
                   className={`sidebar-tab-btn ${isActive ? 'active' : ''}`}
                   style={{ 

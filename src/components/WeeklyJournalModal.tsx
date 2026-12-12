@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { useState, useEffect, useMemo } from 'react';
 import { 
   Save, Star, Calendar, CheckCircle2, AlertTriangle, Target, 
@@ -371,6 +372,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
         }}>
           <button
             type="button"
+            ref={activeTab === 'notes' ? slideSelection : undefined} data-slide="line"
             onClick={() => setActiveTab('notes')}
             style={{
               padding: '8px 16px',
@@ -402,6 +404,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
 
           <button
             type="button"
+            ref={activeTab === 'reflection' ? slideSelection : undefined} data-slide="line"
             onClick={() => setActiveTab('reflection')}
             style={{
               padding: '8px 16px',
@@ -489,6 +492,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
+                    ref={feedFilter === 'all' ? slideSelection : undefined}
                     onClick={() => setFeedFilter('all')}
                     className="btn"
                     style={{
@@ -506,6 +510,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
 
                   <button
                     type="button"
+                    ref={feedFilter === 'notes' ? slideSelection : undefined}
                     onClick={() => setFeedFilter('notes')}
                     className="btn"
                     style={{
@@ -523,6 +528,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
 
                   <button
                     type="button"
+                    ref={feedFilter === 'mistakes' ? slideSelection : undefined}
                     onClick={() => setFeedFilter('mistakes')}
                     className="btn"
                     style={{
@@ -540,6 +546,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
 
                   <button
                     type="button"
+                    ref={feedFilter === 'losses' ? slideSelection : undefined}
                     onClick={() => setFeedFilter('losses')}
                     className="btn"
                     style={{

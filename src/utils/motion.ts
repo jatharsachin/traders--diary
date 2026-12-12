@@ -18,9 +18,18 @@ export function installMotion() {
       button.style.setProperty('--shine-y', (event.clientY - rect.top) + 'px');
     });
   }
+  // Native picker keys (including Escape and type-ahead) belong to the picker,
+  // not the surrounding dialog or the app's window-level shortcuts.
+  function protectPicker(event: KeyboardEvent) {
+    if (event.target instanceof Element && event.target.closest('select:open')) {
+      event.stopPropagation();
+    }
+  }
+  if (CSS.supports('selector(select:open)')) document.addEventListener('keydown', protectPicker, true);
   document.addEventListener('pointermove', follow, { passive: true });
   return () => {
     cancelAnimationFrame(frame);
+    document.removeEventListener('keydown', protectPicker, true);
     document.removeEventListener('pointermove', follow);
   };
 }
@@ -39,9 +48,18 @@ export function slideSelection(button: HTMLButtonElement | null) {
   button.style.setProperty('--from-x', (a.left - b.left) + 'px');
   button.style.setProperty('--from-y', (a.top - b.top) + 'px');
   button.style.setProperty('--from-width', String(a.width / b.width));
+  // Reuse each control's own fill, including profit/loss and neutral filters.
+  const fill = button.style.backgroundColor || button.style.background;
+  if (fill) button.style.setProperty('--pill-fill', fill);
+  if (button.style.color) button.style.setProperty('--pill-ink', button.style.color);
   button.classList.add('motion-slide');
-  const clear = () => button.classList.remove('motion-slide');
-  const timer = window.setTimeout(clear, 390);
+  const clear = () => {
+    button.classList.remove('motion-slide');
+    for (const key of ['--pill-fill', '--pill-ink', '--from-x', '--from-y', '--from-width']) {
+      button.style.removeProperty(key);
+    }
+  };
+  const timer = window.setTimeout(clear, 445);
   return () => { clearTimeout(timer); clear(); };
 }
 

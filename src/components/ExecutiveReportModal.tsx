@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { useState, useMemo } from 'react';
 import { Download, Printer, Eye, EyeOff, ShieldCheck, Sparkles, Award } from 'lucide-react';
 import { Modal } from './ui/Modal';
@@ -207,6 +208,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
             <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', fontWeight: 600 }}>Period:</span>
             <div style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.05)', padding: '3px', borderRadius: '8px' }}>
               <button
+                ref={periodFilter === 'fy' ? slideSelection : undefined}
                 onClick={() => setPeriodFilter('fy')}
                 className={`btn ${periodFilter === 'fy' ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '4px 10px', fontSize: '0.72rem', border: 'none' }}
@@ -214,6 +216,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                 Active FY ({selectedFY})
               </button>
               <button
+                ref={periodFilter === 'month' ? slideSelection : undefined}
                 onClick={() => setPeriodFilter('month')}
                 className={`btn ${periodFilter === 'month' ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '4px 10px', fontSize: '0.72rem', border: 'none' }}
@@ -221,6 +224,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                 Current Month
               </button>
               <button
+                ref={periodFilter === 'week' ? slideSelection : undefined}
                 onClick={() => setPeriodFilter('week')}
                 className={`btn ${periodFilter === 'week' ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '4px 10px', fontSize: '0.72rem', border: 'none' }}
@@ -228,6 +232,7 @@ export function ExecutiveReportModal({ isOpen, onClose }: ExecutiveReportModalPr
                 Current Week
               </button>
               <button
+                ref={periodFilter === 'all' ? slideSelection : undefined}
                 onClick={() => setPeriodFilter('all')}
                 className={`btn ${periodFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '4px 10px', fontSize: '0.72rem', border: 'none' }}

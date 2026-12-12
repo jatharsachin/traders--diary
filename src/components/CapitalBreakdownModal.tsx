@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import React, { useState } from 'react';
 import { Wallet, TrendingUp, ArrowDownLeft, ShieldCheck, Calendar, Receipt, ExternalLink } from 'lucide-react';
 import type { BrokerAccount, CapitalAdjustment, BankAccount } from '../types';
@@ -135,6 +136,7 @@ export const CapitalBreakdownModal: React.FC<CapitalBreakdownModalProps> = ({
         >
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
+              ref={activeSubTab === 'statement' ? slideSelection : undefined}
               onClick={() => setActiveSubTab('statement')}
               className={`nav-tab ${activeSubTab === 'statement' ? 'active' : ''}`}
               style={{ 
@@ -149,6 +151,7 @@ export const CapitalBreakdownModal: React.FC<CapitalBreakdownModalProps> = ({
               Date-wise Pocket Inflow Statement ({relevantAdjustments.length})
             </button>
             <button
+              ref={activeSubTab === 'overview' ? slideSelection : undefined}
               onClick={() => setActiveSubTab('overview')}
               className={`nav-tab ${activeSubTab === 'overview' ? 'active' : ''}`}
               style={{ 

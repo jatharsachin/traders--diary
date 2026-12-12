@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { ThemeSwitch } from './ui/ThemeSwitch';
 import React, { useState, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
@@ -204,6 +205,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '4px', borderRadius: 'var(--radius-md)', background: 'var(--bg)', border: '1px solid var(--border)' }}>
               <button
                 type="button"
+                ref={view === 'signin' ? slideSelection : undefined} data-slide="soft"
                 onClick={() => { setError(null); setSuccessMessage(null); setView('signin'); }}
                 style={{
                   height: '32px',
@@ -220,6 +222,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }: AuthScr
               </button>
               <button
                 type="button"
+                ref={view === 'signup' ? slideSelection : undefined} data-slide="soft"
                 onClick={() => { setError(null); setSuccessMessage(null); setView('signup'); }}
                 style={{
                   height: '32px',

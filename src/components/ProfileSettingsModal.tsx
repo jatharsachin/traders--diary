@@ -1,4 +1,4 @@
-import { exitDialog } from '../utils/motion';
+import { exitDialog, slideSelection } from '../utils/motion';
 import React, { useState, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Broker, BrokerChargesConfig } from '../types';
@@ -625,6 +625,7 @@ export function ProfileSettingsModal({
             }}
           >
             <button 
+              ref={activeTab === 'profile' ? slideSelection : undefined}
               onClick={() => setActiveTab('profile')} 
               className={`btn ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
@@ -634,6 +635,7 @@ export function ProfileSettingsModal({
             </button>
 
             <button 
+              ref={activeTab === 'charges' ? slideSelection : undefined}
               onClick={() => setActiveTab('charges')} 
               className={`btn ${activeTab === 'charges' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
@@ -643,6 +645,7 @@ export function ProfileSettingsModal({
             </button>
 
             <button 
+              ref={activeTab === 'backup' ? slideSelection : undefined}
               onClick={() => setActiveTab('backup')} 
               className={`btn ${activeTab === 'backup' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
@@ -652,6 +655,7 @@ export function ProfileSettingsModal({
             </button>
 
             <button 
+              ref={activeTab === 'security' ? slideSelection : undefined}
               onClick={() => setActiveTab('security')} 
               className={`btn ${activeTab === 'security' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
@@ -661,6 +665,7 @@ export function ProfileSettingsModal({
             </button>
             <button 
               type="button"
+              ref={activeTab === 'data' ? slideSelection : undefined}
               onClick={() => setActiveTab('data')} 
               className={`btn ${activeTab === 'data' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
@@ -670,6 +675,7 @@ export function ProfileSettingsModal({
             </button>
             <button 
               type="button"
+              ref={activeTab === 'reference' ? slideSelection : undefined}
               onClick={() => setActiveTab('reference')} 
               className={`btn ${activeTab === 'reference' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
@@ -681,6 +687,7 @@ export function ProfileSettingsModal({
             <div style={{ flexGrow: 1 }} />
 
             <button 
+              ref={activeTab === 'danger' ? slideSelection : undefined}
               onClick={() => setActiveTab('danger')} 
               className={`btn ${activeTab === 'danger' ? 'btn-danger' : 'btn-secondary'}`}
               style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px', color: activeTab === 'danger' ? '#fff' : 'var(--color-loss)' }}

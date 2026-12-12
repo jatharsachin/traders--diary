@@ -1,4 +1,4 @@
-import { exitDialog } from '../utils/motion';
+import { exitDialog, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -434,6 +434,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
           }}>
             <button
               type="button"
+              ref={statusFilter === 'ALL' ? slideSelection : undefined}
               onClick={() => setStatusFilter('ALL')}
               style={{
                 padding: '5px 12px',
@@ -450,6 +451,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
             </button>
             <button
               type="button"
+              ref={statusFilter === 'PENDING' ? slideSelection : undefined}
               onClick={() => setStatusFilter('PENDING')}
               style={{
                 padding: '5px 12px',
@@ -466,6 +468,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
             </button>
             <button
               type="button"
+              ref={statusFilter === 'RECONCILED' ? slideSelection : undefined}
               onClick={() => setStatusFilter('RECONCILED')}
               style={{
                 padding: '5px 12px',

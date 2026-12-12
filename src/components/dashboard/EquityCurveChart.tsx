@@ -228,6 +228,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
             return (
               <button
                 key={range}
+                ref={isSelected ? slideSelection : undefined} data-slide="soft"
                 type="button"
                 onClick={() => setTimeRange(range)}
                 style={{
