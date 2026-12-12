@@ -50,8 +50,9 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
           flexDirection: 'column',
           overflow: 'hidden',
           borderRadius: '16px',
-          border: '1px solid var(--border-color)',
-          background: 'var(--bg-card)',
+          border: '1px solid var(--border-strong)',
+          background: 'var(--surface)',
+          color: 'var(--text)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -61,18 +62,18 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '16px 20px',
-            borderBottom: '1px solid var(--border-color)',
+            borderBottom: '1px solid var(--border)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, fontSize: '1.05rem' }}>
-            <span style={{ color: 'var(--accent-primary)' }}>{meta.icon}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, fontSize: '1.05rem', color: 'var(--text)' }}>
+            <span style={{ color: 'var(--accent)' }}>{meta.icon}</span>
             <span>{meta.title}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close legal document"
-            className="btn-secondary"
+            className="btn btn-secondary"
             style={{ padding: '6px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
             <X size={16} />
@@ -85,8 +86,8 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
             gap: '8px',
             flexWrap: 'wrap',
             padding: '10px 20px',
-            borderBottom: '1px solid var(--border-color)',
-            background: 'var(--bg-secondary)',
+            borderBottom: '1px solid var(--border)',
+            background: 'var(--surface-elevated)',
           }}
         >
           {(Object.keys(DOC_META) as LegalDocType[]).map((docKey) => (
@@ -94,7 +95,7 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
               key={docKey}
               type="button"
               onClick={() => onSelectDoc(docKey)}
-              className={activeDoc === docKey ? 'btn-primary' : 'btn-secondary'}
+              className={activeDoc === docKey ? 'btn btn-primary' : 'btn btn-secondary'}
               style={{ fontSize: '0.8rem', padding: '5px 10px' }}
             >
               {DOC_META[docKey].title}
@@ -108,7 +109,7 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
             overflowY: 'auto',
             fontSize: '0.92rem',
             lineHeight: 1.65,
-            color: 'var(--text-primary)',
+            color: 'var(--text)',
           }}
         >
           {activeDoc === 'privacy' && (
@@ -180,24 +181,24 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
                 is active, when it expires, or when you leave the platform.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 700 }}>1. ACTIVE / TRIAL PERIOD</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--profit)', fontWeight: 700 }}>1. ACTIVE / TRIAL PERIOD</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>Full Cloud Storage</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
                     During your 30-day free trial or active Quarterly/Yearly Pro plan, all trades, notes, and ledger records stay synced in the cloud.
                   </div>
                 </div>
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.75rem', color: '#f59e0b', fontWeight: 700 }}>2. POST-EXPIRY GRACE WINDOW</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 700 }}>2. POST-EXPIRY GRACE WINDOW</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>90 Days Read-Only Retention</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
                     After leaving or plan expiry, your data remains preserved for 90 days in read-only mode so you can review and download your full JSON backup anytime.
                   </div>
                 </div>
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.75rem', color: '#38bdf8', fontWeight: 700 }}>3. AFTER 90 DAYS INACTIVITY</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>3. AFTER 90 DAYS INACTIVITY</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>Reminder + Cloud Cleanup</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
                     Email reminders are sent 30 days &amp; 7 days before cleanup. After 90 days of expiry without renewal or login, inactive cloud records may be purged to keep servers fast.
                   </div>
                 </div>
@@ -239,8 +240,8 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <h4 style={{ margin: '4px 0 0' }}>Customer Support, Billing &amp; Grievance Desk</h4>
               <p>
-                TradeDiary Pro provides dedicated support for account security (including 2FA recovery), Razorpay
-                billing/refund inquiries, data export requests, and technical assistance.
+                TradeDiary Pro provides dedicated support for account access, Razorpay billing/refund inquiries,
+                data export requests, and technical assistance.
               </p>
               <div
                 style={{
@@ -249,24 +250,24 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
                   gap: '12px',
                 }}
               >
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Primary Support Email</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Primary Support Email</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>support@tradediarypro.in</div>
                 </div>
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Support Hours (IST)</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Support Hours (IST)</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>Mon–Sat, 10:00 AM – 6:00 PM</div>
                 </div>
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Response SLA</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Response SLA</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>Within 24 Business Hours</div>
                 </div>
-                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Grievance Resolution</div>
+                <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Grievance Resolution</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>Within 3–5 Business Days</div>
                 </div>
               </div>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
+              <p style={{ color: 'var(--muted)', fontSize: '0.85rem', margin: 0 }}>
                 For faster resolution on payment or refund queries, please include your registered email address,
                 transaction date, and Razorpay Payment ID.
               </p>
