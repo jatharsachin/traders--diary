@@ -961,9 +961,16 @@ export default function App() {
                   </div>
                 )}
                 {!sidebarCompact && (
-                  <span style={{ color: 'var(--text-main)', fontFamily: 'var(--font-sidebar)', fontWeight: 700, fontSize: '0.78rem', letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '75px' }}>
-                    {userName || 'Sachin'}
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, maxWidth: '120px' }}>
+                    <span style={{ color: 'var(--text-main)', fontFamily: 'var(--font-sidebar)', fontWeight: 700, fontSize: '0.78rem', letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {userName || sessionUser?.email?.split('@')[0] || 'Trader'}
+                    </span>
+                    {sessionUser?.email && (
+                      <span title={sessionUser.email} style={{ color: 'var(--muted)', fontSize: '0.66rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {sessionUser.email}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -973,12 +980,12 @@ export default function App() {
                   ref={exitMenu} className="glass-card motion-menu motion-bottom"
                   style={{ 
                     position: 'absolute', 
-                    left: sidebarCompact ? '40px' : 'auto',
-                    right: sidebarCompact ? 'auto' : '0px',
-                    bottom: sidebarCompact ? '0px' : '40px',
-                    width: '150px', 
+                    left: sidebarCompact ? '40px' : '0px',
+                    right: 'auto',
+                    bottom: sidebarCompact ? '0px' : '46px',
+                    width: '230px', 
                     zIndex: 2000, 
-                    padding: '4px',
+                    padding: '8px',
                     boxShadow: 'var(--shadow-glow)',
                     border: '1.5px solid var(--border-color-active)',
                     display: 'flex',
@@ -987,6 +994,16 @@ export default function App() {
                     background: 'var(--bg-tooltip-opaque)'
                   }}
                 >
+                  <div style={{ padding: '6px 8px 8px', borderBottom: '1px solid var(--border)', marginBottom: '2px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {userName || sessionUser?.email?.split('@')[0] || 'Trader'}
+                    </div>
+                    {sessionUser?.email && (
+                      <div style={{ fontSize: '0.72rem', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={sessionUser.email}>
+                        {sessionUser.email}
+                      </div>
+                    )}
+                  </div>
                   <button
                     onClick={() => {
                       setIsProfileSettingsOpen(true);
@@ -1266,9 +1283,16 @@ export default function App() {
                       </div>
                     )}
                   </span>
-                  <strong style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.92rem' }}>
-                    {userName || 'Sachin'}
-                  </strong>
+                  <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, maxWidth: '170px' }}>
+                    <strong style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {userName || sessionUser?.email?.split('@')[0] || 'Trader'}
+                    </strong>
+                    {sessionUser?.email && (
+                      <span title={sessionUser.email} style={{ fontSize: '0.7rem', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {sessionUser.email}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Glassmorphic Profile Menu Dropdown */}
@@ -1279,9 +1303,9 @@ export default function App() {
                       position: 'absolute', 
                       right: 0, 
                       top: '56px', 
-                      width: '180px', 
+                      width: '235px', 
                       zIndex: 2000, 
-                      padding: '6px',
+                      padding: '8px',
                       boxShadow: 'var(--shadow-glow)',
                       border: '1.5px solid var(--border-color-active)',
                       display: 'flex',
@@ -1290,6 +1314,16 @@ export default function App() {
                       background: 'var(--bg-tooltip-opaque)'
                     }}
                   >
+                    <div style={{ padding: '6px 8px 8px', borderBottom: '1px solid var(--border)', marginBottom: '2px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {userName || sessionUser?.email?.split('@')[0] || 'Trader'}
+                      </div>
+                      {sessionUser?.email && (
+                        <div style={{ fontSize: '0.72rem', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={sessionUser.email}>
+                          {sessionUser.email}
+                        </div>
+                      )}
+                    </div>
                     <button
                       onClick={() => {
                         setIsProfileSettingsOpen(true);
