@@ -122,7 +122,6 @@
   --transition-glass: var(--duration-normal) var(--ease-standard);
   --transition-ios-spring: var(--duration-normal) var(--ease-standard);
   --transition-ios-ease: var(--duration-normal) var(--ease-standard);
-  --transition-ios-bounce: var(--duration-normal) var(--ease-standard);
   --shadow-card: var(--shadow-sm);
   --shadow-glow: var(--shadow-md);
   --bg-tooltip-opaque: var(--surface-elevated);

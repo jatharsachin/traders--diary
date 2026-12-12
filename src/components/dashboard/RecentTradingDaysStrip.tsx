@@ -121,7 +121,7 @@ export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({
                 background: bgStyle,
                 border: `1.2px solid ${borderColor}`,
                 cursor: 'pointer',
-                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                transition: 'transform 220ms ease-out, box-shadow 220ms ease-out',
                 minWidth: '58px'
               }}
               onMouseEnter={(e) => {

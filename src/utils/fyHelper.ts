@@ -54,22 +54,31 @@ export function getCurrentLiveFY(): string {
   }
 }
 
-export function generateFinancialYears(pastYears: number = 2, futureYears: number = 2): string[] {
-  const currentLive = getCurrentLiveFY();
-  const match = currentLive.match(/FY (\d{4})/);
-  const currentStartYear = match ? parseInt(match[1], 10) : new Date().getFullYear();
-
-  const years: string[] = ['All'];
-  const minStartYear = Math.min(2024, currentStartYear - pastYears);
-  const maxStartYear = Math.max(2027, currentStartYear + futureYears);
-
-  for (let y = minStartYear; y <= maxStartYear; y++) {
-    years.push(`FY ${y}-${(y + 1).toString().slice(-2)}`);
+// Build the menu from unfiltered records so account and segment filters never hide a year.
+export function financialYearOptions(
+  groups: ReadonlyArray<ReadonlyArray<{ date: string; exitDate?: string }>>,
+  noteDates: string[],
+  reviewWeeks: string[],
+  current = getCurrentLiveFY(),
+): string[] {
+  const years = new Set([current]);
+  function include(date?: string) {
+    if (typeof date !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-\d{2}/.test(date)) return;
+    years.add(getFinancialYear(date));
   }
-  return years;
+  for (const group of groups) {
+    for (const record of group) {
+      include(record?.date);
+      include(record?.exitDate);
+    }
+  }
+  noteDates.forEach(include);
+  for (const week of reviewWeeks) {
+    const match = /^(\d{4})-W\d{2}$/.exec(week);
+    if (match) include(match[1] + '-04-01');
+  }
+  return ['All', ...Array.from(years).sort()];
 }
-
-export const FINANCIAL_YEARS: string[] = generateFinancialYears(2, 2);
 
 export function formatTimeToAMPM(timeStr: string): string {
   if (!timeStr) return '';

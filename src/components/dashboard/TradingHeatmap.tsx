@@ -302,7 +302,7 @@ export const TradingHeatmap: React.FC<TradingHeatmapProps> = ({
                             background: bgColor,
                             border: border,
                             cursor: 'pointer',
-                            transition: 'transform 0.1s ease'
+                            transition: 'transform 180ms ease-out, box-shadow 180ms ease-out'
                           }}
                           onClick={() => {
                             if (onOpenDayBookDate) {

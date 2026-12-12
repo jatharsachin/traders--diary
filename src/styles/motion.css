@@ -1,13 +1,15 @@
 /* Motion only. Keep the resting appearance in the existing theme styles. */
 @media screen and (prefers-reduced-motion: no-preference) {
   :root {
-    --motion-spring: cubic-bezier(.19, .93, .26, 1.16);
+    --menu-spring: cubic-bezier(.19, .93, .26, 1.16);
+    --tab-glide: 260ms cubic-bezier(.3, 0, .2, 1);
+    --hover-glide: 200ms cubic-bezier(.25, .65, .3, 1);
     --motion-ease: cubic-bezier(.2, .78, .24, 1);
   }
 
   :is(button.btn, button.tdp-btn, .sidebar-tab-btn, .segmented-control button, .trade-choice) {
-    transition: scale 350ms var(--motion-spring), background-color 150ms ease,
-      color 150ms ease, border-color 150ms ease, box-shadow 190ms ease;
+    transition: scale 350ms var(--motion-ease), background-color var(--hover-glide),
+      color var(--hover-glide), border-color var(--hover-glide), box-shadow var(--hover-glide);
   }
   :is(button.btn, button.tdp-btn, .sidebar-tab-btn, .segmented-control button, .trade-choice):enabled:active {
     scale: .955;
@@ -23,33 +25,44 @@
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: radial-gradient(68px circle at var(--shine-x, 50%) var(--shine-y, 50%),
-        color-mix(in srgb, currentColor 12%, transparent), transparent);
+      background-image: radial-gradient(68px circle, color-mix(in srgb, currentColor 12%, transparent), transparent);
+      background-size: 136px 136px;
+      background-repeat: no-repeat;
+      background-position: calc(var(--shine-x, 50%) - 68px) calc(var(--shine-y, 50%) - 68px);
       opacity: 0;
-      transition: opacity 200ms ease-out;
+      transition: opacity var(--hover-glide), background-position 95ms ease-out;
     }
     :is(button.btn, button.tdp-btn):enabled:hover::after { opacity: 1; }
-    .motion-dashboard :is([data-widget] > .glass-card, .dashboard-summary, .analytics) {
-      transition: translate 340ms var(--motion-spring), box-shadow 240ms ease, border-color 200ms ease;
+    :is(.glass-card, .card, .metric-card, .dashboard-card, .sub-card, .account-card,
+      .stat-card, .broker-card, .journal-pos-card, .rule-card, .journal-metric, .tdp-card) {
+      transition: border-color var(--hover-glide), box-shadow var(--hover-glide),
+        background-color var(--hover-glide), translate 240ms var(--motion-ease);
     }
-    .motion-dashboard :is([data-widget] > .glass-card, .dashboard-summary, .analytics):hover {
-      translate: 0 -2px;
+    .motion-dashboard :is([data-widget] > .glass-card, .dashboard-summary):hover { translate: 0 -1px; }
+    .journal-metric:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
     }
-    tbody tr { transition: background-color 160ms ease-out; }
-    tbody tr:hover { animation: row-feedback 280ms ease-out; }
+    tbody tr, .journal-table tbody tr > td, .analytics-table tbody td {
+      transition: background-color 165ms ease-out, box-shadow 165ms ease-out;
+    }
+    :is(.tdp-tab-btn, .nav-tab, .sidebar-counter-badge, .motion-menu button, .dashboard-sections button) {
+      transition: background-color var(--hover-glide), color var(--hover-glide),
+        border-color var(--hover-glide), box-shadow var(--hover-glide);
+    }
   }
 
   .recharts-wrapper { animation: veil-in 245ms var(--motion-ease); }
   .ios-page-enter { animation: page-in 310ms var(--motion-ease); }
   .ios-page-enter > .animate-tab-panel { animation: none; }
-  .sidebar-tab-btn.active.motion-slide::before { animation: marker-slide 380ms var(--motion-spring); }
+  .sidebar-tab-btn.active.motion-slide::before { animation: marker-slide var(--tab-glide); }
   button.motion-slide:not(.sidebar-tab-btn) {
     position: relative;
     isolation: isolate;
     background: transparent !important;
     box-shadow: none !important;
     transition: none !important;
-    animation: pill-label 335ms both;
+    animation: pill-label 240ms both;
   }
   button.motion-slide:not(.sidebar-tab-btn)::before {
     content: '';
@@ -60,7 +73,7 @@
     background: var(--pill-fill, var(--action));
     border-radius: inherit;
     transform-origin: left center;
-    animation: pill-slide 435ms var(--motion-spring);
+    animation: pill-slide var(--tab-glide);
   }
 
   button.motion-slide[data-slide] { animation: none; }
@@ -72,22 +85,26 @@
     height: 2px;
     background: var(--primary);
   }
-  :is([data-slide], .tdp-tab-btn):enabled:active { scale: .965; }
+  :is(.sidebar-tab-btn, .nav-tab, .segmented-control button, [data-slide], .tdp-tab-btn):enabled:active {
+    scale: 1;
+    transform: none;
+  }
   .motion-menu button:enabled:active { scale: .97; }
 
   :is(.modal-overlay, .tdp-modal-backdrop, .motion-dialog) { animation: veil-in 220ms ease-out; }
   :is(.modal-overlay, .tdp-modal-backdrop, .motion-dialog) > :first-child {
-    animation: dialog-in 420ms var(--motion-spring);
+    animation: dialog-in 420ms var(--motion-ease);
   }
-  .motion-menu, .widget-editor {
+  .motion-menu {
     transform-origin: top right;
-    animation: menu-in 320ms var(--motion-spring);
+    animation: menu-in 320ms var(--menu-spring);
   }
+  .widget-editor, .filter-drawer { animation: page-in 240ms var(--motion-ease); }
   .motion-menu.motion-left { transform-origin: top left; }
   .motion-menu.motion-bottom { transform-origin: bottom right; }
-  .motion-toast { animation: toast-in 410ms var(--motion-spring); }
+  .motion-toast { animation: toast-in 410ms var(--motion-ease); }
   input[type=checkbox]:checked, [role=switch][aria-checked=true],
-  .trade-choice[aria-pressed=true] > div { animation: tick-in 330ms var(--motion-spring); }
+  .trade-choice[aria-pressed=true] > div { animation: tick-in 330ms var(--motion-ease); }
   :is(input:not([type=checkbox],[type=radio]), textarea, select):focus-visible {
     animation: field-focus 330ms ease-out;
   }
@@ -113,13 +130,12 @@
   to { clip-path: circle(var(--reveal-radius) at var(--reveal-center)); }
 }
 @keyframes marker-slide {
-  from { translate: 0 var(--from-y); scale: 1 1.55; }
-  to { translate: 0 0; scale: 1; }
+  from { translate: 0 var(--from-y); }
+  to { translate: 0 0; }
 }
 @keyframes pill-slide {
-  from { transform: translate(var(--from-x), var(--from-y)) scaleX(var(--from-width)); }
-  42% { transform: translate(calc(var(--from-x) * .18), calc(var(--from-y) * .18)) scale(1.12, .93); }
-  to { transform: none; }
+  from { transform: translate(var(--from-x), var(--from-y)); width: var(--from-width); }
+  to { transform: none; width: 100%; }
 }
 @keyframes pill-label { from { color: var(--text-main); } 45%, to { color: var(--pill-ink, var(--accent-text)); } }
 @keyframes page-in { from { opacity: .5; translate: 0 9px; } }
@@ -127,9 +143,8 @@
 @keyframes dialog-in { from { opacity: 0; translate: 0 22px; scale: .93; } }
 @keyframes menu-in { from { opacity: 0; scale: .9 .78; } }
 @keyframes toast-in { from { opacity: 0; translate: 0 -22px; scale: .93; } }
-@keyframes tick-in { from { scale: .78; } 60% { scale: 1.1; } to { scale: 1; } }
+@keyframes tick-in { from { scale: .78; } to { scale: 1; } }
 @keyframes field-focus { from { outline-offset: 5px; } to { outline-offset: 2px; } }
-@keyframes row-feedback { 30% { background-color: var(--accent-subtle); } }
 
 /* Native single-select pickers keep keyboard navigation, validation and form events. */
 @supports (appearance: base-select) and selector(select::picker(select)) {
@@ -202,7 +217,7 @@
       select:not([multiple]):is(:not([size]), [size="1"]) option { min-height: 44px; }
     }
     @media (prefers-reduced-motion: no-preference) {
-      select::picker-icon { transition: transform 340ms var(--motion-spring); }
+      select::picker-icon { transition: transform 340ms var(--menu-spring); }
       select::picker(select) {
         opacity: 0;
         scale: .95 .84;
@@ -212,13 +227,36 @@
       select:open::picker(select) {
         opacity: 1;
         scale: 1;
-        transition: opacity 180ms ease, scale 360ms var(--motion-spring);
+        transition: opacity 180ms ease, scale 360ms var(--menu-spring);
       }
       @starting-style {
         select:open::picker(select) { opacity: 0; scale: .94 .78; }
       }
       select option { transition: background-color 145ms ease, color 145ms ease; }
-      select option:enabled:is(:focus-visible, :hover)::checkmark { animation: tick-in 360ms var(--motion-spring); }
+      select option:enabled:is(:focus-visible, :hover)::checkmark { animation: tick-in 360ms var(--motion-ease); }
     }
   }
+}
+
+.dashboard-sections { position: relative; isolation: isolate; }
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .dashboard-sections.tab-track::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--tab-width);
+    height: var(--tab-height);
+    transform: translate(var(--tab-x), var(--tab-y));
+    transition: transform var(--tab-glide), width var(--tab-glide);
+    background: var(--action);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .dashboard-sections.tab-track button[aria-pressed="true"] {
+    background: transparent;
+    box-shadow: none;
+  }
+  .dashboard-sections.tab-track button { transition: color 180ms ease, background-color var(--hover-glide); }
 }

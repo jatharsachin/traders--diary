@@ -873,7 +873,7 @@ export function TradeTable({
         {/* Collapsible Dropdown Advanced Filters Drawer */}
         {isFilterDrawerOpen && (
           <div 
-            ref={exitMenu} className="glass-card motion-menu"
+            ref={exitMenu} className="glass-card filter-drawer"
             style={{
               padding: '16px',
               background: 'rgba(255,255,255,0.01)',

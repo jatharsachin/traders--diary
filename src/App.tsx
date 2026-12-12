@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
-import { FINANCIAL_YEARS, formatLocalYYYYMMDD } from './utils/fyHelper';
+import { financialYearOptions, formatLocalYYYYMMDD } from './utils/fyHelper';
 import { ToastContainer } from './components/ToastContainer';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { useNiftyTicker, isMarketOpen } from './hooks/useNiftyTicker';
@@ -228,7 +228,26 @@ export default function App() {
     investments: allInvestments,
     syncAllInvestmentPrices,
     bankAccounts,
+    bankTransactions, subscriptionExpenses, contractNotes, dailyNotes, weeklyRetrospectives, noTradeDays,
   } = useTradeStore();
+
+  const years = useMemo(() => {
+    let dayBookDates: string[] = [];
+    try {
+      dayBookDates = Object.keys(JSON.parse(localStorage.getItem('tdp_daybook_notes') || '{}'));
+    } catch { /* Other entries remain available if local notes cannot be read. */ }
+    return financialYearOptions(
+      [allTrades, allAdjustments, bankTransactions, subscriptionExpenses, allInvestments, contractNotes],
+      [...Object.keys(dailyNotes), ...noTradeDays, ...dayBookDates],
+      Object.keys(weeklyRetrospectives),
+    );
+  }, [allTrades, allAdjustments, bankTransactions, subscriptionExpenses, allInvestments,
+    contractNotes, dailyNotes, noTradeDays, weeklyRetrospectives]);
+
+  const yearOptions = <>
+    {!years.includes(selectedFY) && <option hidden value={selectedFY}>{selectedFY}</option>}
+    {years.map(fy => <option key={fy} value={fy}>{fy}</option>)}
+  </>;
 
   const activeAccountIds = brokerAccounts.filter(a => a.active).map(a => a.id);
 
@@ -956,11 +975,7 @@ export default function App() {
                     }}
                     className="fy-header-select"
                   >
-                    {FINANCIAL_YEARS.map((fy) => (
-                      <option key={fy} value={fy} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
-                        {fy}
-                      </option>
-                    ))}
+                    {yearOptions}
                   </select>
                 </h1>
                 <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px', whiteSpace: 'nowrap' }}>
@@ -1666,11 +1681,7 @@ export default function App() {
                   cursor: 'pointer'
                 }}
               >
-                {FINANCIAL_YEARS.map((fy) => (
-                  <option key={fy} value={fy}>
-                    {fy}
-                  </option>
-                ))}
+                {yearOptions}
               </select>
 
               {/* Segment Filter Select */}

@@ -1,6 +1,7 @@
 ﻿import { useRefreshMotion } from '../../utils/motion';
 import { useMemo, useState } from 'react';
-import { ChartNoAxesCombined } from 'lucide-react';
+import { JournalMetric } from '../ui/JournalMetric';
+import { Target, ChartNoAxesCombined, Scale, TrendingDown, RefreshCw, ListMinus } from 'lucide-react';
 import type { Trade } from '../../types';
 import { analyzeTrades, dimensions, type Dimension } from '../../utils/tradeAnalytics';
 
@@ -21,13 +22,13 @@ export function PerformanceAnalytics({ trades, visible }: { trades: Trade[]; vis
   const scale = ranked.reduce((max, r) => Math.max(max, Math.abs(r.net)), 1);
   const refresh = useRefreshMotion([by, limit, rank, minimum].join('|'));
   const metrics = [
-    ['Expectancy', money(total.expectancy), 'Average net P&L per trade'],
-    ['Profit factor', ratio(total.profitFactor), 'Winning P&L divided by absolute losing P&L'],
-    ['Payoff ratio', ratio(total.payoff), 'Average win divided by average loss magnitude'],
-    ['Max drawdown', money(total.drawdown), 'Largest fall from a prior cumulative net P&L peak, starting at zero'],
-    ['Recovery factor', ratio(total.recovery), 'Net P&L divided by maximum drawdown'],
-    ['Losing streak', String(total.longestLoss), 'Most consecutive losing trades'],
-  ];
+    ['Expectancy', money(total.expectancy), 'Average net P&L per trade', Target],
+    ['Profit factor', ratio(total.profitFactor), 'Winning P&L divided by absolute losing P&L', ChartNoAxesCombined],
+    ['Payoff ratio', ratio(total.payoff), 'Average win divided by average loss magnitude', Scale],
+    ['Max drawdown', money(total.drawdown), 'Largest fall from a prior cumulative net P&L peak, starting at zero', TrendingDown],
+    ['Recovery factor', ratio(total.recovery), 'Net P&L divided by maximum drawdown', RefreshCw],
+    ['Losing streak', String(total.longestLoss), 'Most consecutive losing trades', ListMinus],
+  ] as const;
   return (
     <section className="glass-card analytics" aria-label="Performance analytics">
       <div className="widget-line">
@@ -39,10 +40,11 @@ export function PerformanceAnalytics({ trades, visible }: { trades: Trade[]; vis
       </div>
       {!visible ? <p>Show P&L to view analytics.</p> : !total.count ? <p>No completed trades with saved P&L in this selection.</p> : <>
         <p>{total.count} {total.count === 1 ? 'trade' : 'trades'} by exit time · {total.wins} {total.wins === 1 ? 'win' : 'wins'} · {total.losses} {total.losses === 1 ? 'loss' : 'losses'} · {total.count - total.wins - total.losses} flat</p>
-        <div className="analytics-metrics">
-          {metrics.map(([name, value, help]) => <div key={name} title={help}>
-            <span>{name}</span><strong style={{ color: name === 'Expectancy' ? tone(total.net) : undefined }}>{value}</strong>
-          </div>)}
+        <div className="summary-grid analytics-metrics">
+          {metrics.map(([name, value, help, icon]) => (
+            <JournalMetric key={name} label={name} value={value} title={help} icon={icon}
+              tone={name !== 'Expectancy' || !total.net ? 'neutral' : total.net > 0 ? 'profit' : 'loss'} />
+          ))}
         </div>
         <div className="widget-line analytics-filters">
           <label>Group by <select value={by} onChange={e => setBy(e.target.value as Dimension)}>

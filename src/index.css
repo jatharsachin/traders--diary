@@ -8,7 +8,6 @@
     box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.75);
   }
   50% {
-    transform: scale(1.25);
     opacity: 1;
     box-shadow: 0 0 0 5px rgba(48, 209, 88, 0);
   }
@@ -21,7 +20,6 @@
     box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.75);
   }
   50% {
-    transform: scale(1.25);
     opacity: 1;
     box-shadow: 0 0 0 5px rgba(255, 69, 58, 0);
   }
@@ -231,21 +229,16 @@ h1, h2, h3, h4 {
   cursor: pointer;
   border-radius: 9999px;
   transition: 
-    transform var(--transition-ios-spring), 
+    transform var(--transition-fluid),
     color var(--transition-glass), 
     background-color var(--transition-glass), 
-    box-shadow var(--transition-ios-spring);
+    box-shadow var(--transition-fluid);
   user-select: none;
 }
 
 .nav-tab:hover {
   color: var(--text-main);
   background-color: rgba(120, 120, 128, 0.06);
-  transform: translateY(-1px);
-}
-
-.nav-tab:active {
-  transform: scale(0.94);
 }
 
 .nav-tab.active {
@@ -256,7 +249,6 @@ h1, h2, h3, h4 {
     0 2px 4px rgba(0, 0, 0, 0.18), 
     0 4px 12px var(--primary-glow) !important;
   text-shadow: 0 -0.5px 1px rgba(0, 0, 0, 0.15);
-  animation: iosTabPop 0.45s var(--transition-ios-bounce) forwards;
 }
 
 /* Badges */
@@ -750,22 +742,9 @@ td button, td .btn, .btn.btn-sm {
 .mac-minimize { background-color: #ffbd2e; }
 .mac-maximize { background-color: #27c93f; }
 
-/* iOS wobbly bloom spring transition */
-@keyframes iosSpringPop {
-  0% {
-    transform: scale(0.85) translateY(50px);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.025) translateY(-3px);
-  }
-  82% {
-    transform: scale(0.985) translateY(1px);
-  }
-  100% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* iOS gradual fade & backdrop filter blur-in overlay */
@@ -798,22 +777,13 @@ td button, td .btn, .btn.btn-sm {
 }
 
 .animate-fade-in {
-  animation: iosSpringPop 0.62s var(--transition-ios-spring) forwards;
+  animation: panel-in 260ms var(--ease-standard);
 }
 
 /* Premium Table Row Hover & MS Excel Selection Glide Highlights */
 @keyframes excelSelectionGlide {
-  0% {
-    transform: scale(0.99);
-    filter: brightness(1.1);
-  }
-  60% {
-    transform: scale(1.008);
-  }
-  100% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
+  from { filter: brightness(1.08); }
+  to { filter: brightness(1); }
 }
 
 .custom-table tr {
@@ -890,23 +860,6 @@ td button, td .btn, .btn.btn-sm {
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
   box-shadow: inset -2px 0 0 var(--primary), inset 0 1.5px 0 var(--primary), inset 0 -1.5px 0 var(--primary) !important;
-}
-
-@keyframes iosTabPop {
-  0% {
-    transform: scale(0.92);
-    filter: brightness(1.08);
-  }
-  50% {
-    transform: scale(1.04);
-  }
-  75% {
-    transform: scale(0.98);
-  }
-  100% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
 }
 
 /* Calendar streaks boxes - calm and stable */
@@ -1209,13 +1162,12 @@ td button, td .btn, .btn.btn-sm {
 }
 
 @keyframes pulse {
-  0% { transform: scale(0.95); opacity: 0.85; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.95); opacity: 0.85; }
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
 }
 
 .heatmap-cell:hover {
-  transform: scale(1.4) !important;
+  transform: scale(1.12) !important;
   z-index: 10;
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.25);
   border-color: var(--primary) !important;
@@ -1690,10 +1642,10 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   height: 12px;
   border-radius: 50%;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
-  transition: transform 0.2s cubic-bezier(0.22, 1.4, 0.36, 1);
+  transition: transform 0.2s var(--ease-standard);
 }
 .mac-dot:hover {
-  transform: scale(1.2);
+  transform: scale(1.08);
 }
 .mac-close { background-color: #ff5f56; border: 0.5px solid #e0443e; }
 .mac-minimize { background-color: #ffbd2e; border: 0.5px solid #dea123; }
@@ -1712,7 +1664,7 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
     0 10px 30px rgba(0, 0, 0, 0.35);
   position: relative;
   overflow: hidden;
-  transition: transform var(--transition-ios-spring), box-shadow var(--transition-ios-spring), background-color var(--transition-glass);
+  transition: transform var(--transition-fluid), box-shadow var(--transition-fluid), background-color var(--transition-glass);
 }
 
 .ios-wallet-card::before {
@@ -1760,7 +1712,7 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   left: 2px;
   bottom: 2px;
   background-color: white;
-  transition: transform 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+  transition: transform 0.3s var(--ease-standard);
   border-radius: 50%;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
 }

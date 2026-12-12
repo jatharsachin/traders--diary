@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 
-const spring = 'cubic-bezier(.2, .92, .28, 1.12)';
+const glide = 'cubic-bezier(.3, 0, .2, 1)';
 const enabled = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // One delegated listener, at most one read/write per frame, no React updates.
@@ -34,6 +34,25 @@ export function installMotion() {
   };
 }
 
+// One persistent track glides between tabs, including across rows on mobile.
+export function positionDashboardTab(button: HTMLButtonElement | null) {
+  const group = button?.parentElement;
+  if (!button || !group || typeof ResizeObserver === 'undefined') return;
+  function position() {
+    if (!button || !group) return;
+    group.style.setProperty('--tab-x', button.offsetLeft + 'px');
+    group.style.setProperty('--tab-y', button.offsetTop + 'px');
+    group.style.setProperty('--tab-width', button.offsetWidth + 'px');
+    group.style.setProperty('--tab-height', button.offsetHeight + 'px');
+  }
+  group.classList.add('tab-track');
+  position();
+  const observer = new ResizeObserver(position);
+  observer.observe(group);
+  group.querySelectorAll('button').forEach(tab => observer.observe(tab));
+  return () => observer.disconnect();
+}
+
 // Only the selected button receives this ref. Animate the backing, leaving labels in place.
 const previous = new WeakMap<HTMLElement, HTMLElement>();
 export function slideSelection(button: HTMLButtonElement | null) {
@@ -47,7 +66,7 @@ export function slideSelection(button: HTMLButtonElement | null) {
   if (!a.width || !b.width) return;
   button.style.setProperty('--from-x', (a.left - b.left) + 'px');
   button.style.setProperty('--from-y', (a.top - b.top) + 'px');
-  button.style.setProperty('--from-width', String(a.width / b.width));
+  button.style.setProperty('--from-width', a.width + 'px');
   // Reuse each control's own fill, including profit/loss and neutral filters.
   const fill = button.style.backgroundColor || button.style.background;
   if (fill) button.style.setProperty('--pill-fill', fill);
@@ -59,7 +78,7 @@ export function slideSelection(button: HTMLButtonElement | null) {
       button.style.removeProperty(key);
     }
   };
-  const timer = window.setTimeout(clear, 445);
+  const timer = window.setTimeout(clear, 275);
   return () => { clearTimeout(timer); clear(); };
 }
 
@@ -150,7 +169,7 @@ export function useWidgetMotion(layout: unknown) {
       if (!el.isConnected) return;
       const dy = top - el.getBoundingClientRect().top;
       if (dy) animations.push(el.animate([{ translate: '0 ' + dy + 'px' }, { translate: 'none' }],
-        { duration: 420, easing: spring }));
+        { duration: 320, easing: glide }));
     });
     before.current.clear();
     return () => animations.forEach(animation => animation.cancel());

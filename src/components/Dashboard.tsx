@@ -1,4 +1,4 @@
-import { exitMenu, slideSelection } from '../utils/motion';
+import { exitMenu, positionDashboardTab } from '../utils/motion';
 import { WidgetBoard } from './dashboard/WidgetBoard';
 import { PerformanceAnalytics } from './dashboard/PerformanceAnalytics';
 import { useState, useEffect, useMemo } from 'react';
@@ -1598,7 +1598,7 @@ export function Dashboard({
           ).map((tab) => (
             <button
               key={tab.id}
-              ref={dashboardSection === tab.id ? slideSelection : undefined}
+              ref={dashboardSection === tab.id ? positionDashboardTab : undefined}
               aria-pressed={dashboardSection === tab.id}
               type="button"
               onClick={() => setDashboardSection(tab.id)}
