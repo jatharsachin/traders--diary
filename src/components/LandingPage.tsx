@@ -1,3 +1,5 @@
+import { MarketBackdrop } from './landing/MarketBackdrop';
+import {getQuote, type Quote} from '../utils/priceQuote';
 import { useEffect, useState } from 'react';
 import { LegalPages, type LegalDocType } from './LegalPages';
 import { LaunchBanner } from './landing/LaunchBanner';
@@ -22,6 +24,12 @@ interface LandingPageProps {
 
 export function LandingPage({ onGetStarted }: LandingPageProps) {
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType | null>(null);
+  const [quote,setQuote]=useState<Quote|null>(null);
+  useEffect(()=>{
+    let active=true;
+    getQuote().then(q=>{if(active)setQuote(q);}).catch(()=>{});
+    return ()=>{active=false;};
+  },[]);
   const [scrollPct, setScrollPct] = useState(0);
   const [showStickyMobile, setShowStickyMobile] = useState(false);
 
@@ -68,12 +76,12 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
   return (
     <div className="tdp-landing">
-      <div className="tdp-backdrop" aria-hidden="true" />
+      <MarketBackdrop />
       <div className="tdp-landing-layer">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
         <div className="tdp-scroll-bar" style={{ width: `${scrollPct}%` }} aria-hidden="true" />
 
-        <LaunchBanner />
+        {quote?.coupon && <LaunchBanner quote={quote} />}
         <Navbar onGetStarted={onGetStarted} />
 
         <main>
@@ -81,9 +89,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <div className="tdp-section-lazy"><ProductTour /></div>
           <div className="tdp-section-lazy"><QuickEntrySandbox /></div>
           <div className="tdp-section-lazy"><BrokerageCalculator /></div>
-          <div className="tdp-section-lazy"><PsychologyRoiSection /></div>
+          <div className="tdp-section-lazy"><PsychologyRoiSection quote={quote} /></div>
           <div className="tdp-section-lazy"><ManualEdgeBento /></div>
-          <div className="tdp-section-lazy"><PricingSection onGetStarted={onGetStarted} /></div>
+          <div className="tdp-section-lazy"><PricingSection quote={quote} onGetStarted={onGetStarted} /></div>
           <div className="tdp-section-lazy"><RetentionTimeline onOpenLegal={setActiveLegalDoc} /></div>
           <div className="tdp-section-lazy"><FaqAccordion onOpenLegal={setActiveLegalDoc} /></div>
           <div className="tdp-section-lazy"><QuickInquiryForm onGetStarted={onGetStarted} /></div>

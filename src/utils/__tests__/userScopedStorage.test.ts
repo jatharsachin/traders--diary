@@ -30,9 +30,9 @@ describe('userScopedStorage', () => {
     expect(readUserScopedStorage('tdp_daybook_notes', 'user-b')).toBe('{"2026-12-01":"User B"}');
   });
 
-  it('falls back read-only to legacy unscoped key without mutating it', () => {
+  it('never exposes or changes unowned legacy data', () => {
     localStorage.setItem('tdp_risk_guard', '{"maxDailyLoss":5000}');
-    expect(readUserScopedStorage('tdp_risk_guard', 'user-c')).toBe('{"maxDailyLoss":5000}');
+    expect(readUserScopedStorage('tdp_risk_guard', 'user-c')).toBeNull();
     writeUserScopedStorage('tdp_risk_guard', '{"maxDailyLoss":2000}', 'user-c');
     expect(readUserScopedStorage('tdp_risk_guard', 'user-c')).toBe('{"maxDailyLoss":2000}');
     expect(localStorage.getItem('tdp_risk_guard')).toBe('{"maxDailyLoss":5000}');

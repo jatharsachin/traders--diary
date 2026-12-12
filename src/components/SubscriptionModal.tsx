@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { X, Crown, Check, ShieldCheck, TicketPercent, Repeat, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Crown, Check, ShieldCheck, TicketPercent, Loader2 } from 'lucide-react';
 import { SAAS_PLANS, getTrialDaysRemaining, isProEntitled } from '../utils/subscriptionEntitlements';
 import {
   applyCouponDiscount,
   loadRazorpayCheckoutScript,
   type ExtendedSubscriptionSnapshot,
 } from '../utils/subscriptionFlow';
-import { loadAdminSaaSState } from '../utils/adminSaaS';
+import { getQuote, type Quote } from '../utils/priceQuote';
 import { getSupabaseClient } from '../utils/supabaseClient';
 import { toast } from '../utils/toast';
 
@@ -28,34 +28,45 @@ export function SubscriptionModal({
   const [billingCycle, setBillingCycle] = useState<'quarterly' | 'yearly'>('quarterly');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountType: 'percent' | 'flat_inr'; discountValue: number } | null>(null);
-  const [autopayEnabled, setAutopayEnabled] = useState(true);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  useEffect(() => {
+    if (subscription.personal || subscription.isOwnerLifetime) return;
+    let active = true;
+    getQuote().then(result => {
+      if (!active) return;
+      setQuote(result);
+      setAppliedCoupon(result.coupon);
+      setCouponInput(result.coupon?.code || '');
+    }).catch(() => { if (active) toast.error('Pricing unavailable. No payment will be taken.'); });
+    return () => {active=false;};
+  }, [subscription.personal, subscription.isOwnerLifetime]);
   const [busy, setBusy] = useState(false);
 
   if (!isOpen) return null;
 
-  const basePrice = billingCycle === 'yearly' ? SAAS_PLANS.pro.yearlyInr : SAAS_PLANS.pro.quarterlyInr;
+  if (subscription.isOwnerLifetime || subscription.personal || !quote) return (
+    <div className="modal-overlay"><div className="modal-content" style={{padding:24}}>
+      <p>{subscription.isOwnerLifetime ? 'Lifetime access. No payment needed.' : 'Checkout needs verified server pricing.'}</p>
+      <button className="btn btn-secondary" onClick={onClose}>Close</button>
+    </div></div>
+  );
+  const basePrice = billingCycle === 'yearly' ? quote.proYearlyInr : quote.proQuarterlyInr;
   const finalPrice = appliedCoupon
     ? applyCouponDiscount(basePrice, appliedCoupon.discountType, appliedCoupon.discountValue)
     : basePrice;
   const trialDaysLeft = getTrialDaysRemaining(subscription);
   const proActive = isProEntitled(subscription);
 
-  const handleApplyCoupon = () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    const adminState = loadAdminSaaSState();
-    const match = adminState.coupons.find((c) => c.code === code && c.isActive);
-    if (!match) {
-      toast.error('Invalid or inactive coupon code.');
-      setAppliedCoupon(null);
-      return;
-    }
-    setAppliedCoupon({
-      code: match.code,
-      discountType: match.discountType,
-      discountValue: match.discountValue,
-    });
-    toast.success(`Coupon ${match.code} applied!`);
+  const handleApplyCoupon = async () => {
+    setBusy(true);
+    try {
+      const updated=await getQuote(couponInput.trim().toUpperCase());
+      setQuote(updated);
+      setAppliedCoupon(updated.coupon);
+      if (!updated.coupon) toast.error('Coupon unavailable.');
+      else toast.success('Discount applied.');
+    } catch { toast.error('Could not verify coupon.'); }
+    finally { setBusy(false); }
   };
 
   const handleRazorpayCheckout = async () => {
@@ -70,11 +81,11 @@ export function SubscriptionModal({
         body: {
           billingCycle,
           couponCode: appliedCoupon?.code || '',
-          autopay: autopayEnabled,
+          expectedAmount: finalPrice,
         },
       });
-      if (orderErr || !orderData?.orderId || !orderData?.keyId) {
-        throw new Error(orderErr?.message || 'Razorpay checkout is not configured yet on this Supabase project.');
+      if (orderData?.amountPaise !== finalPrice * 100 || orderErr || !orderData?.orderId || !orderData?.keyId) {
+        throw new Error('Could not confirm this price. Reopen checkout to refresh the offer.');
       }
 
       const loaded = await loadRazorpayCheckoutScript();
@@ -88,38 +99,26 @@ export function SubscriptionModal({
         amount: orderData.amountPaise,
         currency: 'INR',
         name: 'TradeDiary Pro',
-        description: billingCycle === 'yearly' ? 'Pro Plan — Yearly' : 'Pro Plan — Quarterly (3 Months)',
+        description: billingCycle === 'yearly' ? 'Pro Plan — Yearly' : 'Pro Plan — Quarterly (90 days)',
         order_id: orderData.orderId,
         prefill: { email: userEmail || '' },
         theme: { color: '#10b981' },
+        modal: {ondismiss: () => setBusy(false)},
         handler: async (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
-          const { data: verifyData, error: verifyErr } = await client.functions.invoke('verify-razorpay-payment', {
-            body: {
-              ...response,
-              billingCycle,
-              amountPaise: orderData.amountPaise,
-              autopayEnabled,
-            },
-          });
-          if (verifyErr || !verifyData?.verified) {
-            toast.error('Payment verification failed. Contact support with your payment ID.');
-            return;
-          }
-          onSubscriptionUpdated({
-            plan: 'pro',
-            status: 'active',
-            billingCycle,
-            currentPeriodEnd: verifyData.currentPeriodEnd,
-            autopayEnabled,
-          });
-          toast.success('Pro subscription activated!');
-          onClose();
+          try {
+            const {data, error} = await client.functions.invoke('verify-razorpay-payment', {body: response});
+            if (error || !data?.verified) throw Error('Unconfirmed');
+            onSubscriptionUpdated({...subscription, plan:'pro',status:'active',billingCycle:data.billingCycle,currentPeriodEnd:data.currentPeriodEnd});
+            toast.success('Pro subscription activated!');
+            onClose();
+          } catch {
+            toast.error('Payment not confirmed. Do not pay again. Check your subscription and contact support with the payment ID.');
+          } finally { setBusy(false); }
         },
       });
       rzp.open();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Unable to start Razorpay payment.');
-    } finally {
       setBusy(false);
     }
   };
@@ -174,10 +173,10 @@ export function SubscriptionModal({
           <div style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>CURRENT STATUS</div>
           <div style={{ fontWeight: 700, fontSize: '0.96rem', marginTop: '3px' }}>
             {subscription.status === 'trialing' && trialDaysLeft > 0
-              ? `1-Month Free Pro Trial (${trialDaysLeft} days remaining)`
+              ? `Free Pro Trial (${trialDaysLeft} days remaining)`
               : proActive
                 ? `Pro Active (${subscription.billingCycle === 'yearly' ? 'Yearly' : 'Quarterly'})`
-                : 'Free Plan (Up to 30 trades/month, 1 broker)'}
+                : `Free Plan (up to ${quote.freeMaxMonthlyTrades} trades/month, ${quote.freeMaxBrokerAccounts} broker accounts)`}
           </div>
           <div style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: '4px' }}>
             After expiry, you stay on Free Plan — your old trades &amp; data are never deleted and remain exportable.
@@ -188,27 +187,27 @@ export function SubscriptionModal({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
           <button
             type="button"
-            onClick={() => setBillingCycle('quarterly')}
+            disabled={busy} onClick={() => setBillingCycle('quarterly')}
             className={billingCycle === 'quarterly' ? 'btn btn-primary' : 'btn btn-secondary'}
             style={{ padding: '12px', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', height: 'auto' }}
           >
             <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>Quarterly (3 Months)</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>₹{SAAS_PLANS.pro.quarterlyInr}</div>
+            <div style={{ fontSize: '1.2rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>₹{quote.proQuarterlyInr}</div>
           </button>
           <button
             type="button"
-            onClick={() => setBillingCycle('yearly')}
+            disabled={busy} onClick={() => setBillingCycle('yearly')}
             className={billingCycle === 'yearly' ? 'btn btn-primary' : 'btn btn-secondary'}
             style={{ padding: '12px', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', height: 'auto' }}
           >
             <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>Yearly (Best Value)</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>₹{SAAS_PLANS.pro.yearlyInr.toLocaleString('en-IN')}</div>
+            <div style={{ fontSize: '1.2rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>₹{quote.proYearlyInr.toLocaleString('en-IN')}</div>
           </button>
         </div>
 
         {/* Highlights */}
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', fontSize: '0.82rem' }}>
-          {SAAS_PLANS.pro.features.map((f) => (
+          {SAAS_PLANS.pro.features.filter(f=>!f.includes('Trial')).map((f) => (
             <li key={f} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Check size={14} color="#10b981" /> <span>{f}</span>
             </li>
@@ -223,27 +222,23 @@ export function SubscriptionModal({
               type="text"
               className="input-field"
               value={couponInput}
-              onChange={(e) => setCouponInput(e.target.value)}
+              disabled={busy} onChange={(e) => {setCouponInput(e.target.value);setAppliedCoupon(null);}}
               placeholder="Coupon code (e.g. LAUNCH20)"
               style={{ width: '100%', paddingLeft: '32px' }}
             />
           </div>
-          <button type="button" className="btn btn-secondary" onClick={handleApplyCoupon}>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleApplyCoupon}>
             Apply Coupon
           </button>
         </div>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
-          <input type="checkbox" checked={autopayEnabled} onChange={(e) => setAutopayEnabled(e.target.checked)} />
-          <Repeat size={14} color="var(--accent)" />
-          <span>Enable Renewal Reminders &amp; AutoPay preference (cancel anytime)</span>
-        </label>
+        <small>One-time payment. Renew manually. No automatic debit.</small>
 
         {/* Pay CTA */}
         <button
           type="button"
           className="btn btn-primary"
-          disabled={busy}
+          disabled={busy || (!!couponInput.trim() && !appliedCoupon)}
           onClick={handleRazorpayCheckout}
           style={{ width: '100%', padding: '12px', fontSize: '0.94rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
         >

@@ -1,8 +1,9 @@
-import { getSupabaseClient } from './supabaseClient';
+import type { AdminPricingConfig } from './adminSaaS';
 import { getTrialDaysRemaining, isProEntitled, type SubscriptionSnapshot } from './subscriptionEntitlements';
 
 export interface ExtendedSubscriptionSnapshot extends SubscriptionSnapshot {
   billingCycle?: 'quarterly' | 'yearly' | null;
+  pricing?: AdminPricingConfig;
   autopayEnabled?: boolean;
   isOwnerLifetime?: boolean;
 }
@@ -31,7 +32,7 @@ export function getRenewalReminderState(
   sub: ExtendedSubscriptionSnapshot | null | undefined,
   nowMs: number = Date.now()
 ): RenewalReminderState {
-  if (!sub || sub.isOwnerLifetime) {
+  if (!sub || sub.personal || sub.isOwnerLifetime) {
     return { showReminder: false, daysLeft: 0, kind: 'ok', message: '' };
   }
 
@@ -42,7 +43,7 @@ export function getRenewalReminderState(
         showReminder: true,
         daysLeft: 0,
         kind: 'expired',
-        message: 'Your 30-day Free Pro Trial has ended. Renew to Pro or continue on the Free Plan (your old data is safe & exportable).',
+        message: 'Your Free Pro Trial has ended. Renew to Pro or continue on the Free Plan (your old data is safe & exportable).',
       };
     }
     if (daysLeft <= 7) {
@@ -50,7 +51,7 @@ export function getRenewalReminderState(
         showReminder: true,
         daysLeft,
         kind: 'trial_ending',
-        message: `Your 30-day Free Pro Trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}. Select Quarterly or Yearly Pro to keep unlimited access.`,
+        message: `Your Free Pro Trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}. Select Quarterly or Yearly Pro to keep unlimited access.`,
       };
     }
     return { showReminder: false, daysLeft, kind: 'ok', message: '' };
@@ -88,47 +89,6 @@ export function getRenewalReminderState(
   }
 
   return { showReminder: false, daysLeft: 0, kind: 'ok', message: '' };
-}
-
-export async function fetchMySubscriptionSnapshot(
-  userCreatedAt?: string | null,
-  isOwner: boolean = false
-): Promise<ExtendedSubscriptionSnapshot> {
-  if (isOwner) {
-    return { plan: 'pro', status: 'active', currentPeriodEnd: null, isOwnerLifetime: true };
-  }
-
-  const client = getSupabaseClient();
-  const fallbackTrialEnd = userCreatedAt
-    ? new Date(Date.parse(userCreatedAt) + 30 * 24 * 60 * 60 * 1000).toISOString()
-    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-  if (!client) {
-    return { plan: 'pro', status: 'active', currentPeriodEnd: null, isOwnerLifetime: true };
-  }
-
-  try {
-    const { data, error } = await client
-      .from('subscriptions')
-      .select('plan, billing_cycle, status, trial_ends_at, current_period_end, autopay_enabled')
-      .maybeSingle();
-
-    if (!error && data) {
-      return {
-        plan: data.plan === 'pro' ? 'pro' : 'free',
-        billingCycle: data.billing_cycle || null,
-        status: data.status || 'trialing',
-        trialEndsAt: data.trial_ends_at || fallbackTrialEnd,
-        currentPeriodEnd: data.current_period_end || null,
-        autopayEnabled: Boolean(data.autopay_enabled),
-      };
-    }
-  } catch {
-    // Table may not yet exist in personal DB; fall back safely without nagging
-  }
-
-  // Personal / non-commercial DB fallback: never nag existing personal user to pay
-  return { plan: 'pro', status: 'active', currentPeriodEnd: null, isOwnerLifetime: true };
 }
 
 export function loadRazorpayCheckoutScript(): Promise<boolean> {

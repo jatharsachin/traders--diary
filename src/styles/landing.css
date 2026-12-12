@@ -463,3 +463,19 @@
     transition: none !important;
   }
 }
+
+.tdp-backdrop svg {
+  position: absolute;
+  top: 3vh;
+  right: -2%;
+  width: 65%;
+  height: min(96vh, 880px);
+  color: var(--profit);
+  opacity: .44;
+  mask-image: linear-gradient(90deg, transparent, #0007 34%, black 95%);
+}
+[data-theme="light"] .tdp-backdrop svg { opacity: .32; }
+@media (max-width: 760px) {
+  .tdp-backdrop svg { width: 110%; height: 440px; top: 4rem; }
+  .tdp-backdrop svg, [data-theme="light"] .tdp-backdrop svg { opacity: .16; }
+}

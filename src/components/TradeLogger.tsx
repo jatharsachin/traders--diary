@@ -1,3 +1,4 @@
+import { tradeAllowance } from '../utils/subscriptionEntitlements';
 import { brokerOption } from '../utils/brandLogos';
 import { exitDialog, slideSelection } from '../utils/motion';
 import { TradeOptionEditor, useTradeChoices } from './ui/TradeOptionEditor';
@@ -1154,6 +1155,8 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
         notes: (formData.notes ? formData.notes.replace(/\(Hedge Leg.*?\)/gi, '').trim() + ' ' : '') + `(Hedge Leg for ${leg1Symbol})`,
       };
 
+      const denied = tradeAllowance(useTradeStore.getState().access, trades, editingLeg1Id && editingLeg2Id ? [] : editTradeId ? [finalTrade2Data] : [finalTradeData, finalTrade2Data]);
+      if (denied) { setError(denied); return; }
       if (editingLeg1Id && editingLeg2Id) {
         if (!window.confirm('Are you sure you want to update both hedge spread legs?')) return;
         editTrade(editingLeg1Id, finalTradeData);
@@ -1182,6 +1185,8 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
         editTrade(editTradeId, finalTradeData);
       } else {
         // Fast instant save without blocking popups
+        const denied = tradeAllowance(useTradeStore.getState().access, trades, [finalTradeData]);
+        if (denied) { setError(denied); return; }
         addTrade(finalTradeData);
       }
     }

@@ -1,3 +1,6 @@
+import type { ExtendedSubscriptionSnapshot } from '../utils/subscriptionFlow';
+import { tradeAllowance, canCreateBrokerAccount } from '../utils/subscriptionEntitlements';
+import { setStorageUser } from '../utils/userScopedStorage';
 import { create } from 'zustand';
 import type { 
   Trade, Setup, Broker, CapitalAdjustment, Investment, BrokerAccount, BankAccount, 
@@ -71,6 +74,8 @@ interface TradeStore {
   deleteContractNote: (id: string) => void;
 
   // Supabase SaaS Auth Settings
+  access: ExtendedSubscriptionSnapshot | null;
+  setAccess: (value: ExtendedSubscriptionSnapshot | null) => void;
   sessionUser: any;
   setSessionUser: (user: any) => void;
   signUpUser: (email: string, pass: string, metadata?: { first_name?: string; last_name?: string; mobile?: string }) => Promise<{ error: any }>;
@@ -655,6 +660,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     theme: loadTheme(),
     investments: loadInvestments(),
     contractNotes: loadContractNotes(),
+    access: null,
+    setAccess: (access) => set({ access }),
     sessionUser: null,
     isPnlVisible: loadPnlVisibility(),
     dailyNotes: loadDailyNotes(),
@@ -668,11 +675,12 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     defaultBroker: loadDefaultBroker(),
 
     setSessionUser: (user) => set((state) => {
+      setStorageUser(user?.id || null);
       const shouldResetFY = !state.sessionUser && user;
       return {
         sessionUser: user,
         ...(shouldResetFY ? { selectedFY: getCurrentLiveFY() } : {}),
-        noTradeDays: loadNoTradeDays()
+        ...(state.sessionUser?.id !== user?.id ? { noTradeDays: [] } : {})
       };
     }),
     setSelectedFY: (fy) => {
@@ -741,6 +749,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     setTheme: () => set(() => ({ theme: 'dark' })),
 
     addTrade: (tradeData) => set((state) => {
+      if (tradeAllowance(state.access, state.trades, [tradeData])) return state;
       const tradeFY = getFinancialYear(tradeData.date);
       if (state.lockedFYs.includes(tradeFY)) {
         toast.error(`Cannot add trade: The financial year "${tradeFY}" is locked. Unlock it in Profile settings.`);
@@ -1387,7 +1396,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     },
 
     loadUserData: (userId) => {
-      const getOrMigrate = (baseKey: string, defaultVal: any) => {
+      const readScoped = (baseKey: string, defaultVal: any) => {
         const scopedKey = `${baseKey}_${userId}`;
         const savedScoped = localStorage.getItem(scopedKey);
         if (savedScoped) {
@@ -1398,53 +1407,32 @@ export const useTradeStore = create<TradeStore>((set, get) => {
           }
         }
         
-        const savedGuest = localStorage.getItem(baseKey);
-        if (savedGuest) {
-          try {
-            const parsed = JSON.parse(savedGuest);
-            localStorage.setItem(scopedKey, savedGuest);
-            return parsed;
-          } catch (e) {
-            console.error(`Failed to parse guest key ${baseKey}`, e);
-          }
-        }
-        
-        localStorage.setItem(scopedKey, JSON.stringify(defaultVal));
         return defaultVal;
       };
 
-      const rawBrokerAccs = getOrMigrate('traders_diary_broker_accounts', DEFAULT_BROKER_ACCOUNTS) as BrokerAccount[];
-      const brokerAccounts = rawBrokerAccs.map(a => {
-        if (a.accountName === 'Wife') a.accountName = 'Rupali';
-        return a;
-      });
-
-      const rawBankAccs = getOrMigrate('traders_diary_bank_accounts', DEFAULT_BANK_ACCOUNTS) as BankAccount[];
-      const bankAccounts = rawBankAccs.map(b => {
-        if (b.accountHolderName === 'Wife') b.accountHolderName = 'Rupali';
-        return b;
-      });
-      const brokerCharges = getOrMigrate('traders_diary_broker_charges', DEFAULT_BROKER_CHARGES);
-      const subscriptionExpenses = getOrMigrate('traders_diary_subscription_expenses', DEFAULT_SUBSCRIPTION_EXPENSES);
-      const bankTransactions = getOrMigrate('traders_diary_bank_transactions', []);
+      const brokerAccounts = readScoped('traders_diary_broker_accounts', []) as BrokerAccount[];
+      const bankAccounts = readScoped('traders_diary_bank_accounts', []) as BankAccount[];
+      const brokerCharges = readScoped('traders_diary_broker_charges', DEFAULT_BROKER_CHARGES);
+      const subscriptionExpenses = readScoped('traders_diary_subscription_expenses', []);
+      const bankTransactions = readScoped('traders_diary_bank_transactions', []);
 
       const trades = loadTrades(brokerAccounts);
-      const setups = getOrMigrate('traders_diary_setups', DEFAULT_SETUPS);
+      const setups = readScoped('traders_diary_setups', DEFAULT_SETUPS);
       const baseCapital = updateBaseCapital(brokerAccounts);
       const capitalAdjustments = loadAdjustments(brokerAccounts, bankAccounts);
-      const investments = getOrMigrate('traders_diary_investments', getMockInvestments());
-      const dailyNotes = getOrMigrate('traders_diary_daily_notes', {});
-      const weeklyRetrospectives = getOrMigrate('traders_diary_weekly_retrospectives', {});
-      const contractNotes = getOrMigrate('traders_diary_contract_notes', []);
+      const investments = readScoped('traders_diary_investments', []);
+      const dailyNotes = readScoped('traders_diary_daily_notes', {});
+      const weeklyRetrospectives = readScoped('traders_diary_weekly_retrospectives', {});
+      const contractNotes = readScoped('traders_diary_contract_notes', []);
 
       
 
-      const userName = unwrapStoredString(localStorage.getItem(`traders_diary_user_name_${userId}`)) || unwrapStoredString(localStorage.getItem('traders_diary_user_name')) || 'Sachin';
-      const userAvatar = unwrapStoredString(localStorage.getItem(`traders_diary_user_avatar_${userId}`)) || unwrapStoredString(localStorage.getItem('traders_diary_user_avatar')) || 'bull';
-      const activeBrokers = getOrMigrate('traders_diary_active_brokers', ['Zerodha', 'Groww', 'Angel One', 'Upstox', 'Fyers', 'Dhan', 'Kotak Neo', 'Other']);
-      const defaultBroker = localStorage.getItem(`traders_diary_default_broker_${userId}`) || localStorage.getItem('traders_diary_default_broker') || 'Zerodha';
+      const userName = unwrapStoredString(localStorage.getItem(`traders_diary_user_name_${userId}`)) || get().sessionUser?.user_metadata?.first_name || 'Trader';
+      const userAvatar = unwrapStoredString(localStorage.getItem(`traders_diary_user_avatar_${userId}`)) || 'bull';
+      const activeBrokers = readScoped('traders_diary_active_brokers', ['Zerodha', 'Groww', 'Angel One', 'Upstox', 'Fyers', 'Dhan', 'Kotak Neo', 'Other']);
+      const defaultBroker = localStorage.getItem(`traders_diary_default_broker_${userId}`) || 'Zerodha';
 
-      const lockedFYs = getOrMigrate('traders_diary_locked_fys', ['FY 2024-25', 'FY 2025-26']);
+      const lockedFYs = readScoped('traders_diary_locked_fys', ['FY 2024-25', 'FY 2025-26']);
       let isPnlVisible = true;
       try {
         const scopedPnl = localStorage.getItem(`traders_diary_pnl_visibility_${userId}`);
@@ -1452,7 +1440,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         if (scopedPnl !== null) isPnlVisible = JSON.parse(scopedPnl);
         else if (legacyPnl !== null) isPnlVisible = JSON.parse(legacyPnl);
       } catch {}
-      const noTradeDays = getOrMigrate('traders_diary_notradedays', []);
+      const noTradeDays = readScoped('traders_diary_notradedays', []);
 
       set({
         trades,
@@ -1515,6 +1503,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         throw new Error('Overwriting bulkImportTrades requires confirmation phrase "DELETE MY DATA".');
       }
       set((state) => {
+      const denied = tradeAllowance(state.access, overwrite ? [] : state.trades, imported);
+      if (denied) throw new Error(denied);
       const parsedTrades = imported.map((t, idx) => {
         const chargesConfig = state.brokerCharges.find((c) => c.broker === t.broker);
         const calculated = computeTradeCalculations(t, chargesConfig);
@@ -1567,6 +1557,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     // NEW ACTIONS IMPLEMENTATION
 
     addBrokerAccount: (account) => set((state) => {
+      if (!canCreateBrokerAccount(state.access, state.brokerAccounts.length).allowed) return state;
       const newAcc: BrokerAccount = {
         ...account,
         id: `acc-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`

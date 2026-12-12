@@ -1,6 +1,5 @@
 import { Lock, ShieldBan, CheckCircle2, X, Calendar, Layers } from 'lucide-react';
 import {
-  getRetentionDaysRemaining,
   isOwnerCustomer,
   type AdminCustomerRecord,
 } from '../../utils/adminSaaS';
@@ -27,7 +26,6 @@ export function AdminCustomerDrawer({
   if (!customer) return null;
 
   const isOwner = isOwnerCustomer(customer);
-  const retentionLeft = getRetentionDaysRemaining(customer);
 
   return (
     <div
@@ -83,12 +81,6 @@ export function AdminCustomerDrawer({
             <span style={{ color: 'var(--muted)' }}>Current Status</span>
             <strong>{customer.isBlocked ? 'BLOCKED' : `${customer.plan.toUpperCase()} • ${customer.status}`}</strong>
           </div>
-          {retentionLeft !== null && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--warning)' }}>
-              <span>90d Archive Window</span>
-              <strong className="tdp-mono">{retentionLeft}d left</strong>
-            </div>
-          )}
         </div>
 
         <div style={{ fontSize: '0.76rem', color: 'var(--muted)', padding: '8px 10px', borderRadius: '8px', background: 'var(--accent-subtle)' }}>

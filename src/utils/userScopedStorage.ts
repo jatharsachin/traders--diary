@@ -1,18 +1,8 @@
-/**
- * User-scoped browser storage helper for SaaS multi-tenant isolation.
- * Always writes to `<baseKey>_<userId>` while falling back read-only
- * to the legacy unscoped `<baseKey>` so existing user data is never lost.
- */
-
-export function resolveActiveStorageUserId(explicitUserId?: string | null): string {
-  if (explicitUserId && explicitUserId.trim()) return explicitUserId.trim();
-  try {
-    const lastUser = localStorage.getItem('traders_diary_last_auth_user');
-    if (lastUser && lastUser.trim()) return lastUser.trim();
-  } catch {
-    // ignore storage access errors
-  }
-  return 'guest';
+// Resolve only the verified in-memory session. Keep unowned legacy records intact.
+let currentStorageUser: string | null = null;
+export function setStorageUser(id: string | null) { currentStorageUser = id; }
+export function resolveActiveStorageUserId(explicitUserId?: string | null) {
+  return explicitUserId?.trim() || currentStorageUser || 'guest';
 }
 
 export function getUserScopedStorageKey(baseKey: string, userId?: string | null): string {
@@ -24,8 +14,7 @@ export function readUserScopedStorage(baseKey: string, userId?: string | null): 
   try {
     const scopedKey = getUserScopedStorageKey(baseKey, userId);
     const scopedVal = localStorage.getItem(scopedKey);
-    if (scopedVal !== null) return scopedVal;
-    return localStorage.getItem(baseKey);
+    return scopedVal;
   } catch {
     return null;
   }

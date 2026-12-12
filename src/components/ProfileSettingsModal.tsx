@@ -1,3 +1,4 @@
+import { canCreateBrokerAccount } from '../utils/subscriptionEntitlements';
 import { exitDialog, slideSelection } from '../utils/motion';
 import React, { useState, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
@@ -299,6 +300,8 @@ export function ProfileSettingsModal({
       toast.warning('Starting capital cannot be negative.');
       return;
     }
+    const limit = canCreateBrokerAccount(useTradeStore.getState().access, brokerAccounts.length);
+    if (!limit.allowed) { toast.warning(limit.reason || 'Account limit reached'); return; }
     addBrokerAccount({
       broker: newAccBroker,
       accountName: newAccName.trim(),

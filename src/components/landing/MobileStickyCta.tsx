@@ -9,7 +9,7 @@ export function MobileStickyCta({ visible, onGetStarted }: MobileStickyCtaProps)
   return (
     <div className="tdp-mobile-sticky">
       <div style={{ fontSize: '0.78rem', lineHeight: 1.25 }}>
-        <strong style={{ display: 'block', color: 'var(--text)' }}>30-Day Free Trial</strong>
+        <strong style={{ display: 'block', color: 'var(--text)' }}>Free Trial</strong>
         <span style={{ color: 'var(--muted)' }}>No Card Required</span>
       </div>
       <button

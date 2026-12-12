@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  tradeAllowance,
   isProEntitled,
   getTrialDaysRemaining,
   getPlanLimits,
@@ -56,4 +57,20 @@ describe('subscriptionEntitlements', () => {
     expect(canCreateTrade(expired, 30, now).allowed).toBe(false);
     expect(canCreateBrokerAccount(expired, 1, now).allowed).toBe(false);
   });
+});
+
+it('checks a batch by calendar month against server pricing', () => {
+  const sub = {plan:'free', status:'expired', pricing:{freeMaxMonthlyTrades:2,freeMaxBrokerAccounts:3}} as const;
+  const dec = {date:'2026-12-01'};
+  expect(tradeAllowance(sub,[dec],[dec,{date:'2027-01-01'}])).toBeUndefined();
+  expect(tradeAllowance(sub,[dec],[dec,dec])).toMatch(/2 new trades/);
+  expect(canCreateBrokerAccount(sub,2).allowed).toBe(true);
+  expect(isProEntitled({plan:'pro',status:'active',currentPeriodEnd:'invalid'})).toBe(false);
+});
+
+it('keeps personal installations unrestricted without granting paid status', () => {
+  const sub = {personal:true, plan:'free', status:'expired'} as const;
+  expect(isProEntitled(sub)).toBe(false);
+  expect(canCreateBrokerAccount(sub,5).allowed).toBe(true);
+  expect(canCreateTrade(sub,100)).toMatchObject({allowed:true});
 });

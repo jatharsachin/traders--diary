@@ -1,6 +1,5 @@
-import { SAAS_PLANS, type PlanTier, type SubscriptionStatus } from './subscriptionEntitlements';
+import { type PlanTier, type SubscriptionStatus } from './subscriptionEntitlements';
 
-export const ADMIN_SAAS_STORAGE_KEY = 'tdp_admin_saas_state';
 
 export type AdminAuditCategory = 'Customer' | 'Coupon' | 'Payment' | 'Announcement' | 'Pricing' | 'Database' | 'Inquiry';
 
@@ -34,6 +33,7 @@ export interface AdminCustomerRecord {
   trialEndsAt: string | null;
   currentPeriodEnd: string | null;
   isBlocked: boolean;
+  isOwner?: boolean;
   joinedAt: string;
   accountCount?: number;
 }
@@ -53,6 +53,8 @@ export interface AdminPaymentRecord {
   id: string;
   userEmail: string;
   razorpayPaymentId: string;
+  refundable?: boolean;
+  refundPending?: boolean;
   amountInr: number;
   plan: 'pro';
   billingCycle: 'quarterly' | 'yearly';
@@ -78,6 +80,7 @@ export interface AdminPricingConfig {
 }
 
 export interface AdminSaaSState {
+  databaseBytes?: number;
   customers: AdminCustomerRecord[];
   coupons: AdminCouponRecord[];
   payments: AdminPaymentRecord[];
@@ -87,22 +90,12 @@ export interface AdminSaaSState {
   inquiries: AdminInquiryRecord[];
 }
 
-const OWNER_EMAILS = ['jathar.sachin30@gmail.com', 'jatharsachin@gmail.com', 'sachinjathar@gmail.com'];
-
-export function isAdminUser(user: { email?: string | null; app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null | undefined): boolean {
-  if (!user) return false;
-  if (user.app_metadata?.role === 'admin' || user.user_metadata?.role === 'admin') return true;
-  const email = (user.email || '').trim().toLowerCase();
-  const configured = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ADMIN_EMAIL ? String(import.meta.env.VITE_ADMIN_EMAIL) : '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return [...OWNER_EMAILS, ...configured].includes(email);
+export function isAdminUser(user?: { email?: string; app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null): boolean {
+  return user?.app_metadata?.role === 'admin' || user?.app_metadata?.role === 'owner';
 }
 
-export function isOwnerCustomer(customer: Pick<AdminCustomerRecord, 'email' | 'fullName'>): boolean {
-  const email = customer.email.trim().toLowerCase();
-  return OWNER_EMAILS.includes(email) || customer.fullName.toLowerCase().includes('(owner)');
+export function isOwnerCustomer(customer: Pick<AdminCustomerRecord, 'isOwner'>): boolean {
+  return customer.isOwner === true;
 }
 
 export function getRetentionDaysRemaining(customer: Pick<AdminCustomerRecord, 'status' | 'trialEndsAt' | 'currentPeriodEnd'>, nowMs: number = Date.now()): number | null {
@@ -115,156 +108,12 @@ export function getRetentionDaysRemaining(customer: Pick<AdminCustomerRecord, 's
   return Math.max(0, 90 - daysElapsed);
 }
 
-export function getDefaultAdminSaaSState(): AdminSaaSState {
-  const now = Date.now();
-  const dayMs = 24 * 60 * 60 * 1000;
-  return {
-    customers: [
-      {
-        userId: 'sample-owner-1',
-        email: 'jathar.sachin30@gmail.com',
-        fullName: 'Sachin Jathar (Owner)',
-        plan: 'pro',
-        status: 'active',
-        billingCycle: 'yearly',
-        trialEndsAt: null,
-        currentPeriodEnd: new Date(now + 365 * dayMs).toISOString(),
-        isBlocked: false,
-        joinedAt: new Date(now - 90 * dayMs).toISOString(),
-        accountCount: 3,
-      },
-      {
-        userId: 'sample-trial-2',
-        email: 'trader.demo@example.com',
-        fullName: 'Aarav Kulkarni',
-        plan: 'free',
-        status: 'trialing',
-        billingCycle: null,
-        trialEndsAt: new Date(now + 24 * dayMs).toISOString(),
-        currentPeriodEnd: null,
-        isBlocked: false,
-        joinedAt: new Date(now - 6 * dayMs).toISOString(),
-        accountCount: 1,
-      },
-      {
-        userId: 'sample-paid-3',
-        email: 'nifty.pro@example.com',
-        fullName: 'Priya Deshmukh',
-        plan: 'pro',
-        status: 'active',
-        billingCycle: 'quarterly',
-        trialEndsAt: null,
-        currentPeriodEnd: new Date(now + 65 * dayMs).toISOString(),
-        isBlocked: false,
-        joinedAt: new Date(now - 45 * dayMs).toISOString(),
-        accountCount: 2,
-      },
-      {
-        userId: 'sample-expired-4',
-        email: 'swing.user@example.com',
-        fullName: 'Rohan Patil',
-        plan: 'free',
-        status: 'expired',
-        billingCycle: null,
-        trialEndsAt: new Date(now - 26 * dayMs).toISOString(),
-        currentPeriodEnd: null,
-        isBlocked: false,
-        joinedAt: new Date(now - 56 * dayMs).toISOString(),
-        accountCount: 1,
-      },
-    ],
-    coupons: [
-      {
-        id: 'cpn-launch20',
-        code: 'LAUNCH20',
-        discountType: 'percent',
-        discountValue: 20,
-        maxUses: 100,
-        usedCount: 4,
-        isActive: true,
-        expiresAt: new Date(now + 60 * dayMs).toISOString(),
-      },
-    ],
-    payments: [
-      {
-        id: 'pay-1',
-        userEmail: 'nifty.pro@example.com',
-        razorpayPaymentId: 'pay_RzpDemo001',
-        amountInr: 399,
-        plan: 'pro',
-        billingCycle: 'quarterly',
-        status: 'captured',
-        createdAt: new Date(now - 12 * dayMs).toISOString(),
-      },
-      {
-        id: 'pay-2',
-        userEmail: 'jathar.sachin30@gmail.com',
-        razorpayPaymentId: 'pay_RzpDemo002',
-        amountInr: 1499,
-        plan: 'pro',
-        billingCycle: 'yearly',
-        status: 'captured',
-        createdAt: new Date(now - 30 * dayMs).toISOString(),
-      },
-    ],
-    announcements: [],
-    pricing: {
-      proQuarterlyInr: SAAS_PLANS.pro.quarterlyInr,
-      proYearlyInr: SAAS_PLANS.pro.yearlyInr,
-      trialDays: SAAS_PLANS.pro.trialDays,
-      freeMaxMonthlyTrades: SAAS_PLANS.free.maxMonthlyTrades,
-      freeMaxBrokerAccounts: SAAS_PLANS.free.maxBrokerAccounts,
-    },
-    auditLogs: [],
-    inquiries: [
-      {
-        id: 'inq-1',
-        name: 'Vikram Joshi',
-        email: 'vikram.trades@example.com',
-        tradingStyle: 'Option Spread Seller',
-        message: 'Does the Quarterly Pro plan include hedged spread grouping and FY tax reports?',
-        createdAt: new Date(now - 2 * dayMs).toISOString(),
-        status: 'New',
-      },
-    ],
-  };
-}
-
-export function loadAdminSaaSState(): AdminSaaSState {
-  try {
-    if (typeof localStorage === 'undefined') return getDefaultAdminSaaSState();
-    const raw = localStorage.getItem(ADMIN_SAAS_STORAGE_KEY);
-    if (!raw) return getDefaultAdminSaaSState();
-    const parsed = JSON.parse(raw) as Partial<AdminSaaSState>;
-    const defaults = getDefaultAdminSaaSState();
-    return {
-      customers: Array.isArray(parsed.customers) ? parsed.customers : defaults.customers,
-      coupons: Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons,
-      payments: Array.isArray(parsed.payments) ? parsed.payments : defaults.payments,
-      announcements: Array.isArray(parsed.announcements) ? parsed.announcements : defaults.announcements,
-      pricing: parsed.pricing ? { ...defaults.pricing, ...parsed.pricing } : defaults.pricing,
-      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : defaults.auditLogs,
-      inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : defaults.inquiries,
-    };
-  } catch {
-    return getDefaultAdminSaaSState();
-  }
-}
-
-export function saveAdminSaaSState(state: AdminSaaSState): void {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(ADMIN_SAAS_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore quota errors
-  }
-}
-
 export function computeAdminMetrics(state: AdminSaaSState) {
   const totalUsers = state.customers.length;
-  const activePaid = state.customers.filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked).length;
-  const trialing = state.customers.filter((c) => c.status === 'trialing' && !c.isBlocked).length;
-  const expired = state.customers.filter((c) => c.status === 'expired' || c.status === 'cancelled').length;
+  const customers = state.customers.filter(c => !c.isOwner);
+  const activePaid = customers.filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked).length;
+  const trialing = customers.filter((c) => c.status === 'trialing' && !c.isBlocked).length;
+  const expired = customers.filter((c) => c.status === 'expired' || c.status === 'cancelled').length;
   const blocked = state.customers.filter((c) => c.isBlocked).length;
 
   const capturedPayments = state.payments.filter((p) => p.status === 'captured');
@@ -275,7 +124,7 @@ export function computeAdminMetrics(state: AdminSaaSState) {
     .filter((p) => p.billingCycle === 'yearly')
     .reduce((acc, p) => acc + p.amountInr, 0);
   const totalRevenueInr = quarterlyRevenueInr + yearlyRevenueInr;
-  const estimatedMrrInr = state.customers
+  const estimatedMrrInr = customers
     .filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked)
     .reduce(
       (acc, c) =>
@@ -328,23 +177,5 @@ export function resetCustomerTrial(
     billingCycle: null,
     trialEndsAt: new Date(nowMs + trialDays * 24 * 60 * 60 * 1000).toISOString(),
     currentPeriodEnd: null,
-  };
-}
-
-export function createAuditLogEntry(
-  adminEmail: string,
-  category: AdminAuditCategory,
-  target: string,
-  actionSummary: string,
-  reasonNote: string
-): AdminAuditLogRecord {
-  return {
-    id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    timestamp: new Date().toISOString(),
-    adminEmail,
-    category,
-    target,
-    actionSummary,
-    reasonNote,
   };
 }

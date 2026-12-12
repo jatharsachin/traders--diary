@@ -25,8 +25,10 @@ import {
   BookOpen, BookOpenCheck, Menu, HelpCircle, NotebookPen,
   BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText, ShieldCheck, Megaphone, Crown
 } from 'lucide-react';
-import { isAdminUser, loadAdminSaaSState, type AdminAnnouncementRecord } from './utils/adminSaaS';
-import { fetchMySubscriptionSnapshot, getRenewalReminderState, type ExtendedSubscriptionSnapshot } from './utils/subscriptionFlow';
+import { verifyServerEntitlement } from './utils/serverEntitlement';
+import { readUserScopedStorage } from './utils/userScopedStorage';
+import { isAdminUser, type AdminAnnouncementRecord } from './utils/adminSaaS';
+import { getRenewalReminderState, type ExtendedSubscriptionSnapshot } from './utils/subscriptionFlow';
 import { getTrialDaysRemaining, isProEntitled } from './utils/subscriptionEntitlements';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
@@ -160,10 +162,12 @@ export default function App() {
     setIsDailyNotesOpen(true);
   };
   const [isRecoveryActive, setIsRecoveryActive] = useState(false);
+  const [accessError, setAccessError] = useState('');
+  const [authAttempt, retryAuth] = useState(0);
   const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [showAuthScreen, setShowAuthScreen] = useState(false);
   const [authInitialView, setAuthInitialView] = useState<'signin' | 'signup'>('signin');
-  const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>(() => loadAdminSaaSState().announcements);
+  const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>([]);
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
   const [subscription, setSubscription] = useState<ExtendedSubscriptionSnapshot>({ plan: 'free', status: 'trialing' });
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
@@ -249,7 +253,7 @@ export default function App() {
   const years = useMemo(() => {
     let dayBookDates: string[] = [];
     try {
-      dayBookDates = Object.keys(JSON.parse(localStorage.getItem('tdp_daybook_notes') || '{}'));
+      dayBookDates = Object.keys(JSON.parse(readUserScopedStorage('tdp_daybook_notes', sessionUser?.id) || '{}'));
     } catch { /* Other entries remain available if local notes cannot be read. */ }
     return financialYearOptions(
       [allTrades, allAdjustments, bankTransactions, subscriptionExpenses, allInvestments, contractNotes],
@@ -257,7 +261,7 @@ export default function App() {
       Object.keys(weeklyRetrospectives),
     );
   }, [allTrades, allAdjustments, bankTransactions, subscriptionExpenses, allInvestments,
-    contractNotes, dailyNotes, noTradeDays, weeklyRetrospectives]);
+    contractNotes, dailyNotes, noTradeDays, weeklyRetrospectives, sessionUser?.id]);
 
   const yearOptions = <>
     {!years.includes(selectedFY) && <option hidden value={selectedFY}>{selectedFY}</option>}
@@ -411,71 +415,75 @@ export default function App() {
   useEffect(() => {
     const client = getSupabaseClient();
     if (!client) return;
-    let isMounted = true;
-    let initialLoadedUserId: string | null = null;
-
-    const checkMfaStatus = async () => {
-      try {
-        const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (!isMounted) return;
-        setIsMfaRequired(Boolean(aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2'));
-      } catch {
-        // Ignore MFA check error
-      }
-    };
-
-    // Check active session
-    client.auth.getSession().then(({ data }: any) => {
-      if (!isMounted) return;
-      const session = data?.session;
-      if (session?.user) {
-        initialLoadedUserId = session.user.id;
-        setSessionUser(session.user);
-        loadUserData(session.user.id);
-        checkMfaStatus();
-      } else {
-        setSessionUser(null);
-        setIsMfaRequired(false);
-      }
-    }).catch(() => {});
-
-    // Listen for auth changes
-    const { data: { subscription } } = client.auth.onAuthStateChange((event: any, session: any) => {
-      if (!isMounted) return;
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecoveryActive(true);
-      } else if (session?.user) {
-        if (event === 'INITIAL_SESSION' && initialLoadedUserId === session.user.id) {
-          return; // Already loaded by getSession()
-        }
-        initialLoadedUserId = session.user.id;
-        setSessionUser(session.user);
-        loadUserData(session.user.id);
-        checkMfaStatus();
-      } else {
-        initialLoadedUserId = null;
-        setSessionUser(null);
-        setIsMfaRequired(false);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
-  }, [setSessionUser, loadUserData]);
-
-  useEffect(() => {
-    if (!sessionUser?.id) return;
+    let version = 0;
     let active = true;
-    const owner = isAdminUser(sessionUser);
-    fetchMySubscriptionSnapshot(sessionUser.created_at, owner).then((snap) => {
-      if (active) setSubscription(snap);
+    let timer = 0;
+    async function authenticate() {
+      const attempt = ++version;
+      const current = () => active && version === attempt;
+      try {
+        const {data,error} = await client.auth.getSession();
+        if (!current()) return;
+        if (error) throw error;
+        const user = data.session?.user;
+        if (!user) {
+          setSessionUser(null);
+          useTradeStore.getState().setAccess(null);
+          setAccessError('');
+          setIsMfaRequired(false);
+          setAnnouncements([]);
+          return;
+        }
+        const result = await verifyServerEntitlement();
+        if (!current()) return;
+        setIsMfaRequired(result.mfa);
+        setAccessError('');
+        if (result.mfa) { setSessionUser(null); return; }
+        const changed = useTradeStore.getState().sessionUser?.id !== user.id;
+        setSessionUser(user);
+        setSubscription(result.access);
+        useTradeStore.getState().setAccess(result.access);
+        if (changed) {
+          setDismissedAnnIds([]);
+          setIsRenewalDismissed(false);
+          setAnnouncements([]);
+          loadUserData(user.id);
+        }
+        if (!result.access.personal) {
+          const {data:messages} = await client.from('announcements')
+            .select('id,title,message,severity,isActive:is_active,createdAt:created_at')
+            .eq('is_active',true).order('created_at',{ascending:false});
+          if (current() && messages) setAnnouncements(messages);
+        }
+      } catch (err) {
+        if (!current()) return;
+        setAccessError(err instanceof Error ? err.message : 'Account verification failed.');
+      }
+    }
+    function schedule() {
+      version++;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(authenticate, 0);
+    }
+    const { data: { subscription: listener } } = client.auth.onAuthStateChange((event: string) => {
+      if (event === 'PASSWORD_RECOVERY') setIsRecoveryActive(true);
+      if (event === 'SIGNED_OUT') {
+        setSessionUser(null);
+        useTradeStore.getState().setAccess(null);
+      }
+      schedule();
     });
+    schedule();
+    const refresh = window.setInterval(() => {
+      if (!document.hidden && useTradeStore.getState().sessionUser) schedule();
+    }, 120000);
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      window.clearInterval(refresh);
+      listener.unsubscribe();
     };
-  }, [sessionUser]);
+  }, [setSessionUser, loadUserData, authAttempt]);
 
   // Global 'Ctrl+K', 'N', '/', '?', and 'Esc' keyboard shortcuts
   useEffect(() => {
@@ -580,8 +588,13 @@ export default function App() {
     return <AuthScreen recoveryMode={true} onRecoveryComplete={() => setIsRecoveryActive(false)} />;
   }
 
-  if (isMfaRequired && sessionUser) {
-    return <AuthScreen mfaMode={true} onMfaVerified={() => setIsMfaRequired(false)} />;
+  if (accessError) return <main className="glass-card" style={{margin:'12vh auto',maxWidth:480,padding:24}}>
+    <p role="alert">{accessError}</p>
+    <button className="btn btn-primary" onClick={() => retryAuth(n=>n+1)}>Retry</button>{' '}
+    <button className="btn btn-secondary" onClick={() => void signOutUser()}>Sign out</button>
+  </main>;
+  if (isMfaRequired) {
+    return <AuthScreen mfaMode={true} onMfaVerified={() => retryAuth(n => n + 1)} />;
   }
 
   if (!sessionUser) {
@@ -604,7 +617,7 @@ export default function App() {
   }
 
   return (
-    <div className={useTwoRowHeader ? "app-layout top-nav-layout app-container" : "app-layout sidebar-layout"}>
+    <div key={sessionUser.id} className={useTwoRowHeader ? "app-layout top-nav-layout app-container" : "app-layout sidebar-layout"}>
       {!useTwoRowHeader && isMobileSidebarOpen && (
         <div className="sidebar-backdrop" onClick={() => setIsMobileSidebarOpen(false)} />
       )}
@@ -864,7 +877,7 @@ export default function App() {
               <span className="hide-collapsed">Help & Guides</span>
             </button>
 
-            <button
+            {!subscription.personal && (<button
               onClick={() => { setIsSubscriptionModalOpen(true); setIsMobileSidebarOpen(false); }}
               className="sidebar-tab-btn"
               title="Plan & Billing"
@@ -881,7 +894,7 @@ export default function App() {
                       ? 'Pro Plan'
                       : 'Free Plan'}
               </span>
-            </button>
+            </button>)}
 
             {isAdminUser(sessionUser) && (
               <button
@@ -1727,7 +1740,7 @@ export default function App() {
                 Help
               </button>
 
-              <button
+              {!subscription.personal && (<button
               onClick={() => { setIsSubscriptionModalOpen(true); setIsMobileSidebarOpen(false); }}
               className="sidebar-tab-btn"
               title="Plan & Billing"
@@ -1744,7 +1757,7 @@ export default function App() {
                       ? 'Pro Plan'
                       : 'Free Plan'}
               </span>
-            </button>
+            </button>)}
 
             {isAdminUser(sessionUser) && (
                 <button
@@ -2450,8 +2463,6 @@ export default function App() {
             {activeTab === 'admin' && isAdminUser(sessionUser) && (
               <ErrorBoundary fallbackTitle="Admin Panel failed to render">
                 <AdminPanel
-                  localTradesCount={trades.length}
-                  localAccountsCount={brokerAccounts.length}
                   onAnnouncementsChange={setAnnouncements}
                 />
               </ErrorBoundary>
@@ -2467,7 +2478,11 @@ export default function App() {
             onClose={() => setIsSubscriptionModalOpen(false)}
             subscription={subscription}
             userEmail={sessionUser?.email}
-            onSubscriptionUpdated={setSubscription}
+            onSubscriptionUpdated={(next: ExtendedSubscriptionSnapshot) => {
+              setSubscription(next);
+              useTradeStore.getState().setAccess(next);
+              retryAuth(n => n + 1);
+            }}
           />
         )}
         {/* Log Form Modal Overlay */}

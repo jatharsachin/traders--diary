@@ -36,7 +36,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
                 onClick={() => onGetStarted('signup')}
                 style={{ padding: '12px 24px', fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
               >
-                Start 30-Day Free Pro Trial <ArrowRight size={17} />
+                Start Free Pro Trial <ArrowRight size={17} />
               </button>
               <div style={{ marginTop: '6px', fontSize: '0.75rem', color: 'var(--muted)' }}>
                 No credit card required • ₹0 Free plan after trial

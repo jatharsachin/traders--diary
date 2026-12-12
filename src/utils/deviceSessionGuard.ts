@@ -35,40 +35,21 @@ export interface DeviceSessionInfo {
   isCurrent: boolean;
 }
 
-export async function registerActiveDeviceSession(userId: string): Promise<{ activeCount: number; exceededLimit: boolean }> {
+export async function registerActiveDeviceSession() {
   const client = getSupabaseClient();
-  const deviceId = getOrCreateDeviceId();
-  const deviceLabel = getDeviceLabel();
-  if (!client || !userId) {
-    return { activeCount: 1, exceededLimit: false };
+  if (!client) throw Error('Service unavailable');
+  const {data,error} = await client.rpc('td_access', {
+    p_device: getOrCreateDeviceId(), p_label: getDeviceLabel(),
+  });
+  if (error?.code === 'PGRST202' && import.meta.env.VITE_COMMERCIAL_MODE !== 'true') {
+    // Existing personal installations without the commercial migration keep diary access.
+    return {plan:'free', status:'expired', personal:true};
   }
-
-  try {
-    await client.from('user_sessions').upsert(
-      {
-        user_id: userId,
-        device_id: deviceId,
-        device_label: deviceLabel,
-        last_seen_at: new Date().toISOString(),
-        is_revoked: false,
-      },
-      { onConflict: 'user_id,device_id' }
-    );
-
-    const { data } = await client
-      .from('user_sessions')
-      .select('device_id')
-      .eq('user_id', userId)
-      .eq('is_revoked', false);
-
-    const activeCount = Array.isArray(data) ? data.length : 1;
-    return { activeCount, exceededLimit: activeCount > MAX_ACTIVE_DEVICES };
-  } catch {
-    return { activeCount: 1, exceededLimit: false };
-  }
+  if (error || !data) throw Error('Could not verify account access. Please retry.');
+  return data;
 }
 
-export async function signOutOtherDevices(userId?: string): Promise<{ ok: boolean; error?: string }> {
+export async function signOutOtherDevices(_userId?: string): Promise<{ ok: boolean; error?: string }> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, error: 'Supabase client not configured' };
 
@@ -76,14 +57,7 @@ export async function signOutOtherDevices(userId?: string): Promise<{ ok: boolea
     const { error } = await client.auth.signOut({ scope: 'others' });
     if (error) return { ok: false, error: error.message };
 
-    if (userId) {
-      const currentDeviceId = getOrCreateDeviceId();
-      await client
-        .from('user_sessions')
-        .update({ is_revoked: true })
-        .eq('user_id', userId)
-        .neq('device_id', currentDeviceId);
-    }
+    // Auth revokes the sessions. td_access checks auth.sessions on the next login.
     return { ok: true };
   } catch (err: unknown) {
     return { ok: false, error: err instanceof Error ? err.message : 'Failed to sign out other devices' };

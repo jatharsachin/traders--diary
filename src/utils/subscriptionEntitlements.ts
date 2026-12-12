@@ -2,6 +2,8 @@ export type PlanTier = 'free' | 'pro';
 export type SubscriptionStatus = 'trialing' | 'active' | 'expired' | 'cancelled';
 
 export interface SubscriptionSnapshot {
+  personal?: boolean;
+  pricing?: {freeMaxMonthlyTrades: number; freeMaxBrokerAccounts: number};
   plan: PlanTier;
   status: SubscriptionStatus;
   trialEndsAt?: string | null;
@@ -44,7 +46,7 @@ export function isProEntitled(sub: SubscriptionSnapshot | null | undefined, nowM
   if (sub.plan === 'pro' && sub.status === 'active') {
     if (!sub.currentPeriodEnd) return true;
     const endMs = Date.parse(sub.currentPeriodEnd);
-    return Number.isFinite(endMs) ? endMs > nowMs : true;
+    return Number.isFinite(endMs) ? endMs > nowMs : false;
   }
   if (sub.status === 'trialing' && sub.trialEndsAt) {
     const trialMs = Date.parse(sub.trialEndsAt);
@@ -65,8 +67,8 @@ export function getPlanLimits(sub: SubscriptionSnapshot | null | undefined, nowM
   return {
     tier: (pro ? 'pro' : 'free') as PlanTier,
     isPro: pro,
-    maxMonthlyTrades: pro ? Infinity : SAAS_PLANS.free.maxMonthlyTrades,
-    maxBrokerAccounts: pro ? Infinity : SAAS_PLANS.free.maxBrokerAccounts,
+    maxMonthlyTrades: pro || sub?.personal ? Infinity : sub?.pricing?.freeMaxMonthlyTrades ?? SAAS_PLANS.free.maxMonthlyTrades,
+    maxBrokerAccounts: pro || sub?.personal ? Infinity : sub?.pricing?.freeMaxBrokerAccounts ?? SAAS_PLANS.free.maxBrokerAccounts,
     canViewExistingData: true, // Expired users can ALWAYS view historical data
     canExportOwnData: true, // User data is ALWAYS readable & exportable
     neverDeleteOnExpiry: true,
@@ -101,4 +103,20 @@ export function canCreateBrokerAccount(
     allowed: false,
     reason: `Free plan allows ${limits.maxBrokerAccounts} broker account. Upgrade to Pro for unlimited accounts; existing data stays safe.`,
   };
+}
+
+export function tradeAllowance(sub: SubscriptionSnapshot | null, existing: {date:string}[], incoming: {date:string}[]) {
+  if (sub?.personal || isProEntitled(sub)) return;
+  const counts = new Map<string, number>();
+  for (const row of existing) {
+    const key = row.date?.slice(0,7);
+    counts.set(key,(counts.get(key) ?? 0)+1);
+  }
+  for (const row of incoming) {
+    const key = row.date?.slice(0,7);
+    const used = counts.get(key) ?? 0;
+    const result = canCreateTrade(sub, used);
+    if (!result.allowed) return result.reason;
+    counts.set(key, used + 1);
+  }
 }

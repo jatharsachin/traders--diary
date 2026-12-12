@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getSupabaseClient } from '../utils/supabaseClient';
 import {
   Users,
   Crown,
@@ -18,19 +19,14 @@ import {
   Lock,
   History,
   MessageSquare,
-  Download,
-  RotateCcw,
+
 } from 'lucide-react';
 import {
-  loadAdminSaaSState,
-  saveAdminSaaSState,
+
   computeAdminMetrics,
-  extendCustomerSubscription,
-  resetCustomerTrial,
+
   isOwnerCustomer,
-  getRetentionDaysRemaining,
-  getDefaultAdminSaaSState,
-  createAuditLogEntry,
+
   type AdminSaaSState,
   type AdminAnnouncementRecord,
   type AdminCustomerRecord,
@@ -38,7 +34,7 @@ import {
   type AdminPricingConfig,
 } from '../utils/adminSaaS';
 import { formatIndianTable } from '../utils/indianCurrency';
-import { useTradeStore } from '../store/useTradeStore';
+
 import { toast } from '../utils/toast';
 import { AdminConfirmModal, type AdminConfirmRequest } from './admin/AdminConfirmModal';
 import { AdminBoxedInput, AdminBoxedSelect, AdminBoxedTextarea } from './admin/AdminFormControls';
@@ -48,18 +44,65 @@ import { AdminInquiriesTab } from './admin/AdminInquiriesTab';
 import '../styles/admin.css';
 
 interface AdminPanelProps {
-  localTradesCount: number;
-  localAccountsCount: number;
+
   onAnnouncementsChange?: (announcements: AdminAnnouncementRecord[]) => void;
 }
 
 type AdminSection = 'customers' | 'coupons' | 'payments' | 'announcements' | 'pricing' | 'database' | 'audit' | 'inquiries';
 
-export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncementsChange }: AdminPanelProps) {
-  const sessionUser = useTradeStore((s) => s.sessionUser);
-  const adminEmail = sessionUser?.email || 'owner@tradediarypro.in';
+export function AdminPanel({ onAnnouncementsChange }: AdminPanelProps) {
+  const [state, setState] = useState<AdminSaaSState | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(async () => {
+    const client = getSupabaseClient();
+    if (!client) throw Error('Missing client');
+    const { data, error } = await client.rpc('td_admin_snapshot');
+    if (error || !data) throw Error('Admin unavailable');
+    setState(data);
+    setFailed(false);
+    onAnnouncementsChange?.(data.announcements);
+  }, [onAnnouncementsChange]);
 
-  const [state, setState] = useState<AdminSaaSState>(() => loadAdminSaaSState());
+  useEffect(() => {
+    void refresh().catch(() => setFailed(true));
+  }, [refresh]);
+
+  async function change(category: AdminAuditCategory, item: Record<string, unknown>, reason: string, operation = 'edit') {
+    const client = getSupabaseClient();
+    if (busy || !client) return;
+    setBusy(true);
+    try {
+      if (category === 'Payment') {
+        const { data, error } = await client.functions.invoke('refund-payment', { body: { ...item, reason } });
+        if (error || !data?.status) throw Error('Refund check failed');
+        toast.info('Refund status: ' + data.status);
+      } else {
+        const { error } = await client.rpc('td_admin_change', { category, item, reason, operation });
+        if (error) throw error;
+        toast.success('Change saved and audited.');
+      }
+    } catch {
+      toast.error('Change not confirmed. Check the latest status before retrying.');
+    } finally {
+      await refresh().catch(() => setFailed(true));
+      setBusy(false);
+    }
+  }
+
+  if (failed) return <div className="glass-card" role="alert">Admin access needs verified two-factor authentication and a configured server.
+    <button className="btn btn-secondary" onClick={() => void refresh().catch(() => setFailed(true))}>Retry</button>
+  </div>;
+  if (!state) return <p role="status">Loading verified customer records…</p>;
+  return <AdminWorkspace state={state} change={change} busy={busy} refresh={() => void refresh().catch(() => setFailed(true))} />;
+}
+
+function AdminWorkspace({ state, change, busy, refresh }: {
+  state: AdminSaaSState;
+  change: (category: AdminAuditCategory, item: Record<string, unknown>, reason: string, operation?: string) => Promise<void>;
+  busy: boolean;
+  refresh: () => void;
+}) {
   const [section, setSection] = useState<AdminSection>('customers');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'trialing' | 'expired' | 'blocked'>('all');
@@ -75,9 +118,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
 
   // Payment filter & manual entry state
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<'all' | 'captured' | 'refunded' | 'failed'>('all');
-  const [manualPayEmail, setManualPayEmail] = useState('');
-  const [manualPayAmount, setManualPayAmount] = useState('399');
-  const [manualPayCycle, setManualPayCycle] = useState<'quarterly' | 'yearly'>('quarterly');
+
 
   // Announcement form state
   const [annTitle, setAnnTitle] = useState('');
@@ -87,22 +128,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
   // Pricing draft state (requires explicit Save + Confirmation)
   const [pricingDraft, setPricingDraft] = useState<AdminPricingConfig>(() => state.pricing);
 
-  const commitWithAudit = (
-    nextState: AdminSaaSState,
-    category: AdminAuditCategory,
-    target: string,
-    actionSummary: string,
-    reasonNote: string
-  ) => {
-    const log = createAuditLogEntry(adminEmail, category, target, actionSummary, reasonNote);
-    const withLog: AdminSaaSState = {
-      ...nextState,
-      auditLogs: [log, ...nextState.auditLogs].slice(0, 250),
-    };
-    setState(withLog);
-    saveAdminSaaSState(withLog);
-    onAnnouncementsChange?.(withLog.announcements);
-  };
+  useEffect(() => setPricingDraft(state.pricing), [state.pricing]);
 
   const metrics = useMemo(() => computeAdminMetrics(state), [state]);
 
@@ -126,11 +152,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
     [state.customers, drawerCustomerId]
   );
 
-  const estimatedDbMb = useMemo(() => {
-    const totalRows = Math.max(localTradesCount, 10) + state.customers.length * 3 + state.payments.length;
-    return Math.max(0.4, Number(((totalRows * 1.8) / 1024).toFixed(2)));
-  }, [localTradesCount, state.customers.length, state.payments.length]);
-  const dbUsagePct = Math.min(100, Number(((estimatedDbMb / 500) * 100).toFixed(2)));
+
 
   // --- Confirmed Customer Actions ---
   const askExtend = (c: AdminCustomerRecord, days: number, isCustom: boolean = false) => {
@@ -145,11 +167,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
       customDaysDefault: isCustom ? 30 : undefined,
       onConfirm: ({ reasonNote, customDays }) => {
         const appliedDays = isCustom ? (customDays || 30) : days;
-        const nextCustomers = state.customers.map((x) =>
-          x.userId === c.userId ? extendCustomerSubscription(x, appliedDays, 'pro') : x
-        );
-        commitWithAudit({ ...state, customers: nextCustomers }, 'Customer', c.email, `Extended Pro by +${appliedDays} days`, reasonNote);
-        toast.success(`Subscription extended by ${appliedDays} days.`);
+        void change('Customer', {userId: c.userId, days: appliedDays}, reasonNote);
       },
     });
   };
@@ -162,11 +180,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
       impactSummary: `Will reset status to Trialing for ${state.pricing.trialDays} days starting today.`,
       confirmLabel: 'Reset Trial',
       onConfirm: ({ reasonNote }) => {
-        const nextCustomers = state.customers.map((x) =>
-          x.userId === c.userId ? resetCustomerTrial(x, state.pricing.trialDays) : x
-        );
-        commitWithAudit({ ...state, customers: nextCustomers }, 'Customer', c.email, `Reset ${state.pricing.trialDays}d trial`, reasonNote);
-        toast.success(`Trial reset to ${state.pricing.trialDays} days.`);
+        void change('Customer', {userId: c.userId, status: 'trialing'}, reasonNote);
       },
     });
   };
@@ -177,14 +191,10 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
       title: 'Downgrade Customer to Free Plan',
       severity: 'warning',
       targetLabel: `${c.fullName} (${c.email})`,
-      impactSummary: 'Plan will change to Free (expired). User keeps 90-day read-only & export access.',
+      impactSummary: 'Plan will change to Free (expired). User keeps read & export access.',
       confirmLabel: 'Set Free',
       onConfirm: ({ reasonNote }) => {
-        const nextCustomers = state.customers.map((x) =>
-          x.userId === c.userId ? { ...x, plan: 'free' as const, status: 'expired' as const, billingCycle: null, currentPeriodEnd: null } : x
-        );
-        commitWithAudit({ ...state, customers: nextCustomers }, 'Customer', c.email, 'Set plan to Free (expired)', reasonNote);
-        toast.info('Customer moved to Free plan.');
+        void change('Customer', {userId: c.userId, status: 'expired'}, reasonNote);
       },
     });
   };
@@ -201,11 +211,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
         : 'Account block will be lifted and previous plan status restored.',
       confirmLabel: blocking ? 'Block Account' : 'Unblock Account',
       onConfirm: ({ reasonNote }) => {
-        const nextCustomers = state.customers.map((x) =>
-          x.userId === c.userId ? { ...x, isBlocked: blocking } : x
-        );
-        commitWithAudit({ ...state, customers: nextCustomers }, 'Customer', c.email, blocking ? 'Blocked account' : 'Unblocked account', reasonNote);
-        toast.info(blocking ? 'Customer account blocked.' : 'Customer account unblocked.');
+        void change('Customer', {userId: c.userId, block: blocking}, reasonNote);
       },
     });
   };
@@ -240,46 +246,13 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
           isActive: true,
           expiresAt: couponExpiry ? new Date(couponExpiry).toISOString() : null,
         };
-        commitWithAudit({ ...state, coupons: [nextCoupon, ...state.coupons] }, 'Coupon', code, `Created coupon (${couponType === 'percent' ? `${value}%` : `₹${value}`})`, reasonNote);
-        setCouponCode('');
-        toast.success(`Coupon ${code} created.`);
+        void change('Coupon', nextCoupon, reasonNote, 'create');
       },
     });
   };
 
   // --- Confirmed Payment Actions ---
-  const askManualPayment = () => {
-    const email = manualPayEmail.trim();
-    const amt = Number(manualPayAmount);
-    if (!email || !Number.isFinite(amt) || amt <= 0) {
-      toast.error('Enter a valid customer email and INR amount.');
-      return;
-    }
-    setConfirmRequest({
-      title: 'Record Manual Payment',
-      severity: 'standard',
-      targetLabel: email,
-      impactSummary: `Record ${formatIndianTable(amt)} (${manualPayCycle}) as Captured in Payment History.`,
-      confirmLabel: 'Add Payment',
-      onConfirm: ({ reasonNote }) => {
-        const rec = {
-          id: `pay-${Date.now()}`,
-          userEmail: email,
-          razorpayPaymentId: `manual_${Date.now().toString(36)}`,
-          amountInr: amt,
-          plan: 'pro' as const,
-          billingCycle: manualPayCycle,
-          status: 'captured' as const,
-          createdAt: new Date().toISOString(),
-        };
-        commitWithAudit({ ...state, payments: [rec, ...state.payments] }, 'Payment', email, `Recorded manual payment ${formatIndianTable(amt)}`, reasonNote);
-        setManualPayEmail('');
-        toast.success('Manual payment recorded.');
-      },
-    });
-  };
 
-  // --- Confirmed Pricing Save ---
   const askSavePricing = () => {
     setConfirmRequest({
       title: 'Update Platform Subscription Pricing',
@@ -289,8 +262,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
       impactSummary: `Quarterly: ${formatIndianTable(state.pricing.proQuarterlyInr)} → ${formatIndianTable(pricingDraft.proQuarterlyInr)} | Yearly: ${formatIndianTable(state.pricing.proYearlyInr)} → ${formatIndianTable(pricingDraft.proYearlyInr)} | Trial: ${state.pricing.trialDays}d → ${pricingDraft.trialDays}d`,
       confirmLabel: 'Save Pricing Changes',
       onConfirm: ({ reasonNote }) => {
-        commitWithAudit({ ...state, pricing: pricingDraft }, 'Pricing', 'platform_pricing', `Updated pricing (Qtr ${formatIndianTable(pricingDraft.proQuarterlyInr)}, Yr ${formatIndianTable(pricingDraft.proYearlyInr)})`, reasonNote);
-        toast.success('Subscription pricing updated.');
+        void change('Pricing', {...pricingDraft}, reasonNote);
       },
     });
   };
@@ -305,9 +277,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
             All admin mutations require explicit confirmation and are logged to the Audit Log
           </p>
         </div>
-        <span style={{ fontSize: '0.76rem', fontWeight: 700, padding: '4px 10px', borderRadius: '999px', background: 'var(--profit-bg)', color: 'var(--profit)' }}>
-          Owner Access • User Data Isolated
-        </span>
+        <button className="btn btn-secondary" onClick={refresh} disabled={busy}><RefreshCw size={14} /> Refresh</button>
       </div>
 
       {/* Top KPI Cards */}
@@ -423,7 +393,6 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
               <tbody>
                 {filteredCustomers.map((c) => {
                   const ownerRow = isOwnerCustomer(c);
-                  const retentionLeft = getRetentionDaysRemaining(c);
                   return (
                     <tr key={c.userId} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '10px 8px' }}>
@@ -462,11 +431,6 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                               ? `Trial ${c.trialEndsAt.slice(0, 10)}`
                               : 'Free Tier'}
                         </div>
-                        {retentionLeft !== null && (
-                          <div style={{ fontSize: '0.7rem', color: 'var(--warning)' }}>
-                            {retentionLeft}d left in 90d archive
-                          </div>
-                        )}
                       </td>
                       <td style={{ padding: '10px 8px' }}>
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -572,9 +536,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                         impactSummary: cpn.isActive ? 'Coupon will stop working at checkout.' : 'Coupon will become active for checkout.',
                         confirmLabel: cpn.isActive ? 'Pause Coupon' : 'Activate Coupon',
                         onConfirm: ({ reasonNote }) => {
-                          const next = state.coupons.map((x) => (x.id === cpn.id ? { ...x, isActive: !x.isActive } : x));
-                          commitWithAudit({ ...state, coupons: next }, 'Coupon', cpn.code, cpn.isActive ? 'Paused coupon' : 'Activated coupon', reasonNote);
-                          toast.info(`Coupon ${cpn.code} updated.`);
+                          void change('Coupon', {id: cpn.id, isActive: !cpn.isActive}, reasonNote);
                         },
                       })
                     }
@@ -593,8 +555,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                         impactSummary: 'Coupon will be permanently deleted from active coupons.',
                         confirmLabel: 'Delete Coupon',
                         onConfirm: ({ reasonNote }) => {
-                          commitWithAudit({ ...state, coupons: state.coupons.filter((x) => x.id !== cpn.id) }, 'Coupon', cpn.code, 'Deleted coupon', reasonNote);
-                          toast.info(`Coupon ${cpn.code} deleted.`);
+                          void change('Coupon', {id: cpn.id}, reasonNote, 'archive');
                         },
                       })
                     }
@@ -611,17 +572,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
       {/* SECTION 3: PAYMENTS & REFUNDS */}
       {section === 'payments' && (
         <div className="glass-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', alignItems: 'end' }}>
-            <AdminBoxedInput label="Customer Email (Manual Entry)" type="email" value={manualPayEmail} onChange={(e) => setManualPayEmail(e.target.value)} placeholder="user@example.com" />
-            <AdminBoxedInput label="Amount (INR)" type="number" prefix="₹" className="tdp-mono" value={manualPayAmount} onChange={(e) => setManualPayAmount(e.target.value)} />
-            <AdminBoxedSelect label="Billing Cycle" value={manualPayCycle} onChange={(e) => setManualPayCycle(e.target.value as 'quarterly' | 'yearly')}>
-              <option value="quarterly">Quarterly</option>
-              <option value="yearly">Yearly</option>
-            </AdminBoxedSelect>
-            <button type="button" className="btn btn-primary" style={{ height: '41px' }} onClick={askManualPayment}>
-              <Plus size={14} /> Add Manual Payment
-            </button>
-          </div>
+
 
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {(['all', 'captured', 'refunded', 'failed'] as const).map((st) => (
@@ -662,32 +613,14 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                       </span>
                     </td>
                     <td style={{ padding: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        style={{ fontSize: '0.72rem', padding: '4px 8px', color: p.status === 'refunded' ? 'var(--profit)' : 'var(--loss)' }}
-                        onClick={() => {
-                          const refunding = p.status !== 'refunded';
-                          setConfirmRequest({
-                            title: refunding ? 'Issue / Mark Refund' : 'Mark Payment Captured',
-                            severity: refunding ? 'destructive' : 'standard',
-                            targetLabel: `${p.userEmail} • ${p.razorpayPaymentId}`,
-                            impactSummary: refunding
-                              ? `Mark ${formatIndianTable(p.amountInr)} as REFUNDED.`
-                              : `Restore ${formatIndianTable(p.amountInr)} as CAPTURED.`,
-                            confirmLabel: refunding ? 'Confirm Refund' : 'Mark Captured',
-                            onConfirm: ({ reasonNote }) => {
-                              const nextPayments = state.payments.map((x) =>
-                                x.id === p.id ? { ...x, status: (refunding ? 'refunded' : 'captured') as 'captured' | 'refunded' } : x
-                              );
-                              commitWithAudit({ ...state, payments: nextPayments }, 'Payment', p.razorpayPaymentId, refunding ? 'Marked payment refunded' : 'Marked payment captured', reasonNote);
-                              toast.info('Payment status updated.');
-                            },
-                          });
-                        }}
-                      >
-                        <RefreshCw size={12} /> {p.status === 'refunded' ? 'Mark Captured' : 'Issue Refund'}
-                      </button>
+                      {(p.refundable || p.refundPending) && <button type="button" className="btn btn-secondary"
+                        onClick={() => setConfirmRequest({
+                          title: p.refundPending ? 'Check refund' : 'Issue full Razorpay refund',
+                          severity: 'destructive', targetLabel: p.razorpayPaymentId,
+                          impactSummary: p.refundPending ? 'Check the existing refund without creating a new one.' : 'Return the full payment and reverse its subscription credit once processed.',
+                          confirmLabel: p.refundPending ? 'Check status' : 'Issue refund',
+                          onConfirm: ({reasonNote}) => { void change('Payment', {paymentId:p.razorpayPaymentId}, reasonNote); },
+                        })}>{p.refundPending ? 'Check refund' : 'Issue refund'}</button>}
                     </td>
                   </tr>
                 ))}
@@ -733,10 +666,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                       isActive: true,
                       createdAt: new Date().toISOString(),
                     };
-                    commitWithAudit({ ...state, announcements: [nextAnn, ...state.announcements] }, 'Announcement', nextAnn.title, 'Published announcement', reasonNote);
-                    setAnnTitle('');
-                    setAnnMessage('');
-                    toast.success('Announcement published.');
+                    void change('Announcement', {...nextAnn}, reasonNote, 'create');
                   },
                 });
               }}
@@ -764,9 +694,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                       impactSummary: a.isActive ? 'Banner will be hidden from users.' : 'Banner will become visible to users.',
                       confirmLabel: a.isActive ? 'Hide Banner' : 'Show Banner',
                       onConfirm: ({ reasonNote }) => {
-                        const next = state.announcements.map((x) => (x.id === a.id ? { ...x, isActive: !x.isActive } : x));
-                        commitWithAudit({ ...state, announcements: next }, 'Announcement', a.title, a.isActive ? 'Hid announcement' : 'Activated announcement', reasonNote);
-                        toast.info('Announcement visibility updated.');
+                        void change('Announcement', {id:a.id, isActive:!a.isActive}, reasonNote);
                       },
                     })
                   }
@@ -785,8 +713,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
                       impactSummary: 'Announcement will be permanently deleted.',
                       confirmLabel: 'Delete Announcement',
                       onConfirm: ({ reasonNote }) => {
-                        commitWithAudit({ ...state, announcements: state.announcements.filter((x) => x.id !== a.id) }, 'Announcement', a.title, 'Deleted announcement', reasonNote);
-                        toast.info('Announcement deleted.');
+                        void change('Announcement', {id:a.id}, reasonNote, 'archive');
                       },
                     })
                   }
@@ -849,111 +776,11 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
 
       {/* SECTION 6: DATABASE USAGE MONITORING */}
       {section === 'database' && (
-        <div className="glass-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Supabase Free Plan Storage Monitor (500 MB Limit)</div>
-              <div className="tdp-mono" style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                Estimated usage: {estimatedDbMb} MB / 500 MB ({dbUsagePct}%)
-              </div>
-            </div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px', borderRadius: '999px', background: 'var(--profit-bg)', color: 'var(--profit)' }}>
-              Healthy ({(100 - dbUsagePct).toFixed(2)}% free)
-            </span>
-          </div>
-          <div style={{ height: '10px', borderRadius: '999px', background: 'var(--surface-elevated)', overflow: 'hidden', border: '1px solid var(--border)' }}>
-            <div style={{ width: `${Math.max(2, dbUsagePct)}%`, height: '100%', background: dbUsagePct > 80 ? 'var(--loss)' : 'var(--profit)' }} />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', fontSize: '0.8rem' }}>
-            <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-elevated)' }}>
-              <div style={{ color: 'var(--muted)' }}>Local/Workspace Trades</div>
-              <div className="tdp-mono" style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: '2px' }}>{localTradesCount}</div>
-            </div>
-            <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-elevated)' }}>
-              <div style={{ color: 'var(--muted)' }}>Broker Accounts</div>
-              <div className="tdp-mono" style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: '2px' }}>{localAccountsCount}</div>
-            </div>
-            <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--surface-elevated)' }}>
-              <div style={{ color: 'var(--muted)' }}>SaaS Profiles / Payments</div>
-              <div className="tdp-mono" style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: '2px' }}>{state.customers.length} / {state.payments.length}</div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', paddingTop: '6px' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ color: 'var(--loss)' }}
-              onClick={() =>
-                setConfirmRequest({
-                  title: 'Purge Expired >90d Archive Records',
-                  severity: 'destructive',
-                  targetLabel: 'Expired Customer Records (>90d)',
-                  impactSummary: 'Removes expired SaaS demo records past 90-day retention without touching personal trade logs.',
-                  confirmLabel: 'Run Cleanup',
-                  onConfirm: ({ reasonNote }) => {
-                    const kept = state.customers.filter((c) => {
-                      const rem = getRetentionDaysRemaining(c);
-                      return rem === null || rem > 0;
-                    });
-                    commitWithAudit({ ...state, customers: kept }, 'Database', 'expired_customers', 'Ran >90d expired cleanup', reasonNote);
-                    toast.success('Expired archive check & cleanup completed.');
-                  },
-                })
-              }
-            >
-              <Trash2 size={14} /> Run Cleanup (&gt;90d)
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() =>
-                setConfirmRequest({
-                  title: 'Reset Admin Sample Cache',
-                  severity: 'warning',
-                  targetLabel: 'tdp_admin_saas_state',
-                  impactSummary: 'Resets Admin SaaS preview state back to defaults. Personal trading data is untouched.',
-                  confirmLabel: 'Reset Cache',
-                  onConfirm: ({ reasonNote }) => {
-                    const fresh = getDefaultAdminSaaSState();
-                    setPricingDraft(fresh.pricing);
-                    commitWithAudit(fresh, 'Database', 'admin_cache', 'Reset admin sample cache', reasonNote);
-                    toast.info('Admin preview cache reset.');
-                  },
-                })
-              }
-            >
-              <RotateCcw size={14} /> Reset Cache
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() =>
-                setConfirmRequest({
-                  title: 'Export Admin SaaS Backup',
-                  severity: 'standard',
-                  targetLabel: 'Admin SaaS State JSON',
-                  impactSummary: 'Downloads a JSON backup of customers, coupons, payments, pricing, and audit logs.',
-                  confirmLabel: 'Download Backup',
-                  onConfirm: ({ reasonNote }) => {
-                    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `tradediary-admin-backup-${new Date().toISOString().slice(0, 10)}.json`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    commitWithAudit(state, 'Database', 'admin_backup', 'Exported admin JSON backup', reasonNote);
-                    toast.success('Admin backup downloaded.');
-                  },
-                })
-              }
-            >
-              <Download size={14} /> Export Backup
-            </button>
-          </div>
-        </div>
+        <section className="glass-card" style={{padding:18}}>
+          <h3>Database usage</h3>
+          <p>{((state.databaseBytes ?? 0) / 1048576).toFixed(2)} MiB in PostgreSQL, including indexes. File storage is separate.</p>
+          <p>Subscription expiry does not delete journal records.</p>
+        </section>
       )}
 
       {/* SECTION 7: AUDIT LOG */}
@@ -971,9 +798,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
               impactSummary: `Status: ${inq.status} → ${nextStatus}`,
               confirmLabel: `Mark ${nextStatus}`,
               onConfirm: ({ reasonNote }) => {
-                const next = state.inquiries.map((x) => (x.id === inq.id ? { ...x, status: nextStatus } : x));
-                commitWithAudit({ ...state, inquiries: next }, 'Inquiry', inq.email, `Marked inquiry ${nextStatus}`, reasonNote);
-                toast.success(`Inquiry marked ${nextStatus}.`);
+                void change('Inquiry', {id:inq.id,status:nextStatus}, reasonNote);
               },
             })
           }
@@ -985,8 +810,7 @@ export function AdminPanel({ localTradesCount, localAccountsCount, onAnnouncemen
               impactSummary: 'Permanently removes this inquiry from the Admin Inquiries list.',
               confirmLabel: 'Delete Inquiry',
               onConfirm: ({ reasonNote }) => {
-                commitWithAudit({ ...state, inquiries: state.inquiries.filter((x) => x.id !== inq.id) }, 'Inquiry', inq.email, 'Deleted inquiry', reasonNote);
-                toast.info('Inquiry deleted.');
+                void change('Inquiry', {id:inq.id,status:inq.status}, reasonNote, 'archive');
               },
             })
           }

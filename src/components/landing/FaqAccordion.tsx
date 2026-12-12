@@ -9,13 +9,13 @@ interface FaqAccordionProps {
 export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaimerLink?: boolean }> = [
   {
     id: 'faq-trial',
-    q: 'Do I need a credit card or autopay mandate for the 30-day free trial?',
-    a: 'No. Your 1-month (30-day) Free Pro Trial starts immediately with zero card or autopay details. After Day 30, if you do not upgrade, your account gracefully moves to the ₹0 Free plan.',
+    q: 'Do I need a credit card or autopay mandate for the free trial?',
+    a: 'No. Your Free Pro Trial starts immediately with zero card or autopay details. After the trial, if you do not upgrade, your account gracefully moves to the ₹0 Free plan.',
   },
   {
     id: 'faq-manual',
     q: 'Does TradeDiary Pro support CSV uploads or external account auto-sync?',
-    a: 'No. TradeDiary Pro is intentionally manual-only via Quick Entry (< 15 seconds) and the Full Trade Form. That guarantees 100% credential privacy, zero broken imports, and mindful trade review discipline.',
+    a: 'You can import supported CSV files or use Quick Entry and the full form. No brokerage credentials are required.',
   },
   {
     id: 'faq-segments',
@@ -24,8 +24,8 @@ export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaim
   },
   {
     id: 'faq-coupon',
-    q: 'How does the LAUNCH20 coupon work?',
-    a: 'Applying code LAUNCH20 gives 20% off Pro plans — bringing Quarterly from ₹399 down to ₹319 (3 months) and Yearly from ₹1,499 down to ₹1,199 (1 year).',
+    q: 'How do coupons work?',
+    a: 'Enter your code at checkout. The current discount and final price are shown before payment.',
   },
   {
     id: 'faq-sebi',
@@ -36,7 +36,7 @@ export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaim
   {
     id: 'faq-retention',
     q: 'What happens to my data after my subscription expires?',
-    a: 'Your Pro history remains readable and exportable for a 90-day post-expiry grace window, with clear advance reminders before any scheduled cleanup of Pro-tier data exceeding Free limits.',
+    a: 'Your existing records remain readable and exportable. Free limits apply to new entries.',
   },
   {
     id: 'faq-theme',

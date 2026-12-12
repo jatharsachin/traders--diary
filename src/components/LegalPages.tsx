@@ -160,7 +160,7 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
               </p>
               <h4 style={{ margin: '8px 0 0' }}>3. Subscriptions &amp; Access</h4>
               <p>
-                New accounts receive a 1-month (30-day) Pro trial. After the trial, you may continue on the Free plan
+                New accounts receive a free Pro trial. After the trial, you may continue on the Free plan
                 or upgrade to Pro. If a Pro subscription expires, your existing data remains safe, readable, and
                 exportable in JSON format.
               </p>
@@ -185,28 +185,28 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
                   <div style={{ fontSize: '0.75rem', color: 'var(--profit)', fontWeight: 700 }}>1. ACTIVE / TRIAL PERIOD</div>
                   <div style={{ fontWeight: 700, marginTop: '4px' }}>Full Cloud Storage</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
-                    During your 30-day free trial or active Quarterly/Yearly Pro plan, all trades, notes, and ledger records stay synced in the cloud.
+                    During your free trial or active Quarterly/Yearly Pro plan, all trades, notes, and ledger records stay synced in the cloud.
                   </div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 700 }}>2. POST-EXPIRY GRACE WINDOW</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>90 Days Read-Only Retention</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 700 }}>2. AFTER EXPIRY</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Free Plan Access</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
-                    After leaving or plan expiry, your data remains preserved for 90 days in read-only mode so you can review and download your full JSON backup anytime.
+                    You can still view and export existing records after your plan expires. Free limits apply to new entries.
                   </div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>3. AFTER 90 DAYS INACTIVITY</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Reminder + Cloud Cleanup</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 700 }}>3. BACKUPS</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Keep a Local Copy</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
-                    Email reminders are sent 30 days &amp; 7 days before cleanup. After 90 days of expiry without renewal or login, inactive cloud records may be purged to keep servers fast.
+                    Download a backup regularly. Expiry does not trigger automatic deletion.
                   </div>
                 </div>
               </div>
               <h4 style={{ margin: '8px 0 0' }}>4. Instant Export &amp; Voluntary Deletion</h4>
               <p>
                 You can export your complete journal as a local JSON file from <strong>Settings → Data</strong> at any
-                time — including during the 90-day grace window. If you request manual account deletion via email, your
+                time. If you request manual account deletion via email, your
                 trading records are permanently erased within <strong>7–15 business days</strong> (statutory Razorpay
                 payment/tax invoice logs are retained as required by Indian law).
               </p>
@@ -216,9 +216,9 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
           {activeDoc === 'refund' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <p><strong>Effective Date:</strong> December 2026</p>
-              <h4 style={{ margin: '8px 0 0' }}>1. 1-Month (30-Day) Free Trial</h4>
+              <h4 style={{ margin: '8px 0 0' }}>1. Free Trial</h4>
               <p>
-                Every new user gets a full 1-month (30-day) Pro trial before any payment is required, allowing you to
+                Every new user gets a full free Pro trial before any payment is required, allowing you to
                 evaluate all features risk-free.
               </p>
               <h4 style={{ margin: '8px 0 0' }}>2. Cancellation</h4>

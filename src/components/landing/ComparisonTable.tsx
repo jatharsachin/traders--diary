@@ -1,18 +1,20 @@
+import type { Quote } from '../../utils/priceQuote';
 import { Check, Minus } from 'lucide-react';
 
+export function ComparisonTable({quote}:{quote:Quote}) {
 const MATRIX_ROWS: Array<{ feature: string; free: string | boolean; pro: string | boolean }> = [
-  { feature: 'Trade Limits', free: '30 trades / month', pro: 'Unlimited trades' },
-  { feature: 'Trading Accounts', free: '1 Account', pro: 'Unlimited Accounts' },
+  { feature: 'Trade Limits', free: `${quote.freeMaxMonthlyTrades} trades / month`, pro: 'Unlimited trades' },
+  { feature: 'Trading Accounts', free: `${quote.freeMaxBrokerAccounts} account(s)`, pro: 'Unlimited Accounts' },
   { feature: 'Entry Modes (Quick Entry & Full Form)', free: true, pro: true },
-  { feature: 'Dashboard Analytics & Equity Curve', free: 'Core P&L', pro: 'Full Expectancy & Breakdowns' },
-  { feature: 'Indian Taxation & Charges', free: false, pro: true },
-  { feature: 'Trading Psychology & Mistake Leakage', free: false, pro: true },
-  { feature: 'Capital & Account Ledger', free: false, pro: true },
+  { feature: 'Dashboard Analytics & Equity Curve', free: 'Full Expectancy & Breakdowns', pro: 'Full Expectancy & Breakdowns' },
+  { feature: 'Indian Taxation & Charges', free: true, pro: true },
+  { feature: 'Trading Psychology & Mistake Leakage', free: true, pro: true },
+  { feature: 'Capital & Account Ledger', free: true, pro: true },
   { feature: 'Multi-Segment Filters', free: true, pro: true },
-  { feature: '90-Day Post-Expiry Data Retention', free: true, pro: true },
+  { feature: 'Post-Expiry History & Export', free: true, pro: true },
 ];
 
-export function ComparisonTable() {
+
   const renderVal = (val: string | boolean, isPro?: boolean) => {
     if (val === true) return <Check size={16} color="var(--profit)" />;
     if (val === false) return <Minus size={16} color="var(--muted)" style={{ opacity: 0.6 }} />;
@@ -30,7 +32,7 @@ export function ComparisonTable() {
             <tr style={{ borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-elevated)', textAlign: 'left' }}>
               <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Capability</th>
               <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Free (₹0)</th>
-              <th style={{ padding: '12px 16px', color: 'var(--profit)' }}>Pro (₹399/3mo or ₹1,499/yr)</th>
+              <th style={{ padding: '12px 16px', color: 'var(--profit)' }}>Pro</th>
             </tr>
           </thead>
           <tbody>

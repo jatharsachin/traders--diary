@@ -1,14 +1,15 @@
+import {priceFor, type Quote} from '../../utils/priceQuote';
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { formatINR } from '../../utils/formatINR';
 
-export function PsychologyRoiSection() {
+export function PsychologyRoiSection({quote}:{quote:Quote|null}) {
   const [avgStopLoss, setAvgStopLoss] = useState(2000);
   const [impulsiveTrades, setImpulsiveTrades] = useState(3);
   const [comparisonView, setComparisonView] = useState<'pro' | 'excel'>('pro');
 
   const monthlyLeak = avgStopLoss * impulsiveTrades;
-  const yearlyCostWithCoupon = 1199;
+  const yearlyCostWithCoupon = quote ? priceFor(quote.proYearlyInr,quote.coupon) : 0;
   const monthlyEquivalent = Math.round(yearlyCostWithCoupon / 12);
 
   return (
@@ -71,11 +72,11 @@ export function PsychologyRoiSection() {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>TRADEDIARY PRO (LAUNCH20)</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>TRADEDIARY PRO</div>
               <div className="tdp-mono" style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--profit)' }}>
-                {formatINR(monthlyEquivalent)}/mo
+                {quote ? formatINR(monthlyEquivalent) + '/mo' : 'See pricing'}
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>₹1,199/yr billed annually</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>{quote && formatINR(yearlyCostWithCoupon) + '/yr billed annually'}</div>
             </div>
           </div>
 

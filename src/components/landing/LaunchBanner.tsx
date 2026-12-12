@@ -1,7 +1,8 @@
+import { priceFor,type Quote } from '../../utils/priceQuote';
 import { useState } from 'react';
 import { Copy, Check, X } from 'lucide-react';
 
-export function LaunchBanner() {
+export function LaunchBanner({quote}:{quote:Quote}) {
   const [dismissed, setDismissed] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -13,8 +14,7 @@ export function LaunchBanner() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied(false);
     }
   };
 
@@ -34,7 +34,7 @@ export function LaunchBanner() {
       }}
     >
       <span>
-        <strong style={{ color: 'var(--profit)' }}>Launch Offer:</strong> Get 20% off TradeDiary Pro with code{' '}
+        <strong style={{ color: 'var(--profit)' }}>Launch Offer:</strong> Save on TradeDiary Pro with code{' '}
         <code
           className="tdp-mono"
           style={{
@@ -47,7 +47,7 @@ export function LaunchBanner() {
         >
           LAUNCH20
         </code>{' '}
-        — Quarterly ₹319 or Yearly ₹1,199
+        — Quarterly ₹{priceFor(quote.proQuarterlyInr,quote.coupon)} or Yearly ₹{priceFor(quote.proYearlyInr,quote.coupon).toLocaleString('en-IN')}
       </span>
       <button
         type="button"

@@ -1,6 +1,7 @@
+import { SAAS_PLANS } from '../subscriptionEntitlements';
 import { describe, it, expect } from 'vitest';
 import {
-  getDefaultAdminSaaSState,
+  type AdminSaaSState,
   computeAdminMetrics,
   extendCustomerSubscription,
   isAdminUser,
@@ -14,7 +15,7 @@ describe('adminSaaS helpers', () => {
     const state = getDefaultAdminSaaSState();
     const metrics = computeAdminMetrics(state);
     expect(metrics.totalUsers).toBe(4);
-    expect(metrics.activePaid).toBe(2);
+    expect(metrics.activePaid).toBe(1);
     expect(metrics.trialing).toBe(1);
     expect(metrics.expired).toBe(1);
     expect(metrics.quarterlyRevenueInr).toBe(399);
@@ -35,9 +36,8 @@ describe('adminSaaS helpers', () => {
   });
 
   it('recognizes owner or admin metadata role safely', () => {
-    expect(isAdminUser({ email: 'jathar.sachin30@gmail.com' })).toBe(true);
-    expect(isAdminUser({ email: 'jatharsachin@gmail.com' })).toBe(true);
     expect(isAdminUser({ email: 'random@example.com', app_metadata: { role: 'admin' } })).toBe(true);
+    expect(isAdminUser({ user_metadata: {role:'admin'} })).toBe(false);
     expect(isAdminUser({ email: 'random@example.com' })).toBe(false);
   });
 
@@ -58,3 +58,118 @@ describe('adminSaaS helpers', () => {
     expect(reset.trialEndsAt).toBe('2027-01-11T00:00:00.000Z');
   });
 });
+
+export function getDefaultAdminSaaSState(): AdminSaaSState {
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  return {
+    customers: [
+      {
+        userId: 'sample-owner-1', isOwner: true,
+        email: 'sample@example.invalid',
+        fullName: 'Sachin Jathar (Owner)',
+        plan: 'pro',
+        status: 'active',
+        billingCycle: 'yearly',
+        trialEndsAt: null,
+        currentPeriodEnd: new Date(now + 365 * dayMs).toISOString(),
+        isBlocked: false,
+        joinedAt: new Date(now - 90 * dayMs).toISOString(),
+        accountCount: 3,
+      },
+      {
+        userId: 'sample-trial-2',
+        email: 'sample@example.invalid',
+        fullName: 'Aarav Kulkarni',
+        plan: 'free',
+        status: 'trialing',
+        billingCycle: null,
+        trialEndsAt: new Date(now + 24 * dayMs).toISOString(),
+        currentPeriodEnd: null,
+        isBlocked: false,
+        joinedAt: new Date(now - 6 * dayMs).toISOString(),
+        accountCount: 1,
+      },
+      {
+        userId: 'sample-paid-3',
+        email: 'sample@example.invalid',
+        fullName: 'Priya Deshmukh',
+        plan: 'pro',
+        status: 'active',
+        billingCycle: 'quarterly',
+        trialEndsAt: null,
+        currentPeriodEnd: new Date(now + 65 * dayMs).toISOString(),
+        isBlocked: false,
+        joinedAt: new Date(now - 45 * dayMs).toISOString(),
+        accountCount: 2,
+      },
+      {
+        userId: 'sample-expired-4',
+        email: 'sample@example.invalid',
+        fullName: 'Rohan Patil',
+        plan: 'free',
+        status: 'expired',
+        billingCycle: null,
+        trialEndsAt: new Date(now - 26 * dayMs).toISOString(),
+        currentPeriodEnd: null,
+        isBlocked: false,
+        joinedAt: new Date(now - 56 * dayMs).toISOString(),
+        accountCount: 1,
+      },
+    ],
+    coupons: [
+      {
+        id: 'cpn-launch20',
+        code: 'LAUNCH20',
+        discountType: 'percent',
+        discountValue: 20,
+        maxUses: 100,
+        usedCount: 4,
+        isActive: true,
+        expiresAt: new Date(now + 60 * dayMs).toISOString(),
+      },
+    ],
+    payments: [
+      {
+        id: 'pay-1',
+        userEmail: 'sample@example.invalid',
+        razorpayPaymentId: 'pay_RzpDemo001',
+        amountInr: 399,
+        plan: 'pro',
+        billingCycle: 'quarterly',
+        status: 'captured',
+        createdAt: new Date(now - 12 * dayMs).toISOString(),
+      },
+      {
+        id: 'pay-2',
+        userEmail: 'sample@example.invalid',
+        razorpayPaymentId: 'pay_RzpDemo002',
+        amountInr: 1499,
+        plan: 'pro',
+        billingCycle: 'yearly',
+        status: 'captured',
+        createdAt: new Date(now - 30 * dayMs).toISOString(),
+      },
+    ],
+    announcements: [],
+    pricing: {
+      proQuarterlyInr: SAAS_PLANS.pro.quarterlyInr,
+      proYearlyInr: SAAS_PLANS.pro.yearlyInr,
+      trialDays: SAAS_PLANS.pro.trialDays,
+      freeMaxMonthlyTrades: SAAS_PLANS.free.maxMonthlyTrades,
+      freeMaxBrokerAccounts: SAAS_PLANS.free.maxBrokerAccounts,
+    },
+    auditLogs: [],
+    inquiries: [
+      {
+        id: 'inq-1',
+        name: 'Vikram Joshi',
+        email: 'sample@example.invalid',
+        tradingStyle: 'Option Spread Seller',
+        message: 'Does the Quarterly Pro plan include hedged spread grouping and FY tax reports?',
+        createdAt: new Date(now - 2 * dayMs).toISOString(),
+        status: 'New',
+      },
+    ],
+  };
+}

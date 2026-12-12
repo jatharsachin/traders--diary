@@ -1,21 +1,26 @@
 import { useState } from 'react';
 import { Check, Copy, Sparkles } from 'lucide-react';
-import { SAAS_PLANS } from '../../utils/subscriptionEntitlements';
+import { priceFor, type Quote } from '../../utils/priceQuote';
 import { ComparisonTable } from './ComparisonTable';
 
 interface PricingSectionProps {
+  quote:Quote|null;
   onGetStarted: (mode?: 'signin' | 'signup') => void;
 }
 
-export function PricingSection({ onGetStarted }: PricingSectionProps) {
+export function PricingSection({ onGetStarted, quote }: PricingSectionProps) {
   const [cycle, setCycle] = useState<'quarterly' | 'yearly'>('quarterly');
-  const [couponApplied, setCouponApplied] = useState(true);
+  const [showOffer, setCouponApplied] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  const originalQuarterly = SAAS_PLANS.pro.quarterlyInr; // 399
-  const originalYearly = SAAS_PLANS.pro.yearlyInr; // 1499
-  const discountedQuarterly = 319;
-  const discountedYearly = 1199;
+  if (!quote) return <section id="pricing" className="tdp-container"><h2>Plans</h2>
+    <p>Live pricing is unavailable. Please refresh before purchasing.</p>
+    <button className="btn btn-primary" onClick={()=>onGetStarted('signup')}>Start free</button></section>;
+  const couponApplied = !!quote.coupon && showOffer;
+  const originalQuarterly = quote.proQuarterlyInr;
+  const originalYearly = quote.proYearlyInr;
+  const discountedQuarterly = priceFor(originalQuarterly,quote.coupon);
+  const discountedYearly = priceFor(originalYearly,quote.coupon);
 
   const displayPrice = cycle === 'quarterly'
     ? (couponApplied ? discountedQuarterly : originalQuarterly)
@@ -37,7 +42,7 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
     <section id="pricing" className="tdp-container" style={{ maxWidth: '980px', paddingBottom: '60px' }}>
       <div style={{ textAlign: 'center', marginBottom: '24px' }}>
         <div className="tdp-eyebrow" style={{ marginBottom: '10px' }}>TRANSPARENT PRICING</div>
-        <h2 className="tdp-h2" style={{ marginBottom: '12px' }}>30 Days of Pro Free. Zero Card Trap.</h2>
+        <h2 className="tdp-h2" style={{ marginBottom: '12px' }}>{quote.trialDays} Days of Pro Free. Zero Card Trap.</h2>
 
         <div
           style={{
@@ -54,7 +59,7 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
             marginBottom: '18px',
           }}
         >
-          <Sparkles size={14} /> 1-Month (30-Day) Free Pro Trial • Full Pro Access • No Credit Card Required
+          <Sparkles size={14} /> {quote.trialDays}-Day Free Pro Trial • Full Pro Access • No Credit Card Required
         </div>
 
         {/* Billing Cycle + Coupon Controls */}
@@ -78,19 +83,19 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
             </button>
           </div>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {quote.coupon && <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <button
               type="button"
               onClick={() => setCouponApplied((v) => !v)}
               className={couponApplied ? 'btn btn-primary' : 'btn btn-secondary'}
               style={{ padding: '6px 12px', fontSize: '0.82rem' }}
             >
-              {couponApplied ? '✓ LAUNCH20 Applied (20% Off)' : 'Apply LAUNCH20 (20% Off)'}
+              {couponApplied ? '✓ LAUNCH20 price' : 'Preview LAUNCH20'}
             </button>
             <button type="button" className="btn btn-secondary" onClick={handleCopy} style={{ padding: '6px 9px', fontSize: '0.78rem' }} title="Copy LAUNCH20">
               {copied ? <Check size={13} color="var(--profit)" /> : <Copy size={13} />}
             </button>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -105,8 +110,8 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 22px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.9rem' }}>
               {[
-                'Up to 30 trades / month',
-                '1 trading account',
+                `Up to ${quote.freeMaxMonthlyTrades} trades / month`,
+                `${quote.freeMaxBrokerAccounts} trading account(s)`,
                 'Manual Quick Entry & Full Trade Form',
                 'Core P&L Dashboard & JSON Export',
               ].map((item) => (
@@ -128,7 +133,7 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text)' }}>Pro Plan</h3>
               <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '3px 9px', borderRadius: '999px', background: 'var(--profit-bg)', color: 'var(--profit)' }}>
-                30-Day Free Trial
+                {quote.trialDays}-Day Free Trial
               </span>
             </div>
 
@@ -149,7 +154,7 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
                 'Unlimited trades & unlimited trading accounts',
                 'Full Analytics, Indian Taxation & Charges',
                 'Trading Psychology & Mistake Leakage Audit',
-                'Capital & Account Ledger + 90-Day Post-Expiry Grace',
+                'Capital & Account Ledger',
               ].map((item) => (
                 <li key={item} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)' }}>
                   <Check size={16} color="var(--profit)" style={{ flexShrink: 0 }} />
@@ -161,7 +166,7 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
 
           <div>
             <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')} style={{ width: '100%', padding: '11px' }}>
-              Start 30-Day Free Pro Trial
+              Start {quote.trialDays}-Day Free Pro Trial
             </button>
             <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--muted)', marginTop: '6px' }}>
               No card required • Graceful downgrade to ₹0 Free plan
@@ -170,7 +175,7 @@ export function PricingSection({ onGetStarted }: PricingSectionProps) {
         </div>
       </div>
 
-      <ComparisonTable />
+      <ComparisonTable quote={quote} />
     </section>
   );
 }

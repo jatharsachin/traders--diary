@@ -21,13 +21,14 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<{ fullName?: string; email?: string; message?: string }>({});
   const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const validate = () => {
     const next: { fullName?: string; email?: string; message?: string } = {};
-    if (fullName.trim().length < 2) next.fullName = 'Please enter your full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Please enter a valid email address.';
-    if (message.trim().length < 8) next.message = 'Please enter at least 8 characters.';
+    if (fullName.trim().length < 2 || fullName.trim().length > 100) next.fullName = 'Please enter your full name.';
+    if (email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Please enter a valid email address.';
+    if (message.trim().length < 8 || message.trim().length > 2000) next.message = 'Please enter 8 to 2000 characters.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -38,20 +39,18 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
     setLoading(true);
     try {
       const client = getSupabaseClient();
-      if (client) {
-        await client.from('contact_submissions').insert({
-          name: fullName.trim(),
-          email: email.trim(),
-          message: `[${tradingStyle}] ${message.trim()}`,
-          source: 'landing_quick_inquiry',
-        });
-      }
+      setFailure(false);
+      if (!client) throw Error('Offline');
+      const {error} = await client.rpc('td_submit_inquiry', {
+        p_name: fullName.trim(), p_email: email.trim(), p_style: tradingStyle, p_message: message.trim(),
+      });
+      if (error) throw error;
       setSubmitted(true);
       setFullName('');
       setEmail('');
       setMessage('');
     } catch {
-      setSubmitted(true);
+      setFailure(true);
     } finally {
       setLoading(false);
     }
@@ -65,8 +64,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
           <div className="tdp-eyebrow">START TODAY</div>
           <h2 className="tdp-h2">Trade with data, not memory.</h2>
           <p style={{ margin: 0, fontSize: '0.96rem', color: 'var(--muted)', lineHeight: 1.65 }}>
-            Begin your 1-month (30-day) Free Pro Trial in under 30 seconds with zero card required. Use code{' '}
-            <strong className="tdp-mono" style={{ color: 'var(--profit)' }}>LAUNCH20</strong> for 20% off Quarterly or Yearly Pro.
+            Start a free trial without a card. See Pricing for current plans and offers.
           </p>
           <div>
             <button
@@ -75,7 +73,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
               onClick={() => onGetStarted('signup')}
               style={{ padding: '12px 22px', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
-              Start 30-Day Free Pro Trial <ArrowRight size={16} />
+              Start Free Pro Trial <ArrowRight size={16} />
             </button>
           </div>
         </div>
@@ -110,6 +108,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {failure && <p role="alert" style={{color:'var(--loss)'}}>Inquiry not sent. Your message is still here. Try again later.</p>}
               <div>
                 <input
                   type="text"
