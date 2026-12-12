@@ -1470,17 +1470,20 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.85));
 }
 
-/* Tactical Log Trade Button */
 .app-sidebar .sidebar-log-trade-btn {
-  background: var(--action);
-  border-color: var(--accent);
-  color: var(--accent-text);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-main);
+  box-shadow: none;
 }
 
-.app-sidebar .sidebar-log-trade-btn:hover {
-  background: var(--action-hover);
-  color: var(--accent-text);
+.app-sidebar .sidebar-log-trade-btn:is(:hover, :focus-visible) {
+  background: var(--primary-glow);
+  border-color: var(--primary);
+}
+
+.app-sidebar .sidebar-log-trade-btn svg {
+  color: var(--primary);
 }
 
 .sidebar-kbd-shortcut {
@@ -1489,9 +1492,9 @@ table, .custom-table, [style*="var(--font-mono)"], .day-pnl, .metric-value, .fon
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: var(--accent-text);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--muted);
   letter-spacing: 0.04em;
   font-family: var(--font-mono, monospace);
 }
