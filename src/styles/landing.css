@@ -21,18 +21,22 @@
 .tdp-backdrop::before {
   content: "";
   position: absolute;
-  inset: -18%;
+  inset: -16%;
   background:
-    radial-gradient(circle at 18% 18%, var(--accent-subtle) 0%, transparent 44%),
-    radial-gradient(circle at 82% 26%, var(--profit-bg) 0%, transparent 40%),
-    radial-gradient(circle at 52% 78%, color-mix(in srgb, var(--violet) 18%, transparent) 0%, transparent 46%);
-  opacity: 0.9;
+    radial-gradient(circle at 16% 14%, rgba(40, 91, 202, 0.26) 0%, transparent 42%),
+    radial-gradient(circle at 84% 24%, rgba(52, 211, 153, 0.20) 0%, transparent 38%),
+    radial-gradient(circle at 24% 68%, rgba(208, 166, 255, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 78% 82%, rgba(56, 189, 248, 0.16) 0%, transparent 42%);
   will-change: transform;
   animation: tdp-aurora-drift 20s ease-in-out infinite alternate;
 }
 
 [data-theme="light"] .tdp-backdrop::before {
-  opacity: 0.65;
+  background:
+    radial-gradient(circle at 16% 14%, rgba(37, 84, 187, 0.15) 0%, transparent 44%),
+    radial-gradient(circle at 84% 24%, rgba(0, 114, 78, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 24% 68%, rgba(113, 49, 172, 0.09) 0%, transparent 42%),
+    radial-gradient(circle at 78% 82%, rgba(37, 84, 187, 0.11) 0%, transparent 44%);
 }
 
 .tdp-backdrop::after {
@@ -40,11 +44,19 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 100%);
-  mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 35%, transparent 100%);
+    linear-gradient(to right, rgba(121, 166, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(121, 166, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(to right, rgba(52, 211, 153, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(52, 211, 153, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px, 44px 44px, 220px 220px, 220px 220px;
+}
+
+[data-theme="light"] .tdp-backdrop::after {
+  background-image:
+    linear-gradient(to right, rgba(37, 84, 187, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 84, 187, 0.075) 1px, transparent 1px),
+    linear-gradient(to right, rgba(0, 114, 78, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 114, 78, 0.06) 1px, transparent 1px);
 }
 
 @keyframes tdp-aurora-drift {

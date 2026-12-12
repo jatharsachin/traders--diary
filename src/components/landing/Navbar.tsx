@@ -51,9 +51,9 @@ export function Navbar({ onGetStarted }: NavbarProps) {
             type="button"
             className="btn btn-primary"
             onClick={() => onGetStarted('signup')}
-            style={{ padding: '7px 14px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            style={{ padding: '7px 15px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            Start 30-Day Free Trial <ArrowRight size={14} />
+            Sign Up Free <ArrowRight size={14} />
           </button>
         </div>
 
@@ -90,7 +90,7 @@ export function Navbar({ onGetStarted }: NavbarProps) {
           <a href="#faq" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>FAQ</a>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '4px' }}>
             <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signin')}>Log in</button>
-            <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')}>Start Free Trial</button>
+            <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')}>Sign Up Free</button>
           </div>
         </div>
       )}
