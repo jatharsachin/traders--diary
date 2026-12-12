@@ -29,10 +29,10 @@ export function ScreenshotLightbox({ src, title, onClose }: ScreenshotLightboxPr
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          maxWidth: '1200px',
-          width: '100%',
+          width: 'min(94vw, 1200px)',
+          maxHeight: '90svh',
+          overflowY: 'auto',
           borderRadius: '14px',
-          overflow: 'hidden',
           border: '1px solid var(--border-strong)',
           background: 'var(--surface)',
           position: 'relative',

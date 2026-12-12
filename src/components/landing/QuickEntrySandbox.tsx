@@ -82,7 +82,7 @@ export function QuickEntrySandbox() {
 
       <div className="tdp-two-col">
         <form onSubmit={handleLog} className="tdp-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div className="tdp-form-2col">
             <div>
               <label style={{ fontSize: '0.74rem', color: 'var(--muted)', display: 'block', marginBottom: '4px' }}>Segment</label>
               <select className="input-field" value={segment} onChange={(e) => setSegment(e.target.value as CalculatorSegment)} style={{ width: '100%' }}>
@@ -110,7 +110,7 @@ export function QuickEntrySandbox() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+          <div className="tdp-form-3col">
             <div>
               <label style={{ fontSize: '0.74rem', color: 'var(--muted)', display: 'block', marginBottom: '4px' }}>Entry ₹</label>
               <input type="number" className="input-field tdp-mono" value={entry} onChange={(e) => setEntry(e.target.value)} style={{ width: '100%' }} />

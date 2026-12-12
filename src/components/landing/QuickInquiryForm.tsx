@@ -123,7 +123,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
                 {errors.fullName && <div style={{ fontSize: '0.75rem', color: 'var(--loss)', marginTop: '3px' }}>{errors.fullName}</div>}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="tdp-form-2col">
                 <div>
                   <input
                     type="email"

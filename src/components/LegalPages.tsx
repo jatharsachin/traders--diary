@@ -44,8 +44,8 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
       <div
         className="glass-card"
         style={{
-          width: 'min(780px, 100%)',
-          maxHeight: '88vh',
+          width: 'min(94vw, 680px)',
+          maxHeight: '90svh',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',

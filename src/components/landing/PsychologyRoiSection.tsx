@@ -56,14 +56,12 @@ export function PsychologyRoiSection() {
           </div>
 
           <div
+            className="tdp-form-2col"
             style={{
               padding: '14px',
               borderRadius: '12px',
               background: 'var(--surface-elevated)',
               border: '1px solid var(--border)',
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '10px',
             }}
           >
             <div>

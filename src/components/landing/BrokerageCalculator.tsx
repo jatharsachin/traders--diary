@@ -52,7 +52,7 @@ export function BrokerageCalculator() {
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div className="tdp-form-2col">
             <div>
               <label style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'block', marginBottom: '4px' }}>Buy Price (₹)</label>
               <input type="number" className="input-field tdp-mono" value={buyPrice} onChange={(e) => setBuyPrice(e.target.value)} style={{ width: '100%' }} />
@@ -63,7 +63,7 @@ export function BrokerageCalculator() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div className="tdp-form-2col">
             <div>
               <label style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'block', marginBottom: '4px' }}>Quantity</label>
               <input type="number" className="input-field tdp-mono" value={quantity} onChange={(e) => setQuantity(e.target.value)} style={{ width: '100%' }} />

@@ -133,6 +133,7 @@ export function ProductTour() {
               src={active.screenshot}
               alt={`${active.title} workspace screenshot`}
               loading="lazy"
+              decoding="async"
               width={1366}
               height={768}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

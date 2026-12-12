@@ -68,33 +68,36 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
   return (
     <div className="tdp-landing">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
-      <div className="tdp-scroll-bar" style={{ width: `${scrollPct}%` }} aria-hidden="true" />
+      <div className="tdp-backdrop" aria-hidden="true" />
+      <div className="tdp-landing-layer">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+        <div className="tdp-scroll-bar" style={{ width: `${scrollPct}%` }} aria-hidden="true" />
 
-      <LaunchBanner />
-      <Navbar onGetStarted={onGetStarted} />
+        <LaunchBanner />
+        <Navbar onGetStarted={onGetStarted} />
 
-      <main>
-        <HeroSection onGetStarted={onGetStarted} />
-        <ProductTour />
-        <QuickEntrySandbox />
-        <BrokerageCalculator />
-        <PsychologyRoiSection />
-        <ManualEdgeBento />
-        <PricingSection onGetStarted={onGetStarted} />
-        <RetentionTimeline onOpenLegal={setActiveLegalDoc} />
-        <FaqAccordion onOpenLegal={setActiveLegalDoc} />
-        <QuickInquiryForm onGetStarted={onGetStarted} />
-      </main>
+        <main>
+          <HeroSection onGetStarted={onGetStarted} />
+          <div className="tdp-section-lazy"><ProductTour /></div>
+          <div className="tdp-section-lazy"><QuickEntrySandbox /></div>
+          <div className="tdp-section-lazy"><BrokerageCalculator /></div>
+          <div className="tdp-section-lazy"><PsychologyRoiSection /></div>
+          <div className="tdp-section-lazy"><ManualEdgeBento /></div>
+          <div className="tdp-section-lazy"><PricingSection onGetStarted={onGetStarted} /></div>
+          <div className="tdp-section-lazy"><RetentionTimeline onOpenLegal={setActiveLegalDoc} /></div>
+          <div className="tdp-section-lazy"><FaqAccordion onOpenLegal={setActiveLegalDoc} /></div>
+          <div className="tdp-section-lazy"><QuickInquiryForm onGetStarted={onGetStarted} /></div>
+        </main>
 
-      <Footer onOpenLegal={setActiveLegalDoc} />
-      <MobileStickyCta visible={showStickyMobile} onGetStarted={onGetStarted} />
+        <Footer onOpenLegal={setActiveLegalDoc} />
+        <MobileStickyCta visible={showStickyMobile} onGetStarted={onGetStarted} />
 
-      <LegalPages
-        activeDoc={activeLegalDoc}
-        onClose={() => setActiveLegalDoc(null)}
-        onSelectDoc={(doc) => setActiveLegalDoc(doc)}
-      />
+        <LegalPages
+          activeDoc={activeLegalDoc}
+          onClose={() => setActiveLegalDoc(null)}
+          onSelectDoc={(doc) => setActiveLegalDoc(doc)}
+        />
+      </div>
     </div>
   );
 }

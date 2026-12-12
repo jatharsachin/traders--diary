@@ -24,7 +24,7 @@ export function ComparisonTable() {
       <h3 style={{ textAlign: 'center', fontSize: '1.25rem', fontWeight: 800, margin: '0 0 16px', color: 'var(--text)' }}>
         Free vs. Pro Comparison Matrix
       </h3>
-      <div className="tdp-card" style={{ overflowX: 'auto' }}>
+      <div className="tdp-card tdp-table-scroll">
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-elevated)', textAlign: 'left' }}>
