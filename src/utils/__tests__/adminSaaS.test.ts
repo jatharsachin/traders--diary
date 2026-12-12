@@ -32,6 +32,7 @@ describe('adminSaaS helpers', () => {
   });
 
   it('recognizes owner or admin metadata role safely', () => {
+    expect(isAdminUser({ email: 'jathar.sachin30@gmail.com' })).toBe(true);
     expect(isAdminUser({ email: 'jatharsachin@gmail.com' })).toBe(true);
     expect(isAdminUser({ email: 'random@example.com', app_metadata: { role: 'admin' } })).toBe(true);
     expect(isAdminUser({ email: 'random@example.com' })).toBe(false);

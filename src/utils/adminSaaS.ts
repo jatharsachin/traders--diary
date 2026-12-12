@@ -70,7 +70,7 @@ export function isAdminUser(user: { email?: string | null; app_metadata?: Record
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  const defaultOwners = ['jatharsachin@gmail.com', 'sachinjathar@gmail.com'];
+  const defaultOwners = ['jathar.sachin30@gmail.com', 'jatharsachin@gmail.com', 'sachinjathar@gmail.com'];
   return [...defaultOwners, ...configured].includes(email);
 }
 
