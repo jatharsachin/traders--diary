@@ -19,11 +19,20 @@ import {
   Percent,
   Brain,
   Wallet,
+  Copy,
+  X,
 } from 'lucide-react';
 import logoImg from '../assets/tradediary_logo.webp';
 import { SAAS_PLANS } from '../utils/subscriptionEntitlements';
 import { LegalPages, type LegalDocType } from './LegalPages';
 import { ThemeSwitch } from './ui/ThemeSwitch';
+import { toast } from '../utils/toast';
+import {
+  LandingWhoIsItFor,
+  LandingBrokerageCalculator,
+  LandingComparisonTable,
+  LandingQuickInquiryForm,
+} from './LandingExtras';
 
 interface LandingPageProps {
   onGetStarted: (mode?: 'signin' | 'signup') => void;
@@ -183,6 +192,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType | null>(null);
   const [activeTourTab, setActiveTourTab] = useState<TourTabId>('dashboard');
   const [zoomedScreenshot, setZoomedScreenshot] = useState<{ src: string; title: string } | null>(null);
+  const [showOfferBanner, setShowOfferBanner] = useState(true);
 
   const activeTourIndex = TOUR_TABS.findIndex((t) => t.id === activeTourTab);
   const activeTour = TOUR_TABS[activeTourIndex] || TOUR_TABS[0];
@@ -202,6 +212,52 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         flexDirection: 'column',
       }}
     >
+      {/* Early-Bird Launch Offer Banner */}
+      {showOfferBanner && (
+        <div
+          style={{
+            background: 'var(--profit-bg)',
+            borderBottom: '1px solid var(--profit-border)',
+            padding: '8px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+            fontSize: '0.82rem',
+            color: 'var(--text)',
+          }}
+        >
+          <span>
+            <strong style={{ color: 'var(--profit)' }}>Launch Offer:</strong> Get <strong>20% OFF</strong> Pro Quarterly or Yearly with code{' '}
+            <code style={{ padding: '2px 6px', borderRadius: '4px', background: 'var(--surface)', border: '1px solid var(--border)', fontWeight: 800 }}>LAUNCH20</code>
+          </span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ fontSize: '0.74rem', padding: '3px 9px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText('LAUNCH20');
+                toast.success('Coupon LAUNCH20 copied!');
+              } catch {
+                toast.info('Use coupon code: LAUNCH20');
+              }
+            }}
+          >
+            <Copy size={12} /> Copy Code
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowOfferBanner(false)}
+            aria-label="Dismiss launch offer banner"
+            style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: '2px' }}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {/* Top Nav (uses surface tokens for both Dark and Light themes) */}
       <header
         style={{
@@ -601,6 +657,12 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           </div>
         </section>
 
+        {/* Who Is This For */}
+        <LandingWhoIsItFor />
+
+        {/* Interactive Brokerage & Break-Even Mini Calculator */}
+        <LandingBrokerageCalculator />
+
         {/* Features */}
         <section id="features" style={{ maxWidth: '1120px', margin: '0 auto', padding: '16px 20px 52px' }}>
           <h2 style={{ textAlign: 'center', fontSize: '1.65rem', fontWeight: 800, marginBottom: '26px', color: 'var(--text)' }}>
@@ -758,6 +820,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           </div>
         </section>
 
+        {/* Free vs Pro Feature Comparison Table */}
+        <LandingComparisonTable />
+
         {/* User Data & Retention Agreement */}
         <section style={{ maxWidth: '940px', margin: '0 auto', padding: '0 20px 44px' }}>
           <div
@@ -852,7 +917,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         </section>
 
         {/* Bottom CTA */}
-        <section style={{ maxWidth: '960px', margin: '0 auto', padding: '0 20px 60px' }}>
+        <section style={{ maxWidth: '960px', margin: '0 auto', padding: '0 20px 44px' }}>
           <div
             className="glass-card"
             style={{
@@ -879,6 +944,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </button>
           </div>
         </section>
+
+        {/* Quick Inquiry Form */}
+        <LandingQuickInquiryForm />
       </main>
 
       {/* Footer */}
