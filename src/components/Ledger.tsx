@@ -1,3 +1,4 @@
+import { exitDialog, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -736,6 +737,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
       >
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
           <button 
+            ref={activeLedgerTab === 'broker' ? slideSelection : undefined}
             onClick={() => setActiveLedgerTab('broker')} 
             className={`btn ${activeLedgerTab === 'broker' ? 'btn-primary' : 'btn-secondary'}`}
             style={{ 
@@ -754,6 +756,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           </button>
           
           <button 
+            ref={activeLedgerTab === 'bank' ? slideSelection : undefined}
             onClick={() => setActiveLedgerTab('bank')} 
             className={`btn ${activeLedgerTab === 'bank' ? 'btn-primary' : 'btn-secondary'}`}
             style={{ 
@@ -772,6 +775,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           </button>
 
           <button 
+            ref={activeLedgerTab === 'subscriptions' ? slideSelection : undefined}
             onClick={() => setActiveLedgerTab('subscriptions')} 
             className={`btn ${activeLedgerTab === 'subscriptions' ? 'btn-primary' : 'btn-secondary'}`}
             style={{ 
@@ -937,10 +941,10 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
               {/* Daily / Detailed View Switcher */}
               <div className="nav-tab-container" style={{ margin: 0, padding: '2px', height: '32px', display: 'flex', alignItems: 'center' }}>
-                <button onClick={() => setViewType('daily')} className={`nav-tab ${viewType === 'daily' ? 'active' : ''}`} style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}>
+                <button ref={viewType === 'daily' ? slideSelection : undefined} onClick={() => setViewType('daily')} className={`nav-tab ${viewType === 'daily' ? 'active' : ''}`} style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}>
                   Daily Summary
                 </button>
-                <button onClick={() => setViewType('detailed')} className={`nav-tab ${viewType === 'detailed' ? 'active' : ''}`} style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}>
+                <button ref={viewType === 'detailed' ? slideSelection : undefined} onClick={() => setViewType('detailed')} className={`nav-tab ${viewType === 'detailed' ? 'active' : ''}`} style={{ padding: '3px 10px', fontSize: '0.72rem', height: '26px' }}>
                   Detailed Ledger
                 </button>
               </div>
@@ -1788,7 +1792,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
       {/* --- MODAL 1: ADD CAPITAL ADJUSTMENT --- */}
       {isAdjOpen && createPortal(
-        <div className="modal-overlay" style={{ zIndex: 3100 }}>
+        <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 3100 }}>
           <div className="modal-content glass-card" style={{ width: '420px', padding: 0, overflow: 'visible' }}>
             <div className="modal-header">
               <h3>Log Broker Pay-in/Out</h3>
@@ -1868,7 +1872,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
       {/* --- MODAL 2: ADD BANK TRANSACTION --- */}
       {isBankTxOpen && createPortal(
-        <div className="modal-overlay" style={{ zIndex: 3100 }}>
+        <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 3100 }}>
           <div className="modal-content glass-card" style={{ width: '400px', padding: 0, overflow: 'visible' }}>
             <div className="modal-header">
               <h3>Log Bank Transaction</h3>
@@ -1985,7 +1989,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
       {/* --- MODAL: EDIT BANK TRANSACTION --- */}
       {isEditBankTxOpen && createPortal(
-        <div className="modal-overlay" style={{ zIndex: 3100 }}>
+        <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 3100 }}>
           <div className="modal-content glass-card" style={{ width: '400px', padding: 0, overflow: 'visible' }}>
             <div className="modal-header">
               <h3>Edit Bank Transaction</h3>
@@ -2102,7 +2106,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
       {/* --- MODAL: BANK TO BANK TRANSFER --- */}
       {isBankTransferOpen && createPortal(
-        <div className="modal-overlay" style={{ zIndex: 3100 }}>
+        <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 3100 }}>
           <div className="modal-content glass-card" style={{ width: '440px', padding: 0, overflow: 'visible' }}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -2243,7 +2247,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
       {/* --- MODAL 3: LOG SUBSCRIPTION EXPENSE --- */}
       {isSubOpen && createPortal(
-        <div className="modal-overlay" style={{ zIndex: 3100 }}>
+        <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 3100 }}>
           <div className="modal-content glass-card" style={{ width: '400px', padding: 0, overflow: 'visible' }}>
             <div className="modal-header">
               <h3>{editSubId ? 'Edit Subscription Expense' : 'Log Subscription Expense'}</h3>

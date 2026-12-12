@@ -443,7 +443,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                       labelStyle={{ color: 'var(--text-main)', fontWeight: 'bold' }}
                       formatter={(value) => [formatCurrency(Number(value)), 'Net P&L']}
                     />
-                    <Bar dataKey="netPnL">
+                    <Bar isAnimationActive={false} dataKey="netPnL">
                       {chartData.map((entry, index) => (
                         <Cell 
                           key={`cell-${index}`} 
@@ -465,6 +465,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
+                      isAnimationActive={false}
                       data={chartData}
                       dataKey="trades"
                       nameKey="name"

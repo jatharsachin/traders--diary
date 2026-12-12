@@ -1,3 +1,4 @@
+import { slideSelection, useRefreshMotion } from '../../utils/motion';
 import React, { useState, useMemo, memo } from 'react';
 import {
   ResponsiveContainer,
@@ -209,6 +210,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
   };
 
+  const refresh = useRefreshMotion([timeRange, chartMode, activeChartMonth].join('|'));
   return (
     <div className="glass-card" style={{ padding: '20px 24px', marginBottom: '14px' }}>
       {/* Header controls layout */}
@@ -316,13 +318,13 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
 
           {/* Area / Daily Bars Segmented Toggle */}
           <div className="segmented-control chart-modes" role="group" aria-label="Chart style">
-            <button type="button" aria-pressed={chartMode === 'area'} onClick={() => setChartMode('area')}>Area</button>
-            <button type="button" aria-pressed={chartMode === 'bar'} onClick={() => setChartMode('bar')}>Daily Bars</button>
+            <button type="button" ref={chartMode === 'area' ? slideSelection : undefined} aria-pressed={chartMode === 'area'} onClick={() => setChartMode('area')}>Area</button>
+            <button type="button" ref={chartMode === 'bar' ? slideSelection : undefined} aria-pressed={chartMode === 'bar'} onClick={() => setChartMode('bar')}>Daily Bars</button>
           </div>
         </div>
       </div>
 
-      <div className="chart-container-large" style={{ height: 'clamp(220px, 32vh, 420px)' }}>
+      <div ref={refresh} className="chart-container-large" style={{ height: 'clamp(220px, 32vh, 420px)' }}>
         <ResponsiveContainer>
           {chartMode === 'area' ? (
             <AreaChart data={enrichedData} margin={{ top: 14, right: 8, left: 6, bottom: 0 }}>
@@ -405,6 +407,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
               <Area
                 type="monotone"
                 dataKey="tradingPnL"
+                isAnimationActive={false}
                 name="Equity"
                 stroke={curveColor}
                 strokeWidth={2}
@@ -439,7 +442,7 @@ export const EquityCurveChart: React.FC<EquityCurveChartProps> = memo(({
                 cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                 content={<CustomEquityTooltip chartMode="bar" isPnlVisible={isPnlVisible} formatCurrency={formatCurrency} />}
               />
-              <Bar dataKey="dailyDelta" radius={[4, 4, 4, 4]} maxBarSize={24}>
+              <Bar isAnimationActive={false} dataKey="dailyDelta" radius={[4, 4, 4, 4]} maxBarSize={24}>
                 {barData.map((entry, idx) => (
                   <Cell
                     key={`bar-${idx}`}

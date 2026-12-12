@@ -1,3 +1,4 @@
+import { exitMenu } from '../utils/motion';
 import React, { useState, useRef, useEffect } from 'react';
 import type { BrokerAccount } from '../types';
 import { BROKER_LOGOS } from '../utils/brandLogos';
@@ -154,7 +155,7 @@ export function AccountFilterDropdown({
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div
+        <div ref={exitMenu} className="motion-menu motion-left"
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
@@ -170,7 +171,6 @@ export function AccountFilterDropdown({
             display: 'flex',
             flexDirection: 'column',
             gap: '2px',
-            animation: 'fadeIn 0.15s ease-out'
           }}
         >
           {/* Header text */}

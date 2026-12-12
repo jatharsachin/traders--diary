@@ -1,3 +1,4 @@
+import { exitMenu, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import { Fragment, useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
@@ -670,7 +671,7 @@ export function TradeTable({
               <span>Columns</span>
             </button>
             {showColChooser && (
-              <div
+              <div ref={exitMenu} className="motion-menu"
                 style={{
                   position: 'absolute',
                   top: 'calc(100% + 6px)',
@@ -793,6 +794,7 @@ export function TradeTable({
               ].map((tab) => (
                 <button
                   key={tab.key}
+                  ref={outcomeFilter === tab.key ? slideSelection : undefined}
                   onClick={() => { setOutcomeFilter(tab.key as any); setCurrentPage(1); }}
                   style={{
                     border: 'none',

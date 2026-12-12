@@ -1,3 +1,4 @@
+import { exitDialog } from '../../utils/motion';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -58,7 +59,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className="tdp-modal-backdrop"
+      ref={exitDialog} className="tdp-modal-backdrop"
       role="dialog"
       aria-modal="true"
       style={{ zIndex }}

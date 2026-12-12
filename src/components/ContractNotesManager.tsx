@@ -1,3 +1,4 @@
+import { exitDialog } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -650,7 +651,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
       {/* Focused, Clean Contract Note Entry Modal */}
       {isModalOpen && createPortal(
         <div 
-          className="modal-overlay" 
+          ref={exitDialog} className="modal-overlay"
           style={{ 
             position: 'fixed', 
             top: 0, 

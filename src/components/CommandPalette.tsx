@@ -1,3 +1,4 @@
+import { exitDialog } from '../utils/motion';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -157,7 +158,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="modal-overlay" style={{ zIndex: 100000, alignItems: 'flex-start', paddingTop: '12vh' }} onClick={onClose}>
+    <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 100000, alignItems: 'flex-start', paddingTop: '12vh' }} onClick={onClose}>
       <div
         className="glass-card animate-fade-in"
         style={{

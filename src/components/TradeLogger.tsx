@@ -1,3 +1,4 @@
+import { exitDialog } from '../utils/motion';
 import { TradeOptionEditor, useTradeChoices } from './ui/TradeOptionEditor';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -1280,7 +1281,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
   };
 
   return createPortal(
-    <div className="modal-overlay" style={{ zIndex: 99999 }}>
+    <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 99999 }}>
       <div 
         className="modal-content glass-card animate-fade-in" 
         style={{ padding: 0, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}

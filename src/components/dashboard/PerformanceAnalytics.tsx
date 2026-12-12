@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useRefreshMotion } from '../../utils/motion';
+import { useMemo, useState } from 'react';
 import { ChartNoAxesCombined } from 'lucide-react';
 import type { Trade } from '../../types';
 import { analyzeTrades, dimensions, type Dimension } from '../../utils/tradeAnalytics';
@@ -18,6 +19,7 @@ export function PerformanceAnalytics({ trades, visible }: { trades: Trade[]; vis
   const ranked = rows.filter(r => r.count >= minimum)
     .sort((a, b) => (b[rank] ?? 0) - (a[rank] ?? 0) || a.name.localeCompare(b.name));
   const scale = ranked.reduce((max, r) => Math.max(max, Math.abs(r.net)), 1);
+  const refresh = useRefreshMotion([by, limit, rank, minimum].join('|'));
   const metrics = [
     ['Expectancy', money(total.expectancy), 'Average net P&L per trade'],
     ['Profit factor', ratio(total.profitFactor), 'Winning P&L divided by absolute losing P&L'],
@@ -54,7 +56,7 @@ export function PerformanceAnalytics({ trades, visible }: { trades: Trade[]; vis
           </select></label>
         </div>
         {!ranked.length ? <p>No groups meet this minimum. Try a smaller sample threshold.</p> :
-          <div className="analytics-table" tabIndex={0} role="region" aria-label="Group comparison">
+          <div ref={refresh} className="analytics-table" tabIndex={0} role="region" aria-label="Group comparison">
             <table>
               <thead><tr><th>{dimensions[by]}</th><th>Trades</th><th>Win rate</th><th>Net P&L</th><th>Per trade</th><th>Profit factor</th><th>Max drawdown</th></tr></thead>
               <tbody>{ranked.map(r => <tr key={r.name}>

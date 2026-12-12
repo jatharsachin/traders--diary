@@ -1,3 +1,4 @@
+import { exitDialog } from '../utils/motion';
 import React, { useState, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Broker, BrokerChargesConfig } from '../types';
@@ -564,7 +565,7 @@ export function ProfileSettingsModal({
   };
 
   return (
-    <div className="modal-overlay" style={{ zIndex: 3000 }}>
+    <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 3000 }}>
       <div 
         className="modal-content glass-card animate-fade-in" 
         style={{ 
@@ -1888,7 +1889,7 @@ export function ProfileSettingsModal({
 
       {/* Interactive Statement Importer Modal Overlay */}
       {isImportModalOpen && (
-        <div className="modal-overlay" style={{ zIndex: 4000, background: 'rgba(0,0,0,0.7)', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div ref={exitDialog} className="modal-overlay" style={{ zIndex: 4000, background: 'rgba(0,0,0,0.7)', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="modal-content glass-card animate-fade-in" style={{ width: '780px', maxWidth: '92vw', height: '520px', maxHeight: '85vh', padding: '24px', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid var(--border-color-active)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
             
             {/* Modal Header */}

@@ -502,6 +502,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                   }}
                 />
                 <Bar
+                  isAnimationActive={false}
                   dataKey={mistakeChartMetric === 'count' ? 'count' : 'totalLoss'}
                   radius={[0, 4, 4, 0]}
                   cursor="pointer"

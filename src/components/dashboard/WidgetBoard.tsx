@@ -1,4 +1,5 @@
-﻿import { Fragment, useState, type ReactNode } from 'react';
+﻿import { useWidgetMotion } from '../../utils/motion';
+import { useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react';
 import { labels, defaults, readLayout, type Id, type Item } from '../../utils/widgetLayout';
 
@@ -7,8 +8,10 @@ export function WidgetBoard({ owner, widgets }: { owner: string; widgets: Record
   const [layout, setLayout] = useState(() => readLayout(key));
   const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { head, capture } = useWidgetMotion(layout);
   const count = layout.filter(item => item.visible).length;
   function update(next: Item[]) {
+    capture();
     setLayout(next);
     try {
       localStorage.setItem(key, JSON.stringify(next));
@@ -24,7 +27,7 @@ export function WidgetBoard({ owner, widgets }: { owner: string; widgets: Record
     update(next);
   }
   return <>
-    <div className="widget-line widget-head">
+    <div ref={head} className="widget-line widget-head">
       <strong>Overview <small>· {count} of {layout.length} widgets</small></strong>
       <button className="btn btn-secondary" type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
         <SlidersHorizontal size={14} /> {editing ? 'Done' : 'Customize'}
@@ -43,6 +46,6 @@ export function WidgetBoard({ owner, widgets }: { owner: string; widgets: Record
       </div>
     </section>}
     {!count && <p>Choose Customize to show widgets.</p>}
-    {layout.map(({ id, visible }) => visible && <Fragment key={id}>{widgets[id]}</Fragment>)}
+    {layout.map(({ id, visible }) => visible && <div key={id} data-widget={id} style={{ display: 'contents' }}>{widgets[id]}</div>)}
   </>;
 }

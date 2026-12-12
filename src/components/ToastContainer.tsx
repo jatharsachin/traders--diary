@@ -1,3 +1,4 @@
+import { exitToast } from '../utils/motion';
 import React, { useEffect, useState } from 'react';
 import { toast, type ToastItem } from '../utils/toast';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
@@ -66,7 +67,7 @@ export const ToastContainer: React.FC = () => {
         const config = getToastConfig(item.type);
         return (
           <div
-            key={item.id}
+            key={item.id} ref={exitToast} className="motion-toast"
             style={{
               pointerEvents: 'auto',
               display: 'flex',
@@ -78,7 +79,6 @@ export const ToastContainer: React.FC = () => {
               background: 'var(--surface-elevated)',
               border: `1px solid ${config.borderColor}`,
               boxShadow: 'var(--shadow-md)',
-              animation: 'tdpFadeIn var(--duration-fast) var(--ease-standard)',
               transition: 'all var(--duration-fast) var(--ease-standard)'
             }}
           >

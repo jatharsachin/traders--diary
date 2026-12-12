@@ -1,3 +1,4 @@
+import { exitMenu, installMotion, slideSelection } from './utils/motion';
 import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeSwitch } from './components/ui/ThemeSwitch';
@@ -132,6 +133,7 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const normalizedPath = location.pathname.replace(/\/+$/, '') || '/dashboard';
+  useEffect(installMotion, []);
   const activeTab: Tab = PATH_TO_TAB[normalizedPath] || 'dashboard';
   const setActiveTab = (tab: Tab) => {
     const target = TAB_TO_PATH[tab] || '/dashboard';
@@ -639,6 +641,7 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('dashboard'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'dashboard' ? slideSelection : undefined}
               aria-current={activeTab === 'dashboard' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'dashboard' ? 'active' : '')}
               title="Dashboard"
@@ -650,6 +653,7 @@ export default function App() {
             </button>
             <button 
               onClick={() => { setActiveTab('calendar'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'calendar' ? slideSelection : undefined}
               aria-current={activeTab === 'calendar' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'calendar' ? 'active' : '')}
               title="Calendar"
@@ -661,6 +665,7 @@ export default function App() {
             </button>
             <button 
               onClick={() => { setActiveTab('daybook'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'daybook' ? slideSelection : undefined}
               aria-current={activeTab === 'daybook' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'daybook' ? 'active' : '')}
               title="Day Book"
@@ -673,6 +678,7 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('logs'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'logs' ? slideSelection : undefined}
               aria-current={activeTab === 'logs' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'logs' ? 'active' : '')}
               title="Logs"
@@ -687,6 +693,7 @@ export default function App() {
             </button>
             <button 
               onClick={() => { setActiveTab('mistakes'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'mistakes' ? slideSelection : undefined}
               aria-current={activeTab === 'mistakes' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'mistakes' ? 'active' : '')}
               title="Journal & Notes"
@@ -705,6 +712,7 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('ledger'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'ledger' ? slideSelection : undefined}
               aria-current={activeTab === 'ledger' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'ledger' ? 'active' : '')}
               title="Ledger"
@@ -716,6 +724,7 @@ export default function App() {
             </button>
             <button 
               onClick={() => { setActiveTab('account'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'account' ? slideSelection : undefined}
               aria-current={activeTab === 'account' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'account' ? 'active' : '')}
               title="Investments"
@@ -734,6 +743,7 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('strategies'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'strategies' ? slideSelection : undefined}
               aria-current={activeTab === 'strategies' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'strategies' ? 'active' : '')}
               title="Setups"
@@ -745,6 +755,7 @@ export default function App() {
             </button>
             <button 
               onClick={() => { setActiveTab('taxation'); setIsMobileSidebarOpen(false); }} 
+              ref={activeTab === 'taxation' ? slideSelection : undefined}
               aria-current={activeTab === 'taxation' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'taxation' ? 'active' : '')}
               title="Taxation"
@@ -763,6 +774,7 @@ export default function App() {
 
             <button 
               onClick={() => { setActiveTab('help'); setIsMobileSidebarOpen(false); }}
+              ref={activeTab === 'help' ? slideSelection : undefined}
               aria-current={activeTab === 'help' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'help' ? 'active' : '')}
               title="Help & Guides"
@@ -845,7 +857,7 @@ export default function App() {
               {/* Glassmorphic Profile Menu Dropdown */}
               {isProfileMenuOpen && (
                 <div 
-                  className="glass-card animate-tab-panel"
+                  ref={exitMenu} className="glass-card motion-menu motion-bottom"
                   style={{ 
                     position: 'absolute', 
                     left: sidebarCompact ? '40px' : 'auto',
@@ -1007,7 +1019,7 @@ export default function App() {
                 {/* Glassmorphic Dropdown Panel */}
                 {isNotifOpen && (
                   <div 
-                    className="glass-card animate-tab-panel"
+                    ref={exitMenu} className="glass-card motion-menu"
                     style={{ 
                       position: 'absolute', 
                       right: 0, 
@@ -1153,7 +1165,7 @@ export default function App() {
                 {/* Glassmorphic Profile Menu Dropdown */}
                 {isProfileMenuOpen && (
                   <div 
-                    className="glass-card animate-tab-panel"
+                    ref={exitMenu} className="glass-card motion-menu"
                     style={{ 
                       position: 'absolute', 
                       right: 0, 
@@ -1451,6 +1463,7 @@ export default function App() {
             <div className="nav-tab-container" style={{ margin: 0 }}>
               <button 
                 onClick={() => setActiveTab('dashboard')} 
+                ref={activeTab === 'dashboard' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'dashboard' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1459,6 +1472,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => setActiveTab('calendar')} 
+                ref={activeTab === 'calendar' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'calendar' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1467,6 +1481,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => setActiveTab('daybook')} 
+                ref={activeTab === 'daybook' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'daybook' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1476,6 +1491,7 @@ export default function App() {
 
               <button 
                 onClick={() => setActiveTab('logs')} 
+                ref={activeTab === 'logs' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'logs' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1484,6 +1500,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => setActiveTab('mistakes')} 
+                ref={activeTab === 'mistakes' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'mistakes' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
                 title="Journal & Notes"
@@ -1503,6 +1520,7 @@ export default function App() {
             <div className="nav-tab-container" style={{ margin: 0 }}>
               <button 
                 onClick={() => setActiveTab('ledger')} 
+                ref={activeTab === 'ledger' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'ledger' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1511,6 +1529,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => setActiveTab('account')} 
+                ref={activeTab === 'account' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'account' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1519,6 +1538,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => setActiveTab('contractNotes')} 
+                ref={activeTab === 'contractNotes' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'contractNotes' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1537,6 +1557,7 @@ export default function App() {
             <div className="nav-tab-container" style={{ margin: 0 }}>
               <button 
                 onClick={() => setActiveTab('strategies')} 
+                ref={activeTab === 'strategies' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'strategies' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1545,6 +1566,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => setActiveTab('taxation')} 
+                ref={activeTab === 'taxation' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'taxation' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1554,6 +1576,7 @@ export default function App() {
 
               <button 
                 onClick={() => setActiveTab('help')}
+                ref={activeTab === 'help' ? slideSelection : undefined}
                 className={"nav-tab " + (activeTab === 'help' ? 'active' : '')}
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
@@ -1821,7 +1844,7 @@ export default function App() {
                 </button>
                 {isStatusPopoverOpen && (
                   <div
-                    className="glass-card"
+                    ref={exitMenu} className="glass-card motion-menu"
                     style={{
                       position: 'absolute',
                       top: '38px',
@@ -1919,7 +1942,7 @@ export default function App() {
                 {/* Glassmorphic Dropdown Panel */}
                 {isNotifOpen && (
                   <div 
-                    className="glass-card animate-tab-panel"
+                    ref={exitMenu} className="glass-card motion-menu"
                     style={{ 
                       position: 'absolute', 
                       right: '0px', 

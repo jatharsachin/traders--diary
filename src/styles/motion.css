@@ -1,0 +1,120 @@
+/* Motion only. Keep the resting appearance in the existing theme styles. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-spring: cubic-bezier(.19, .93, .26, 1.16);
+    --motion-ease: cubic-bezier(.2, .78, .24, 1);
+  }
+
+  :is(button.btn, button.tdp-btn, .sidebar-tab-btn, .segmented-control button, .trade-choice) {
+    transition: scale 350ms var(--motion-spring), background-color 150ms ease,
+      color 150ms ease, border-color 150ms ease, box-shadow 190ms ease;
+  }
+  :is(button.btn, button.tdp-btn, .sidebar-tab-btn, .segmented-control button, .trade-choice):enabled:active {
+    scale: .955;
+    transform: none;
+    transition: scale 85ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :where(button.btn, button.tdp-btn) { position: relative; }
+    :is(button.btn, button.tdp-btn):enabled::after {
+      content: '';
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(68px circle at var(--shine-x, 50%) var(--shine-y, 50%),
+        color-mix(in srgb, currentColor 12%, transparent), transparent);
+      opacity: 0;
+      transition: opacity 200ms ease-out;
+    }
+    :is(button.btn, button.tdp-btn):enabled:hover::after { opacity: 1; }
+    .motion-dashboard :is([data-widget] > .glass-card, .dashboard-summary, .analytics) {
+      transition: translate 340ms var(--motion-spring), box-shadow 240ms ease, border-color 200ms ease;
+    }
+    .motion-dashboard :is([data-widget] > .glass-card, .dashboard-summary, .analytics):hover {
+      translate: 0 -2px;
+    }
+    tbody tr { transition: background-color 160ms ease-out; }
+    tbody tr:hover { animation: row-feedback 280ms ease-out; }
+  }
+
+  .recharts-wrapper { animation: veil-in 245ms var(--motion-ease); }
+  .ios-page-enter { animation: page-in 310ms var(--motion-ease); }
+  .ios-page-enter > .animate-tab-panel { animation: none; }
+  .sidebar-tab-btn.active.motion-slide::before { animation: marker-slide 380ms var(--motion-spring); }
+  button.motion-slide:not(.sidebar-tab-btn) {
+    position: relative;
+    isolation: isolate;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: none !important;
+    animation: pill-label 335ms both;
+  }
+  button.motion-slide:not(.sidebar-tab-btn)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: var(--action);
+    border-radius: inherit;
+    transform-origin: left center;
+    animation: pill-slide 380ms var(--motion-spring);
+  }
+
+  :is(.modal-overlay, .tdp-modal-backdrop, .motion-dialog) { animation: veil-in 220ms ease-out; }
+  :is(.modal-overlay, .tdp-modal-backdrop, .motion-dialog) > :first-child {
+    animation: dialog-in 420ms var(--motion-spring);
+  }
+  .motion-menu, .widget-editor {
+    transform-origin: top right;
+    animation: menu-in 320ms var(--motion-spring);
+  }
+  .motion-menu.motion-left { transform-origin: top left; }
+  .motion-menu.motion-bottom { transform-origin: bottom right; }
+  .motion-toast { animation: toast-in 410ms var(--motion-spring); }
+  input[type=checkbox]:checked, [role=switch][aria-checked=true],
+  .trade-choice[aria-pressed=true] > div { animation: tick-in 330ms var(--motion-spring); }
+  :is(input:not([type=checkbox],[type=radio]), textarea, select):focus-visible {
+    animation: field-focus 330ms ease-out;
+  }
+
+  .theme-reveal::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  .theme-reveal::view-transition-new(root) {
+    animation: theme-in 560ms cubic-bezier(.42, 0, .17, 1) both;
+    mix-blend-mode: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.motion-exit { position: fixed; pointer-events: none; }
+.motion-exit * { pointer-events: none !important; animation: none !important; transition: none !important; }
+.motion-exit > .motion-menu { inset: 0 auto auto 0 !important; width: 100% !important; height: 100% !important; }
+@media print { .motion-exit { display: none; } }
+
+@keyframes theme-in {
+  from { clip-path: circle(0 at var(--reveal-center)); }
+  to { clip-path: circle(var(--reveal-radius) at var(--reveal-center)); }
+}
+@keyframes marker-slide {
+  from { translate: 0 var(--from-y); scale: 1 1.55; }
+  to { translate: 0 0; scale: 1; }
+}
+@keyframes pill-slide {
+  from { transform: translate(var(--from-x), var(--from-y)) scaleX(var(--from-width)); }
+  42% { transform: translate(calc(var(--from-x) * .18), calc(var(--from-y) * .18)) scale(1.12, .93); }
+  to { transform: none; }
+}
+@keyframes pill-label { from { color: var(--text-main); } 45%, to { color: var(--accent-text); } }
+@keyframes page-in { from { opacity: .5; translate: 0 9px; } }
+@keyframes veil-in { from { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; translate: 0 22px; scale: .93; } }
+@keyframes menu-in { from { opacity: 0; scale: .9 .78; } }
+@keyframes toast-in { from { opacity: 0; translate: 0 -22px; scale: .93; } }
+@keyframes tick-in { from { scale: .78; } 60% { scale: 1.1; } to { scale: 1; } }
+@keyframes field-focus { from { outline-offset: 5px; } to { outline-offset: 2px; } }
+@keyframes row-feedback { 30% { background-color: var(--accent-subtle); } }

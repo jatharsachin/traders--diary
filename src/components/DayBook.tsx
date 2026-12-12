@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import { useState, useEffect } from 'react';
 import { formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
@@ -729,6 +730,7 @@ export function DayBook({
               type="button"
               className={`btn ${viewMode === 'ledger' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ height: '30px', padding: '0 12px', fontSize: '0.76rem' }}
+              ref={viewMode === 'ledger' ? slideSelection : undefined}
               onClick={() => setViewMode('ledger')}
             >
               Timeline Ledger
@@ -737,6 +739,7 @@ export function DayBook({
               type="button"
               className={`btn ${viewMode === 'replay' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ height: '30px', padding: '0 12px', fontSize: '0.76rem' }}
+              ref={viewMode === 'replay' ? slideSelection : undefined}
               onClick={() => setViewMode('replay')}
             >
               Trade Replay ({rangeTrades.length})

@@ -1,3 +1,4 @@
+import { exitDialog, slideSelection } from '../utils/motion';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -2170,6 +2171,7 @@ export function TradingCalendar({
             {(['weekly', 'monthly', 'yearly'] as const).map((tab) => (
               <button
                 key={tab}
+                ref={activePnlTab === tab ? slideSelection : undefined}
                 onClick={() => setActivePnlTab(tab)}
                 style={{
                   border: 'none',
@@ -2203,6 +2205,7 @@ export function TradingCalendar({
             }}
           >
             <button
+              ref={calendarViewMode === 'tile' ? slideSelection : undefined}
               onClick={() => setCalendarViewMode('tile')}
               style={{
                 border: 'none',
@@ -2223,6 +2226,7 @@ export function TradingCalendar({
               Tile View
             </button>
             <button
+              ref={calendarViewMode === 'row' ? slideSelection : undefined}
               onClick={() => setCalendarViewMode('row')}
               style={{
                 border: 'none',
@@ -3196,7 +3200,7 @@ export function TradingCalendar({
 
       {/* Direct Reconcile / Contract Note Modal */}
       {reconcileDate && (
-        <div 
+        <div ref={exitDialog} className="motion-dialog"
           style={{
             position: 'fixed',
             inset: 0,

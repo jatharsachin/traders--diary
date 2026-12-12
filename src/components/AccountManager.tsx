@@ -1,3 +1,4 @@
+import { exitDialog } from '../utils/motion';
 import { formatLocalYYYYMMDD } from '../utils/fyHelper';
 import React, { useState } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
@@ -329,6 +330,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
+                    isAnimationActive={false}
                     data={pieChartData}
                     cx="50%"
                     cy="45%"
@@ -703,7 +705,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
 
       {/* Record Asset Sale Exit Overlay Form Modal */}
       {isExitFormOpen && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0, 0, 0, 0.45)', backdropFilter: 'blur(12px)', zIndex: 3100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+        <div ref={exitDialog} className="motion-dialog" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0, 0, 0, 0.45)', backdropFilter: 'blur(12px)', zIndex: 3100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div className="glass-card animate-tab-panel" style={{ width: '100%', maxWidth: '400px', padding: '20px', border: '1.5px solid var(--border-color-active)', boxShadow: 'var(--shadow-glow)' }}>
             <h4 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '14px', color: 'var(--text-main)', marginTop: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
               <ArrowUpRight size={16} color="var(--primary)" />

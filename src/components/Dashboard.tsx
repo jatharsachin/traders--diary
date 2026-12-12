@@ -1,3 +1,4 @@
+import { slideSelection } from '../utils/motion';
 import { WidgetBoard } from './dashboard/WidgetBoard';
 import { PerformanceAnalytics } from './dashboard/PerformanceAnalytics';
 import { useState, useEffect, useMemo } from 'react';
@@ -1287,7 +1288,7 @@ export function Dashboard({
   }, [trades]);
 
   return (
-    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <div className="animate-tab-panel motion-dashboard" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 
       {/* Risk Guard Non-Blocking Warnings */}
       {riskGuardWarnings.length > 0 && (
@@ -1597,6 +1598,7 @@ export function Dashboard({
           ).map((tab) => (
             <button
               key={tab.id}
+              ref={dashboardSection === tab.id ? slideSelection : undefined}
               aria-pressed={dashboardSection === tab.id}
               type="button"
               onClick={() => setDashboardSection(tab.id)}
@@ -2273,7 +2275,7 @@ export function Dashboard({
                     <XAxis dataKey="name" stroke="var(--text-dim)" fontSize={11} tickLine={false} />
                     <YAxis stroke="var(--text-dim)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(value) => isPnlVisible ? `₹${value}` : '••••'} />
                     <Tooltip content={<CustomMistakeTooltip />} />
-                    <Bar dataKey="loss" radius={[6, 6, 0, 0]}>
+                    <Bar isAnimationActive={false} dataKey="loss" radius={[6, 6, 0, 0]}>
                       {mistakeData.map((_entry, index) => (
                         <Cell 
                           key={`cell-${index}`} 
@@ -2424,7 +2426,7 @@ export function Dashboard({
                     formatter={(value: any) => [isPnlVisible ? `₹${value.toLocaleString('en-IN')}` : '••••', 'Net P&L']}
                     contentStyle={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
                   />
-                  <Bar dataKey="netPnL" radius={[0, 4, 4, 0]}>
+                  <Bar isAnimationActive={false} dataKey="netPnL" radius={[0, 4, 4, 0]}>
                     {emotionStatsData.map((entry, index) => (
                       <Cell 
                         key={`cell-${index}`} 
@@ -2496,6 +2498,7 @@ export function Dashboard({
                   <ResponsiveContainer>
                     <PieChart>
                       <Pie
+                        isAnimationActive={false}
                         data={assetAllocationData}
                         cx="50%"
                         cy="45%"
