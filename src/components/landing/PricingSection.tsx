@@ -1,10 +1,10 @@
 import { Check, Sparkles, ShieldCheck } from 'lucide-react';
-import { computePlanPricing, SAAS_PLANS } from '../../utils/subscriptionEntitlements';
-import { priceFor, type Quote } from '../../utils/priceQuote';
+import { SAAS_PLANS } from '../../utils/subscriptionEntitlements';
+import { quotedPricing, type Quote } from '../../utils/priceQuote';
 import { ComparisonTable } from './ComparisonTable';
 
 interface PricingSectionProps {
-  onGetStarted: () => void;
+  onGetStarted: (mode: "signup") => void;
   quote: Quote | null;
   currentUserStatus?: {
     isAuthenticated?: boolean;
@@ -13,36 +13,33 @@ interface PricingSectionProps {
 }
 
 export function PricingSection({ onGetStarted, quote, currentUserStatus }: PricingSectionProps) {
-  const pricing = computePlanPricing({
-    quarterlyPriceInr: quote?.proQuarterlyInr,
-    quarterlyMonths: quote?.quarterlyMonths,
-    yearlyMonths: quote?.yearlyMonths,
-    freeMonthsWithYearly: quote?.yearlyFreeMonths,
-    autoCalculateYearly: quote?.autoCalculateYearly,
-    manualYearlyOverrideInr: quote?.yearlyManualOverrideInr,
-  });
-
-  const qtrEffective = priceFor(pricing.quarterlyPriceInr, quote?.coupon ?? null);
-  const yrEffective = priceFor(pricing.yearlyPriceInr, quote?.coupon ?? null);
+  if (!quote) return <section id="pricing" className="tdp-container">
+    <h2 className="tdp-h2">Plans</h2>
+    <p>Live pricing is unavailable. Refresh to check current plans.</p>
+  </section>;
+  const pricing = quotedPricing(quote);
+  const qtrEffective = pricing.quarterlyPriceInr;
+  const yrEffective = pricing.yearlyPriceInr;
+  const trial = quote.trialEnabled !== false;
   const trialDays = quote?.trialDays || 30;
   const isAuthed = Boolean(currentUserStatus?.isAuthenticated);
 
   return (
     <section id="pricing" className="lp-section">
-      <div className="lp-container">
+      <div className="tdp-container">
         <div className="lp-section-head">
-          <div className="lp-eyebrow">SIMPLE TRANSPARENT PRICING</div>
-          <h2 className="lp-h2">{trialDays} Days Free Trial. Full Access. No Auto-Debit.</h2>
+          <div className="tdp-eyebrow">SIMPLE TRANSPARENT PRICING</div>
+          <h2 className="tdp-h2">{trial ? 'Try Pro for ' + trialDays + ' days' : 'Choose your Pro plan'}</h2>
           <p className="lp-sub">
-            Start with full access to every premium feature for {trialDays} days. No credit card required, no automatic debit.
+            Manual renewal with no automatic debit.
             {quote?.coupon
               ? ` Coupon ${quote.coupon.code} (${quote.coupon.discountType === 'percent' ? `${quote.coupon.discountValue}% off` : `₹${quote.coupon.discountValue} off`}) is active.`
               : ''}
           </p>
         </div>
 
-        <div className="lp-pricing-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))' }}>
-          {/* Card 1: Free Trial */}
+        <div className="lp-pricing-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(270px, 100%), 1fr))' }}>
+          {trial && (
           <div className="lp-price-card">
             <div>
               <div className="lp-price-name">{SAAS_PLANS.trial.name}</div>
@@ -60,7 +57,7 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
                 color: 'var(--lp-text-2)',
               }}
             >
-              No Credit Card Required • No Automatic Debit • Read-Only Mode after expiry (data never deleted)
+              No Credit Card Required • No Automatic Debit • View and export records after expiry
             </div>
 
             <ul className="lp-price-list">
@@ -73,16 +70,16 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
             </ul>
 
             {isAuthed ? (
-              <div className="lp-btn lp-btn-secondary" style={{ width: '100%', cursor: 'default' }}>
+              <div className="btn btn-secondary" style={{ width: '100%', cursor: 'default' }}>
                 <ShieldCheck size={15} />
                 <span>{currentUserStatus?.label || 'Active Account'}</span>
               </div>
             ) : (
-              <button type="button" className="lp-btn lp-btn-secondary" onClick={onGetStarted} style={{ width: '100%' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signup')} style={{ width: '100%' }}>
                 Start {trialDays}-Day Free Trial
               </button>
             )}
-          </div>
+          </div>)}
 
           {/* Card 2: Quarterly Pro */}
           <div className="lp-price-card">
@@ -90,9 +87,9 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
               <div className="lp-price-name">{SAAS_PLANS.quarterly.name}</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
                 <div className="lp-price-amount lp-mono">₹{qtrEffective.toLocaleString('en-IN')}</div>
-                {qtrEffective !== pricing.quarterlyPriceInr && (
+                {qtrEffective !== quote.proQuarterlyInr && (
                   <span className="lp-mono" style={{ textDecoration: 'line-through', color: 'var(--lp-text-3)', fontSize: '0.9rem' }}>
-                    ₹{pricing.quarterlyPriceInr.toLocaleString('en-IN')}
+                    ₹{quote.proQuarterlyInr.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>
@@ -111,11 +108,11 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
             </ul>
 
             {isAuthed ? (
-              <button type="button" className="lp-btn lp-btn-secondary" onClick={onGetStarted} style={{ width: '100%' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signup')} style={{ width: '100%' }}>
                 Manage / Renew Quarterly Pro
               </button>
             ) : (
-              <button type="button" className="lp-btn lp-btn-secondary" onClick={onGetStarted} style={{ width: '100%' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signup')} style={{ width: '100%' }}>
                 Get Quarterly Pro
               </button>
             )}
@@ -126,7 +123,7 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
             <div className="lp-price-badge">
               <Sparkles size={12} />
               <span>
-                BEST VALUE – {pricing.freeMonthsWithYearly} MONTH{pricing.freeMonthsWithYearly === 1 ? '' : 'S'} FREE
+                {pricing.yearlySavingsInr ? 'LOWER MONTHLY COST' : 'YEARLY'}
               </span>
             </div>
 
@@ -134,9 +131,9 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
               <div className="lp-price-name">{SAAS_PLANS.yearly.name}</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
                 <div className="lp-price-amount lp-mono">₹{yrEffective.toLocaleString('en-IN')}</div>
-                <span className="lp-mono" style={{ textDecoration: 'line-through', color: 'var(--lp-text-3)', fontSize: '0.92rem' }}>
+                {pricing.yearlySavingsInr > 0 && (<span className="lp-mono" style={{ textDecoration: 'line-through', color: 'var(--lp-text-3)', fontSize: '0.92rem' }}>
                   ₹{pricing.regularAnnualEquivalentInr.toLocaleString('en-IN')}
-                </span>
+                </span>)}
               </div>
               <div className="lp-price-period">
                 {pricing.yearlyMonths} Calendar Months • Effective ₹{pricing.effectiveYearlyMonthlyInr.toLocaleString('en-IN')}/mo
@@ -158,18 +155,18 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
             </ul>
 
             {isAuthed ? (
-              <button type="button" className="lp-btn lp-btn-primary" onClick={onGetStarted} style={{ width: '100%' }}>
+              <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')} style={{ width: '100%' }}>
                 Upgrade / Renew Yearly Pro
               </button>
             ) : (
-              <button type="button" className="lp-btn lp-btn-primary" onClick={onGetStarted} style={{ width: '100%' }}>
+              <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')} style={{ width: '100%' }}>
                 Get Yearly Pro
               </button>
             )}
           </div>
         </div>
 
-        <ComparisonTable quote={quote} />
+        {trial && <ComparisonTable quote={quote} />}
       </div>
     </section>
   );

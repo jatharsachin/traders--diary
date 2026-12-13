@@ -62,6 +62,11 @@ export function AdminPanel({ onAnnouncementsChange, personal, staff }: AdminPane
     if (!client) throw Error('Missing client');
     const { data, error } = await client.rpc('td_admin_snapshot');
     if (error || !data) throw Error('Admin unavailable');
+    // Legacy servers supply a fixed yearly price and cannot persist advanced rules.
+    if (data.pricing.autoCalculateYearly == null) {
+      data.pricing.autoCalculateYearly = false;
+      data.pricing.yearlyManualOverrideInr = data.pricing.proYearlyInr;
+    }
     setState(data);
     setFailed(false);
     onAnnouncementsChange?.(data.announcements);
@@ -281,6 +286,16 @@ function AdminWorkspace({ state, change, busy, refresh }: {
   // --- Confirmed Payment Actions ---
 
   const askSavePricing = () => {
+    if (state.pricing.enforcementEnabled == null && (
+      pricingDraft.autoCalculateYearly || pricingDraft.quarterlyMonths !== state.pricing.quarterlyMonths ||
+      pricingDraft.yearlyMonths !== state.pricing.yearlyMonths || pricingDraft.yearlyFreeMonths !== state.pricing.yearlyFreeMonths ||
+      pricingDraft.trialEnabled !== state.pricing.trialEnabled || pricingDraft.enforcementEnabled !== state.pricing.enforcementEnabled ||
+      pricingDraft.paymentGatewayEnabled !== state.pricing.paymentGatewayEnabled || pricingDraft.planSwitchPolicy !== state.pricing.planSwitchPolicy ||
+      pricingDraft.reminderDays !== state.pricing.reminderDays
+    )) {
+      toast.error('Update the pricing backend before saving commercial settings.');
+      return;
+    }
     setConfirmRequest({
       title: 'Update Platform Subscription Pricing',
       severity: 'warning',
@@ -289,7 +304,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
       impactSummary: `Quarterly: ${formatIndianTable(state.pricing.proQuarterlyInr)} → ${formatIndianTable(pricingDraft.proQuarterlyInr)} | Yearly: ${formatIndianTable(state.pricing.proYearlyInr)} → ${formatIndianTable(pricingDraft.proYearlyInr)} | Trial: ${state.pricing.trialDays}d → ${pricingDraft.trialDays}d`,
       confirmLabel: 'Save Pricing Changes',
       onConfirm: ({ reasonNote }) => {
-        void change('Pricing', {...pricingDraft}, reasonNote);
+        void change('Pricing', {...pricingDraft, proYearlyInr: computedPricingPreview.yearlyPriceInr}, reasonNote);
       },
     });
   };

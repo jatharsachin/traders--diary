@@ -10,7 +10,7 @@ export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaim
   {
     id: 'faq-trial',
     q: 'Do I need a credit card or autopay mandate for the free trial?',
-    a: 'No. Your 30-day Free Trial starts immediately with zero card or autopay details. After the trial, if you do not upgrade, your account switches to Read-Only Mode — your existing data is never deleted and remains exportable.',
+    a: 'No. Trial availability and duration are shown under Pricing. You can still view and export your records after expiry.',
   },
   {
     id: 'faq-manual',

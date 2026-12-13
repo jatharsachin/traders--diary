@@ -123,7 +123,7 @@ export function getRenewalReminderState(
   nowMs: number = Date.now(),
   reminderDays: number[] = sub?.pricing?.reminderDays ?? DEFAULT_REMINDER_DAYS
 ): RenewalReminderState {
-  if (!sub || sub.personal || sub.isOwnerLifetime || sub.staff) {
+  if (!sub || sub.personal || sub.isOwnerLifetime || sub.staff || sub.accessState === 'COMPLIMENTARY_ACCESS' || (sub.pricing?.enforcementEnabled === false && !isProEntitled(sub, nowMs))) {
     return {
       showReminder: false,
       daysLeft: 0,
@@ -153,7 +153,7 @@ export function getRenewalReminderState(
         countdownLabel,
         message:
           daysLeft === 0
-            ? 'Your 30-day Free Trial ends today. Upgrade to Quarterly Pro or Yearly Pro to avoid Read-Only Mode.'
+            ? 'Your free trial ends today. Upgrade to Quarterly Pro or Yearly Pro to avoid Read-Only Mode.'
             : `${countdownLabel}. Upgrade anytime — unused trial days are preserved.`,
       };
     }
@@ -208,7 +208,7 @@ export function getRenewalReminderState(
       countdownLabel: 'Read-Only Mode Active',
       message:
         state === 'TRIAL_EXPIRED'
-          ? 'Your 30-day Free Trial has expired (Read-Only Mode). Existing trades remain safe & exportable. Upgrade to resume editing.'
+          ? 'Your free trial has expired (Read-Only Mode). Existing trades remain safe & exportable. Upgrade to resume editing.'
           : 'Your Pro subscription has expired (Read-Only Mode). Existing trades remain safe & exportable. Renew to resume editing.',
     };
   }

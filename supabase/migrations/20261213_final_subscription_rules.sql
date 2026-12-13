@@ -33,10 +33,7 @@ alter table public.subscriptions
   add column if not exists trial_consumed boolean not null default true,
   add column if not exists complimentary_access boolean not null default false;
 
--- Mark existing users prior to commercial launch as grandfathered unless admin migrates them explicitly
-update public.subscriptions
-set grandfathered_access = true
-where grandfathered_access = false and plan = 'free' and status = 'trialing';
+-- Existing accounts require an explicit access decision. Do not bulk-edit subscriptions.
 
 -- Exact calendar-month addition (e.g., Jan 31 + 3 months -> Apr 30; leap-year aware)
 create or replace function public.td_add_calendar_months(p_base timestamptz, p_months integer)
@@ -193,6 +190,7 @@ declare
   until_date timestamptz;
   months_to_add int;
   approx_days int;
+  base_date timestamptz;
 begin
   select * into strict o from public.payment_orders where order_id = p_order for update;
   if o.user_id is distinct from p_uid or o.amount_paise is distinct from p_amount or (o.paid_id is not null and o.paid_id <> p_payment) then
@@ -212,16 +210,14 @@ begin
     insert into public.payments(user_id, razorpay_payment_id, razorpay_order_id, amount_paise, currency, plan, billing_cycle, status)
     values (p_uid, p_payment, o.order_id, p_amount, 'INR', 'pro', o.cycle, 'captured');
 
+    select greatest(now(),
+      case when status='active' and (billing_cycle=o.cycle or cfg.plan_switch_policy='preserve_remaining')
+        then current_period_end end,
+      case when status='trialing' then trial_ends_at end)
+      into strict base_date from public.subscriptions where user_id=p_uid for update;
+
     update public.subscriptions
-    set
-      current_period_end = public.td_add_calendar_months(
-        greatest(
-          now(),
-          case when status = 'active' and current_period_end > now() then current_period_end else null end,
-          case when status = 'trialing' and trial_ends_at > now() then trial_ends_at else null end
-        ),
-        months_to_add
-      ),
+    set current_period_end = public.td_add_calendar_months(base_date, months_to_add),
       plan = 'pro',
       billing_cycle = o.cycle,
       status = 'active',
@@ -231,7 +227,7 @@ begin
     where user_id = p_uid
     returning current_period_end into strict until_date;
 
-    approx_days := greatest(1, round(extract(epoch from (until_date - now())) / 86400.0)::integer);
+    approx_days := greatest(1, round(extract(epoch from (until_date - base_date)) / 86400.0)::integer);
     update public.payment_orders set paid_id = p_payment, granted_days = approx_days, granted_until = until_date where order_id = p_order;
     update public.coupons set used_count = used_count + 1 where id = o.coupon_id;
   else
@@ -278,4 +274,48 @@ begin
   return new;
 end $$;
 
+
+-- Extend the existing audited RPCs without duplicating their authorization and session checks.
+alter function public.td_admin_change(text,jsonb,text,text) rename to td_admin_change_base;
+revoke all on function public.td_admin_change_base(text,jsonb,text,text) from public,anon,authenticated;
+create function public.td_admin_change(category text,item jsonb,operation text,reason text)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  perform public.td_admin_change_base(category,item,operation,reason);
+  if category='Pricing' then
+    update public.platform_pricing set
+      quarterly_months=coalesce((item->>'quarterlyMonths')::int,quarterly_months),
+      yearly_months=coalesce((item->>'yearlyMonths')::int,yearly_months),
+      yearly_free_months=coalesce((item->>'yearlyFreeMonths')::int,yearly_free_months),
+      auto_calculate_yearly=coalesce((item->>'autoCalculateYearly')::boolean,auto_calculate_yearly),
+      yearly_manual_override_inr=(item->>'proYearlyInr')::int,
+      trial_enabled=coalesce((item->>'trialEnabled')::boolean,trial_enabled),
+      payment_gateway_enabled=coalesce((item->>'paymentGatewayEnabled')::boolean,payment_gateway_enabled),
+      enforcement_enabled=coalesce((item->>'enforcementEnabled')::boolean,enforcement_enabled),
+      reminder_days=case when item ? 'reminderDays' then array(select jsonb_array_elements_text(item->'reminderDays')::int) else reminder_days end,
+      plan_switch_policy=coalesce(item->>'planSwitchPolicy',plan_switch_policy)
+    where id='default';
+    if exists(select 1 from public.platform_pricing where id='default' and
+      (yearly_months<quarterly_months or yearly_free_months>=yearly_months or 0>any(reminder_days)))
+      then raise exception 'Invalid pricing duration'; end if;
+  end if;
+end $$;
+revoke all on function public.td_admin_change(text,jsonb,text,text) from public,anon;
+grant execute on function public.td_admin_change(text,jsonb,text,text) to authenticated;
+
+alter function public.td_access(text,text) rename to td_access_base;
+revoke all on function public.td_access_base(text,text) from public,anon,authenticated;
+create function public.td_access(p_device text,p_label text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare result jsonb;
+begin
+  result:=public.td_access_base(p_device,p_label);
+  if result ? 'plan' and exists(select 1 from public.subscriptions where user_id=auth.uid()
+    and (grandfathered_access or complimentary_access)) then
+    result:=result || '{"accessState":"COMPLIMENTARY_ACCESS"}'::jsonb;
+  end if;
+  return result;
+end $$;
+revoke all on function public.td_access(text,text) from public,anon;
+grant execute on function public.td_access(text,text) to authenticated;
 commit;

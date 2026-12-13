@@ -896,7 +896,7 @@ export default function App() {
                     ? `Trial (${getTrialDaysRemaining(subscription)}d)`
                     : isProEntitled(subscription)
                       ? 'Pro Plan'
-                      : 'Read-Only'}
+                      : subscription.pricing?.enforcementEnabled === false ? 'Standard access' : 'Read-Only'}
               </span>
             </button>)}
 
@@ -1759,7 +1759,7 @@ export default function App() {
                     ? `Trial (${getTrialDaysRemaining(subscription)}d)`
                     : isProEntitled(subscription)
                       ? 'Pro Plan'
-                      : 'Read-Only'}
+                      : subscription.pricing?.enforcementEnabled === false ? 'Standard access' : 'Read-Only'}
               </span>
             </button>)}
 

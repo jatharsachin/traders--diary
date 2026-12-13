@@ -1,3 +1,4 @@
+import {computePlanPricing} from './subscriptionEntitlements';
 import {getSupabaseClient} from './supabaseClient';
 import type {AdminPricingConfig} from './adminSaaS';
 import {applyCouponDiscount} from './subscriptionFlow';
@@ -14,4 +15,15 @@ export async function getQuote(code='LAUNCH20'):Promise<Quote> {
 }
 export function priceFor(base:number, coupon:Coupon|null) {
   return coupon ? applyCouponDiscount(base,coupon.discountType,coupon.discountValue) : base;
+}
+
+// The server has already resolved manual overrides and legacy pricing.
+export function quotedPricing(q: Quote, coupon: Coupon | null = q.coupon) {
+  return computePlanPricing({
+    quarterlyPriceInr: priceFor(q.proQuarterlyInr, coupon),
+    quarterlyMonths: q.quarterlyMonths,
+    yearlyMonths: q.yearlyMonths,
+    autoCalculateYearly: false,
+    manualYearlyOverrideInr: priceFor(q.proYearlyInr, coupon),
+  });
 }

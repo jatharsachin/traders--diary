@@ -459,3 +459,36 @@
   .tdp-backdrop svg { width: 110%; height: 440px; top: 4rem; }
   .tdp-backdrop svg, [data-theme="light"] .tdp-backdrop svg { opacity: .16; }
 }
+
+/* Plans share the landing page theme and button tokens. */
+.lp-section {
+  --lp-text-2: var(--muted);
+  --lp-text-3: var(--muted);
+  --lp-border: var(--border);
+  --lp-bg-subtle: var(--surface-elevated);
+  --lp-profit: var(--profit);
+  --lp-accent-text: var(--accent);
+  padding-bottom: 56px;
+}
+.lp-section-head { text-align:center; margin-bottom:24px; }
+.lp-section-head h2 { margin-top:12px; }
+.lp-sub, .lp-price-period { color:var(--muted); line-height:1.55; }
+.lp-pricing-grid { display:grid; gap:16px; }
+.lp-price-card {
+  display:flex; flex-direction:column; gap:16px;
+  padding:24px; background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; position:relative;
+}
+.lp-price-card.pro { border-color:var(--accent); }
+.lp-price-badge { color:var(--accent); font-size:.7rem; font-weight:700; }
+.lp-price-name { font-size:1.12rem; font-weight:650; }
+.lp-price-amount { font-size:2rem; font-weight:750; margin:8px 0; }
+.lp-price-period, .lp-price-list { font-size:.86rem; }
+.lp-price-list { display:grid; gap:10px; list-style:none; padding:0; margin:0 0 auto; }
+.lp-price-list li { display:flex; align-items:center; gap:8px; }
+.lp-check-icon { color:var(--profit); flex:none; }
+.lp-table-wrap { overflow:auto; margin-top:24px; border:1px solid var(--border); border-radius:14px; }
+.lp-table { width:100%; min-width:660px; background:var(--surface); border-collapse:collapse; }
+.lp-table :is(td,th) { padding:12px; white-space:normal; text-align:left; font-size:.84rem; }
+.lp-table th { background:var(--surface-elevated); }
+.lp-mono { font-variant-numeric:tabular-nums; }

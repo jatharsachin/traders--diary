@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { CalendarClock, Check, Crown, Loader2, ShieldCheck, TicketPercent, X } from 'lucide-react';
 import { getSupabaseClient } from '../utils/supabaseClient';
 import {
-  computePlanPricing,
   getTrialDaysRemaining,
   isProEntitled,
   resolveAccountAccessState,
@@ -14,7 +13,8 @@ import {
   loadRazorpayCheckoutScript,
   type ExtendedSubscriptionSnapshot,
 } from '../utils/subscriptionFlow';
-import { getQuote, type Coupon, type Quote } from '../utils/priceQuote';
+import { toast } from '../utils/toast';
+import { quotedPricing, getQuote, type Coupon, type Quote } from '../utils/priceQuote';
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -45,7 +45,7 @@ export function SubscriptionModal({
   userEmail,
   userName,
   onSubscriptionUpdated,
-  showToast,
+  showToast = (message, type = 'info') => toast[type](message),
 }: SubscriptionModalProps) {
   const [billingCycle, setBillingCycle] = useState<'quarterly' | 'yearly'>('yearly');
   const [couponInput, setCouponInput] = useState('');
@@ -65,24 +65,30 @@ export function SubscriptionModal({
   });
   const [busy, setBusy] = useState(false);
 
+  const [ready, setReady] = useState<'loading' | 'ok' | 'error'>('loading');
+  const lifetime = subscription.staff || subscription.isOwnerLifetime;
   useEffect(() => {
-    if (!isOpen) return;
-    getQuote()
-      .then((q) => setQuote(q))
-      .catch(() => {});
-  }, [isOpen]);
+    if (!isOpen || lifetime || subscription.personal) return;
+    let active = true;
+    getQuote().then(q => {
+      if (!active) return;
+      setQuote(q);
+      setCouponInput(q.coupon?.code ?? '');
+      setAppliedCoupon(q.coupon);
+      setReady('ok');
+    }).catch(() => { if (active) setReady('error'); });
+    return () => { active = false; };
+  }, [isOpen, lifetime, subscription.personal]);
 
   if (!isOpen) return null;
-
-  const computed = computePlanPricing({
-    quarterlyPriceInr: quote.proQuarterlyInr,
-    quarterlyMonths: quote.quarterlyMonths,
-    yearlyMonths: quote.yearlyMonths,
-    freeMonthsWithYearly: quote.yearlyFreeMonths,
-    autoCalculateYearly: quote.autoCalculateYearly,
-    manualYearlyOverrideInr: quote.yearlyManualOverrideInr,
-  });
-
+  if (lifetime || subscription.personal || ready !== 'ok') return (
+    <div className="modal-overlay"><div className="modal-content glass-card" style={{padding:24}}>
+      <p>{lifetime ? 'Lifetime Pro · No renewal needed.' : subscription.personal || ready === 'error'
+        ? 'Live pricing unavailable. Please try again later.' : 'Loading plans…'}</p>
+      <button className="btn btn-secondary" onClick={onClose}>Close</button>
+    </div></div>
+  );
+  const computed = quotedPricing(quote, null);
   const basePrice = billingCycle === 'yearly' ? computed.yearlyPriceInr : computed.quarterlyPriceInr;
   const finalPrice = appliedCoupon
     ? applyCouponDiscount(basePrice, appliedCoupon.discountType, appliedCoupon.discountValue)
@@ -99,6 +105,7 @@ export function SubscriptionModal({
       setAppliedCoupon(null);
       return;
     }
+    setBusy(true);
     try {
       const q = await getQuote(code);
       setQuote(q);
@@ -112,7 +119,7 @@ export function SubscriptionModal({
     } catch {
       setAppliedCoupon(null);
       showToast?.('Could not verify coupon right now.', 'error');
-    }
+    } finally { setBusy(false); }
   };
 
   const handleRazorpayCheckout = async () => {
@@ -195,7 +202,7 @@ export function SubscriptionModal({
 
   return (
     <div
-      onClick={onClose}
+      onClick={busy ? undefined : onClose}
       style={{
         position: 'fixed',
         inset: 0,
@@ -230,7 +237,7 @@ export function SubscriptionModal({
             <Crown size={19} color="#10b981" />
             <span>Subscription &amp; Billing</span>
           </div>
-          <button type="button" className="btn btn-secondary" onClick={onClose} style={{ padding: '6px 10px' }}>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={onClose} style={{ padding: '6px 10px' }}>
             <X size={16} />
           </button>
         </div>
@@ -282,7 +289,7 @@ export function SubscriptionModal({
             style={{ padding: '12px', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', height: 'auto', gap: '4px' }}
           >
             <div style={{ fontSize: '0.72rem', fontWeight: 700, opacity: 0.95 }}>
-              BEST VALUE – {computed.freeMonthsWithYearly} MONTHS FREE
+              YEARLY PRO
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
               <span style={{ fontSize: '1.25rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
@@ -370,13 +377,13 @@ export function SubscriptionModal({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={busy || (!!couponInput.trim() && !appliedCoupon)}
+          disabled={busy || quote.paymentGatewayEnabled === false || (!!couponInput.trim() && !appliedCoupon)}
           onClick={handleRazorpayCheckout}
           style={{ width: '100%', padding: '12px', fontSize: '0.94rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
           <span>
-            {busy ? 'Starting Razorpay Checkout...' : `Pay ₹${finalPrice.toLocaleString('en-IN')} with Razorpay`}
+            {quote.paymentGatewayEnabled === false ? 'Payments unavailable' : busy ? 'Starting Razorpay Checkout...' : `Pay ₹${finalPrice.toLocaleString('en-IN')} with Razorpay`}
           </span>
         </button>
       </div>

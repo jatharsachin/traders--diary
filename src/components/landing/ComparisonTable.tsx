@@ -1,15 +1,8 @@
-import { computePlanPricing } from '../../utils/subscriptionEntitlements';
-import type { Quote } from '../../utils/priceQuote';
+import {quotedPricing, type Quote} from '../../utils/priceQuote';
 
 export function ComparisonTable({ quote }: { quote: Quote | null }) {
-  const pricing = computePlanPricing({
-    quarterlyPriceInr: quote?.proQuarterlyInr,
-    quarterlyMonths: quote?.quarterlyMonths,
-    yearlyMonths: quote?.yearlyMonths,
-    freeMonthsWithYearly: quote?.yearlyFreeMonths,
-    autoCalculateYearly: quote?.autoCalculateYearly,
-    manualYearlyOverrideInr: quote?.yearlyManualOverrideInr,
-  });
+  if (!quote) return null;
+  const pricing = quotedPricing(quote);
   const trialDays = quote?.trialDays || 30;
 
   const rows: Array<{ feature: string; trial: string; quarterly: string; yearly: string }> = [
@@ -29,7 +22,7 @@ export function ComparisonTable({ quote }: { quote: Quote | null }) {
       feature: 'Annual Savings',
       trial: '—',
       quarterly: 'Standard Rate',
-      yearly: `Save ₹${pricing.yearlySavingsInr.toLocaleString('en-IN')} (${pricing.freeMonthsWithYearly} Months FREE)`,
+      yearly: `Save ₹${pricing.yearlySavingsInr.toLocaleString('en-IN')}`,
     },
     {
       feature: 'Trade Entries & Accounts',
@@ -51,9 +44,9 @@ export function ComparisonTable({ quote }: { quote: Quote | null }) {
     },
     {
       feature: 'After Expiry',
-      trial: 'Read-Only Mode (Data Always Safe & Exportable)',
-      quarterly: 'Read-Only Mode (Data Always Safe & Exportable)',
-      yearly: 'Read-Only Mode (Data Always Safe & Exportable)',
+      trial: 'View and export records',
+      quarterly: 'View and export records',
+      yearly: 'View and export records',
     },
   ];
 
