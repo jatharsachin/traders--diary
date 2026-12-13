@@ -41,7 +41,7 @@ export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaim
   {
     id: 'faq-theme',
     q: 'Does it support both Dark and Light themes on mobile and desktop?',
-    a: 'Yes. Every screen, chart, and calculator works cleanly in both Dark and Light themes and adapts smoothly across mobile and desktop screens.',
+    a: 'Yes. The journal works in both Dark and Light themes and adapts smoothly across mobile and desktop screens.',
   },
 ];
 

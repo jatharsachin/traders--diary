@@ -1,84 +1,42 @@
-import { ArrowRight, PlayCircle } from 'lucide-react';
-import { TraderProfileSwitcher } from './TraderProfileSwitcher';
+import { ArrowRight, BookOpen, BookmarkCheck, NotebookPen, Repeat2 } from 'lucide-react';
 
 interface HeroSectionProps {
   onGetStarted: (mode?: 'signin' | 'signup') => void;
 }
 
+const review = [
+  { icon: NotebookPen, title: 'My plan', note: 'Wait for a breakout and a retest of the morning range.' },
+  { icon: BookmarkCheck, title: 'What happened', note: 'I entered on the first move because I was afraid of missing it.' },
+  { icon: Repeat2, title: 'Next session', note: 'Set an alert at the range high. Check my entry rules when it fires.' },
+];
+
 export function HeroSection({ onGetStarted }: HeroSectionProps) {
   return (
     <section className="tdp-hero-wrap">
-      <div
-        className="tdp-container tdp-hero-grid"
-        style={{ paddingTop: '52px', paddingBottom: '56px', position: 'relative', zIndex: 1 }}
-      >
-        {/* Left Column (52%) */}
-        <div className="tdp-fade-in">
-          <div className="tdp-eyebrow" style={{ marginBottom: '18px' }}>
-            <span className="tdp-live-dot" />
-            <span>FOR INDIAN TRADERS • EQUITY • F&amp;O • COMMODITY • CURRENCY</span>
-          </div>
-
-          <h1 className="tdp-h1" style={{ marginBottom: '18px' }}>
-            Stop Guessing Where Your Edge Bleeds. Track Net P&amp;L, Charges &amp; Discipline in One Journal.
-          </h1>
-
-          <p style={{ fontSize: '1.03rem', lineHeight: 1.65, color: 'var(--muted)', maxWidth: '580px', margin: '0 0 26px' }}>
-            Turn every manual trade into real-time expectancy, Indian tax-ready ledgers, and behavioral insights—without
-            ever linking an account password or credential.
+      <div className="tdp-container tdp-hero-grid" style={{paddingBlock: 'clamp(44px, 7vw, 108px)'}}>
+        <div>
+          <div className="tdp-eyebrow">Trading journal for Indian markets</div>
+          <h1 className="tdp-h1" style={{marginBlock: 20}}>Remember why you took every trade.</h1>
+          <p style={{color: 'var(--muted)', lineHeight: 1.7, maxWidth: '48ch', fontSize: '1.06rem'}}>
+            Keep your trades, charts and notes together. Compare setups across broker accounts and see which habits to work on in your next session.
           </p>
-
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: '22px' }}>
-            <div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => onGetStarted('signup')}
-                style={{ padding: '12px 24px', fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-              >
-                Start Free Pro Trial <ArrowRight size={17} />
-              </button>
-              <div style={{ marginTop: '6px', fontSize: '0.75rem', color: 'var(--muted)' }}>
-                No credit card required • ₹0 Free plan after trial
-              </div>
-            </div>
-
-            <a
-              href="#tour"
-              className="btn btn-secondary"
-              style={{
-                padding: '12px 20px',
-                fontSize: '0.96rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                textDecoration: 'none',
-              }}
-            >
-              <PlayCircle size={17} /> Explore Interactive Tour
-            </a>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '8px 18px',
-              fontSize: '0.82rem',
-              color: 'var(--muted)',
-              fontWeight: 600,
-              paddingTop: '10px',
-              borderTop: '1px solid var(--border)',
-            }}
-          >
-            <span>✓ Quick Entry in &lt; 15 sec</span>
-            <span>✓ Net P&amp;L after Indian charges</span>
-            <span>✓ Zero external logins required</span>
+          <div style={{display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 28}}>
+            <button className="btn btn-primary" onClick={() => onGetStarted('signup')}>Start free <ArrowRight size={16} /></button>
+            <a className="btn btn-secondary" href="#tour">Explore the journal</a>
           </div>
         </div>
-
-        {/* Right Column (48%) */}
-        <TraderProfileSwitcher />
+        <article className="tdp-card" style={{padding: 'clamp(20px, 3vw, 36px)'}}>
+          <div className="tdp-eyebrow"><BookOpen size={15} /> Sample journal entry</div>
+          <h2 style={{marginBlock: '16px 20px'}}>NIFTY · Opening range</h2>
+          {review.map(({icon: Icon, title, note}) => (
+            <div key={title} style={{display: 'flex', gap: 14, marginTop: 18}}>
+              <Icon size={19} color="var(--accent)" style={{flexShrink: 0}} />
+              <div><strong>{title}</strong>
+                <p style={{color: 'var(--muted)', lineHeight: 1.55, margin: '4px 0 0'}}>{note}</p>
+              </div>
+            </div>
+          ))}
+        </article>
       </div>
     </section>
   );

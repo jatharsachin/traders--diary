@@ -6,12 +6,8 @@ import { LaunchBanner } from './landing/LaunchBanner';
 import { Navbar } from './landing/Navbar';
 import { HeroSection } from './landing/HeroSection';
 import { ProductTour } from './landing/ProductTour';
-import { QuickEntrySandbox } from './landing/QuickEntrySandbox';
-import { BrokerageCalculator } from './landing/BrokerageCalculator';
-import { PsychologyRoiSection } from './landing/PsychologyRoiSection';
 import { ManualEdgeBento } from './landing/ManualEdgeBento';
 import { PricingSection } from './landing/PricingSection';
-import { RetentionTimeline } from './landing/RetentionTimeline';
 import { FaqAccordion, LANDING_FAQS } from './landing/FaqAccordion';
 import { QuickInquiryForm } from './landing/QuickInquiryForm';
 import { Footer } from './landing/Footer';
@@ -87,12 +83,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         <main>
           <HeroSection onGetStarted={onGetStarted} />
           <div className="tdp-section-lazy"><ProductTour /></div>
-          <div className="tdp-section-lazy"><QuickEntrySandbox /></div>
-          <div className="tdp-section-lazy"><BrokerageCalculator /></div>
-          <div className="tdp-section-lazy"><PsychologyRoiSection quote={quote} /></div>
           <div className="tdp-section-lazy"><ManualEdgeBento /></div>
           <div className="tdp-section-lazy"><PricingSection quote={quote} onGetStarted={onGetStarted} /></div>
-          <div className="tdp-section-lazy"><RetentionTimeline onOpenLegal={setActiveLegalDoc} /></div>
           <div className="tdp-section-lazy"><FaqAccordion onOpenLegal={setActiveLegalDoc} /></div>
           <div className="tdp-section-lazy"><QuickInquiryForm onGetStarted={onGetStarted} /></div>
         </main>

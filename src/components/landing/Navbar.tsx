@@ -32,7 +32,7 @@ export function Navbar({ onGetStarted }: NavbarProps) {
 
         <nav aria-label="Landing navigation" className="tdp-nav-links">
           <a href="#tour" className="tdp-nav-link">Tour</a>
-          <a href="#calculator" className="tdp-nav-link">Calculator</a>
+          <a href="#features" className="tdp-nav-link">Features</a>
           <a href="#pricing" className="tdp-nav-link">Pricing</a>
           <a href="#faq" className="tdp-nav-link">FAQ</a>
         </nav>
@@ -85,7 +85,7 @@ export function Navbar({ onGetStarted }: NavbarProps) {
           }}
         >
           <a href="#tour" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Tour</a>
-          <a href="#calculator" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Calculator</a>
+          <a href="#features" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Features</a>
           <a href="#pricing" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Pricing</a>
           <a href="#faq" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>FAQ</a>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '4px' }}>

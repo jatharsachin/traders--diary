@@ -41,7 +41,7 @@ export function Footer({ onOpenLegal }: FooterProps) {
 
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.84rem' }}>
             <a href="#tour" className="tdp-nav-link">Tour</a>
-            <a href="#calculator" className="tdp-nav-link">Calculator</a>
+            <a href="#features" className="tdp-nav-link">Features</a>
             <a href="#pricing" className="tdp-nav-link">Pricing</a>
             <a href="#faq" className="tdp-nav-link">FAQ</a>
           </div>

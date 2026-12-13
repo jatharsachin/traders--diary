@@ -2,7 +2,7 @@ import { Zap, Shield, Layers, FileSpreadsheet } from 'lucide-react';
 
 export function ManualEdgeBento() {
   return (
-    <section className="tdp-container" style={{ paddingBottom: '58px' }}>
+    <section id="features" className="tdp-container" style={{ paddingBottom: '58px' }}>
       <div style={{ textAlign: 'center', marginBottom: '26px' }}>
         <div className="tdp-eyebrow" style={{ marginBottom: '10px' }}>THE MANUAL EDGE</div>
         <h2 className="tdp-h2">Built for Speed, Privacy &amp; Indian FY Clarity.</h2>
