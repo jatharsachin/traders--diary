@@ -28,7 +28,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
   const [quote,setQuote]=useState<Quote|null>(null);
   useEffect(()=>{
     let active=true;
-    getQuote().then(q=>{if(active)setQuote(q);}).catch(()=>{});
+    getQuote().then(q=>{if(active && typeof q.paymentGatewayEnabled === 'boolean')setQuote(q);}).catch(()=>{});
     return ()=>{active=false;};
   },[]);
   const [scrollPct, setScrollPct] = useState(0);
