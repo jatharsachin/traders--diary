@@ -2,36 +2,40 @@
 
 ## 1. Stack & Architecture
 - **Frontend**: React 19 + TypeScript + Vite 8 (`src/main.tsx`, `src/App.tsx` with `react-router-dom`).
-- **State**: Zustand store (`src/store/useTradeStore.ts`) reading `localStorage` (`traders_diary_*` keys) + optional Supabase cloud sync (`src/utils/supabaseClient.ts`).
-- **Backend / Proxy**: Supabase Postgres + Auth (RLS in `supabase/migrations/20261205_fix_rls.sql`) and Vercel proxy `api/yahoo-proxy.js` (Yahoo Finance allow-list, 60 req/min rate-limit, `Cache-Control`).
-- **UI**: Dark-only tokenized CSS (`src/styles/tokens.css`, `src/styles/ui.css`, `src/styles/print.css`) + `src/components/ui/`.
+- **State**: Zustand store (`src/store/useTradeStore.ts`) + user-scoped `localStorage` (`traders_diary_*`) + Supabase cloud sync (`src/utils/supabaseClient.ts`).
+- **Backend / Supabase (`jnjmrkvslkipfqnvtero`, `ap-southeast-2`)**: Postgres 17 + RLS + commercial controls (`20261205` through `20261215` applied cleanly on live DB; 0 Edge Functions deployed yet).
+- **Theme**: Dual-theme (Dark & Light) on landing page, auth screen, public legal pages, and workspace (`src/styles/{tokens,ui,landing,print}.css`).
 
-## 2. Git State
-- **Current branch**: `main` (merged from `master/combined-polish`, pushed to `origin/main`).
-- **Backup tags on `main`**: `backup-before-master-plan`, `backup-before-ui`, `backup-before-ui-v3`, `backup-before-combined-master`.
+## 2. Git & Live State
+- **Branch**: `main` (pushed to `origin/main` at `https://github.com/jatharsachin/traders--diary.git`).
+- **Live Hosting**: `https://tradersdiary-pro.vercel.app/` (Vercel auto-deploy).
+- **Supabase Auth**: Email verification (`Confirm email`) is ON; `Site URL` (`https://tradersdiary-pro.vercel.app`) and `Redirect URLs` (`https://tradersdiary-pro.vercel.app/**`) configured.
 
-## 3. Completed Work Summary
-- **Bug Fixes (`BUG-01` to `BUG-12` + Phase 2)**: Fixed option/F&O detection, partial-exit math, local `YYYY-MM-DD` STCG/LTCG, RLS (`trades`, `traders_diary_meta`, `contact_submissions`), lot sizes, expiry rules, R:R, `groupId` spread grouping, Yahoo proxy allow-list + cache/rate-limit, NSE 2025-26 holidays, and Fyers/Upstox schedules.
-- **UI & Pro Features**: Dark-only terminal polish, unified `₹` (`src/utils/indianCurrency.ts`), global account scope + Setup × Broker matrix (`src/utils/setupMatrix.ts`), hedged spread parent/child rows (`TradeTable.tsx`), Dashboard section tabs (`Dashboard.tsx`), mobile calendar list default (`TradingCalendar.tsx`), Investments quote cache (`src/utils/marketQuotesCache.ts`, `tdp_market_quotes_cache`), Advance Tax, Risk Guard (`tdp_risk_guard`), Monthly Goal (`tdp_monthly_goal`), Instrument Lifetime P&L, Monthly Charges Leakage (`src/utils/proFeatures.ts`), updated `Help.tsx`, read-only `localStorage` estimator (`ProfileSettingsModal.tsx`), and footer `v2026.12` (`App.tsx`).
+## 3. Commercial SaaS, Pricing & Read-Only Mode Status
+- **Pricing (`td_pricing('')` verified live)**:
+  - **Free Trial**: `₹0`, `30 days` (no card, no auto-debit, one per eligible account).
+  - **Quarterly Pro**: `₹499`, `3 calendar months` (`₹166.33/mo`).
+  - **Yearly Pro**: `₹1,599` manual override, `12 calendar months` (`₹133.25/mo`, saves `₹397` / `19.89%` vs `₹1,996` annual equivalent).
+- **Access States**: `OWNER_LIFETIME`, `TRIAL_ACTIVE`, `TRIAL_EXPIRED`, `SUBSCRIPTION_ACTIVE`, `SUBSCRIPTION_EXPIRED`, `COMPLIMENTARY_ACCESS`, `PAYMENT_PENDING`, `SUSPENDED`.
+- **Feature Flags (Current Live Defaults)**:
+  - `payment_gateway_enabled = false` (`"Payments are not available yet."`)
+  - `enforcement_enabled = false` (Read-Only infrastructure & DB triggers `td_trade_limits` / `td_account_limits` installed, inactive pre-launch).
+- **Owner Protection**: `OWNER_LIFETIME` (`No Expiry`, MFA `aal2` preserved, excluded from revenue/subscriber counts).
+- **Existing Live DB Baseline (Read-Only Verified)**: `auth.users: 3` (`owner/admin: 1`), `trades: 396`, `traders_diary_meta: 19`, `profiles: 3`, `subscriptions: 3`.
 
-## 4. Current Theme Status
-- **Dark-only**: Light theme CSS & `ThemeToggle` are removed from UI; `uiTheme.ts` enforces `'dark'`. Print mode (`src/styles/print.css`) uses white only inside `@media print`.
+## 4. Public Website, Legal Pages & Auth
+- **Public Routes**: `/about`, `/features`, `/pricing`, `/contact`, `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`, `/cancellation-policy`, `/data-retention-policy`, `/disclaimer`, `/faq` (`src/components/PublicInfoPages.tsx`, `src/components/LegalPages.tsx`, `src/config/businessInfo.ts`).
+- **Compliance**: Manual trade entry only (no CSV/broker API import claims, no broker logos/names on landing, no 2FA claims on landing, no SEBI registration claim, no invented emails). Data retention stated as **90 days** after Trial expiry and **up to 1 year** after Pro expiry in Read-Only Mode.
+- **Auth**: `Create Account` button + inline email verification notice (`src/components/AuthScreen.tsx`), `emailRedirectTo` set in `useTradeStore.ts`.
 
-## 5. Key File Paths
-- Store & Sync: `src/store/useTradeStore.ts`, `src/utils/supabaseClient.ts` (see `CODEBASE_MEMORY.md` `## Store Split Map (Future)`)
-- Taxation & Pro: `src/components/Taxation.tsx`, `src/components/taxation/ItrHelperCard.tsx`, `src/utils/taxEngine.ts`, `src/utils/taxationSummary.ts`, `src/utils/proFeatures.ts`, `src/data/{chargeRates,lotSizes,expiryCalendar,taxRules}.ts`
-- Dashboard & Views: `src/components/Dashboard.tsx`, `src/components/TradeTable.tsx`, `src/components/TradingCalendar.tsx`, `src/components/AccountManager.tsx`, `src/components/StrategyManager.tsx`, `src/components/Help.tsx`
-- Design & Entry: `src/styles/{tokens,ui,print}.css`, `index.html`, `public/manifest.json`, `src/App.tsx`
+## 5. Verification Status
+- **Checks**: `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm test -- --run` (**25 test files / 118 tests** including `sqlMigration.pglite.test.ts` and `readOnlyEnforcement.test.ts`), and `npm run build` all PASS.
+- **Docs**: `docs/{LIVE_SUPABASE_AUDIT,LIVE_MIGRATION_REPORT,LIVE_MIGRATION_ROLLBACK,PRODUCTION_READINESS,READ_ONLY_ENFORCEMENT,SQL_MIGRATION_REPORT,LOCAL_TEST_REPORT}.md`.
 
-## 6. Tests & Last Known Pass Count
-- 11 test files in `src/utils/__tests__/`: `taxEngine` (27), `taxationSummary` (10), `bugfixes` (10), `safetyLayer` (5), `phase2Fixes` (5), `accountScope` (5), `proFeatures` (4), `fyHelper` (3), `marketQuotesCache` (3), `indianCurrency` (2), `setupMatrix` (1).
-- **Last run**: **75 / 75 passing** (`npm test`), `npm run typecheck`, `npm run lint` (0 errors), and `npm run build` all PASS.
+## 6. Pending Future Steps (When Owner Purchases Domain & Razorpay)
+1. Purchase custom domain (`.in` / `.com`) + configure Cloudflare Pages + dedicated support email in `src/config/businessInfo.ts`.
+2. Complete Razorpay KYC, set Supabase Edge Function secrets (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), and deploy `supabase/functions/*`.
+3. Verify Test Mode checkout/webhook, then enable `payment_gateway_enabled` and `enforcement_enabled` in Admin Panel.
 
-## 7. Open Items
-- **COULD NOT DO**: Authenticated live browser screenshots (requires real Supabase login; real account never used) and live DB SQL execution (forbidden by data safety rules).
-- **NEEDS OFFICIAL SOURCE**: MCX lot sizes (`CRUDEOILM`, `CRUDEOIL`, `GOLDM`, `GOLD`, `SILVERM`, `SILVER`) remain `null` in `src/data/lotSizes.ts`.
-- **NEEDS CA REVIEW**: Tiered broker schedules (`Groww`, `Angel One`, `Kotak Neo`) remain `null` with `needsReviewNote` in `src/data/chargeRates.ts`; Advance Tax estimates in `Taxation.tsx` are advisory.
-
-## 8. Absolute Data & Theme Rules
-- **USER DATA IS READ-ONLY**: Never add, edit, overwrite, reset, migrate, or delete stored trades, partial exits, bank/ledger entries, subscriptions, broker accounts, investments, strategies, notes, or settings. Never rename `localStorage` data keys. Keep DEV cloud-write guard on.
-- **DARK-ONLY**: Never reintroduce light theme.
+## 7. Absolute Data Protection Rules
+- **USER DATA IS READ-ONLY**: Never add, edit, overwrite, reset, migrate, or delete existing stored trades, partial exits, bank/ledger entries, subscriptions, broker accounts, investments, strategies, notes, or settings. Never rename `localStorage` data keys. Keep `VITE_ALLOW_CLOUD_WRITE` unset in DEV.
