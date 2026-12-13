@@ -2461,7 +2461,12 @@ export default function App() {
             )}
             {activeTab === 'help' && (
               <ErrorBoundary fallbackTitle="Help & Guides failed to render">
-                <Help />
+                <Help onOpen={(target: import('./components/Help').GuideDestination) => {
+                  if (target === 'settings') setIsProfileSettingsOpen(true);
+                  else if (target === 'logger') handleNewTrade();
+                  else if (target === 'shortcuts') setIsShortcutHelpOpen(true);
+                  else setActiveTab(target);
+                }} />
               </ErrorBoundary>
             )}
             {activeTab === 'admin' && adminNavigationId && adminNavigationId === sessionUser?.id && (
