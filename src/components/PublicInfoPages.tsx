@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ArrowLeft, AlertTriangle, CheckCircle2, FileText, Lock, Mail, RefreshCw, Shield } from 'lucide-react';
 import { BUSINESS_INFO, NON_ADVISORY_DISCLAIMER } from '../config/businessInfo';
 import { MarketBackdrop } from './landing/MarketBackdrop';
@@ -6,7 +7,7 @@ import { FaqAccordion } from './landing/FaqAccordion';
 import { QuickInquiryForm } from './landing/QuickInquiryForm';
 import { Footer } from './landing/Footer';
 import type { LegalDocType } from './LegalPages';
-import type { Quote } from '../utils/priceQuote';
+import { getQuote, type Quote } from '../utils/priceQuote';
 import '../styles/landing.css';
 
 export const PUBLIC_ROUTE_PATHS = [
@@ -44,7 +45,7 @@ export function getPublicPageMeta(path: string): { title: string; description: s
     case '/pricing':
       return {
         title: 'Pricing | TradeDiary Pro — 30-Day Free Trial, Quarterly & Yearly Pro',
-        description: 'Start with a 30-day Free Trial with no card required. Quarterly Pro ₹499 and Yearly Pro ₹1,599 (Save ₹397 / 19.89%).',
+        description: 'Compare current pricing, trial eligibility and manual renewal options.',
       };
     case '/contact':
       return {
@@ -96,13 +97,11 @@ export function getPublicPageMeta(path: string): { title: string; description: s
 
 interface PublicInfoPagesProps {
   path: string;
-  quote: Quote | null;
   onNavigate: (path: string) => void;
   onGetStarted: (mode?: 'signin' | 'signup') => void;
-  onOpenLegalModal: (doc: LegalDocType) => void;
 }
 
-const LEGAL_TO_PATH: Record<LegalDocType, PublicRoutePath> = {
+export const LEGAL_TO_PATH: Record<LegalDocType, PublicRoutePath> = {
   privacy: '/privacy-policy',
   terms: '/terms-and-conditions',
   retention: '/data-retention-policy',
@@ -113,10 +112,16 @@ const LEGAL_TO_PATH: Record<LegalDocType, PublicRoutePath> = {
 
 export function PublicInfoPages({
   path,
-  quote,
   onNavigate,
   onGetStarted,
 }: PublicInfoPagesProps) {
+  const [quote, setQuote] = useState<Quote | null>(null);
+  useEffect(() => {
+    if (path !== '/pricing') return;
+    let active = true;
+    getQuote().then(q => { if (active) setQuote(q); }).catch(() => { if (active) setQuote(null); });
+    return () => { active = false; };
+  }, [path]);
   const goHome = () => onNavigate('/');
   const openLegal = (doc: LegalDocType) => onNavigate(LEGAL_TO_PATH[doc]);
 
@@ -185,11 +190,9 @@ export function PublicInfoPages({
           ) : path === '/contact' ? (
             <div className="tdp-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               <div className="glass-card" style={{ padding: '24px', borderRadius: '16px' }}>
-                <h1 className="lp-h2" style={{ marginBottom: '8px' }}>Contact &amp; Support</h1>
+                <h1 className="tdp-h2" style={{ marginBottom: '8px' }}>Contact &amp; Support</h1>
                 <p style={{ color: 'var(--muted)', fontSize: '0.92rem', lineHeight: 1.65 }}>
-                  Support Hours: {BUSINESS_INFO.supportHours}.<br />
-                  Support Email: <strong>{BUSINESS_INFO.supportEmail}</strong><br />
-                  Entity: {BUSINESS_INFO.legalEntityName}
+                  Use the inquiry form below for help with your account or subscription.
                 </p>
               </div>
               <QuickInquiryForm onGetStarted={() => onGetStarted('signup')} />
@@ -199,7 +202,7 @@ export function PublicInfoPages({
               <article className="glass-card" style={{ padding: '28px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '16px', lineHeight: 1.7 }}>
                 {path === '/about' && (
                   <>
-                    <h1 className="lp-h2">About {BUSINESS_INFO.productName}</h1>
+                    <h1 className="tdp-h2">About {BUSINESS_INFO.productName}</h1>
                     <p>
                       {BUSINESS_INFO.productName} is a personal trading journal and analytics workspace built for Indian retail traders across Equity, Futures &amp; Options, Commodity, and Currency segments.
                     </p>
@@ -214,7 +217,7 @@ export function PublicInfoPages({
 
                 {path === '/features' && (
                   <>
-                    <h1 className="lp-h2">Key Features</h1>
+                    <h1 className="tdp-h2">Key Features</h1>
                     <ul style={{ display: 'grid', gap: '10px', paddingLeft: '18px' }}>
                       <li><CheckCircle2 size={15} style={{ display: 'inline', marginRight: '6px', color: 'var(--profit)' }} /> <strong>Manual Quick Entry &amp; Full Trade Form:</strong> Log single trades or hedged option spreads with segment-aware statutory charge estimates.</li>
                       <li><CheckCircle2 size={15} style={{ display: 'inline', marginRight: '6px', color: 'var(--profit)' }} /> <strong>Multi-Account &amp; FY Isolation:</strong> Track separate broker accounts and Indian Financial Years cleanly.</li>
@@ -226,35 +229,33 @@ export function PublicInfoPages({
 
                 {path === '/privacy-policy' && (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Shield size={20} /><h1 className="lp-h2">Privacy Policy</h1></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Shield size={20} /><h1 className="tdp-h2">Privacy Policy</h1></div>
                     <p><strong>Data Ownership:</strong> You retain 100% ownership of all trade logs, notes, ledger entries, and account settings you enter into {BUSINESS_INFO.productName}.</p>
                     <p><strong>User Isolation:</strong> Cloud records are isolated per authenticated user via PostgreSQL Row Level Security (RLS). No broker passwords or API credentials are requested or stored.</p>
-                    <p><strong>Data Export &amp; Deletion:</strong> You can export a full JSON backup at any time and request permanent account deletion via support.</p>
-                    <p style={{ color: 'var(--muted)', fontSize: '0.84rem' }}>Controller: {BUSINESS_INFO.legalEntityName} • Address: {BUSINESS_INFO.registeredAddress} • Contact: {BUSINESS_INFO.supportEmail}</p>
+                    <p><strong>Data Export &amp; Deletion:</strong> You can export a full JSON backup at any time and request permanent account deletion via the contact form.</p>
                   </>
                 )}
 
                 {path === '/terms-and-conditions' && (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><FileText size={20} /><h1 className="lp-h2">Terms &amp; Conditions</h1></div>
-                    <p><strong>Digital Software Delivery:</strong> {BUSINESS_INFO.productName} is delivered as a web-based SaaS application. Access activates digitally upon registration (30-day Free Trial) or verified payment.</p>
-                    <p><strong>Trial &amp; Manual Renewal:</strong> Eligible new accounts receive one 30-day Free Trial with no card required and no automatic debit. Paid plans (Quarterly Pro 3 months, Yearly Pro 12 months) renew manually.</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><FileText size={20} /><h1 className="tdp-h2">Terms &amp; Conditions</h1></div>
+                    <p><strong>Digital Software Delivery:</strong> {BUSINESS_INFO.productName} is delivered as a web-based SaaS application. Access activates digitally upon registration or verified payment.</p>
+                    <p><strong>Trial &amp; Manual Renewal:</strong> Eligible new accounts receive the trial shown at registration with no card required and no automatic debit. Paid plans (Quarterly Pro 3 months, Yearly Pro 12 months) renew manually.</p>
                     <p><strong>Disclaimer:</strong> {NON_ADVISORY_DISCLAIMER}</p>
-                    <p style={{ color: 'var(--muted)', fontSize: '0.84rem' }}>Governing Jurisdiction: {BUSINESS_INFO.jurisdictionCity} • Entity: {BUSINESS_INFO.legalEntityName}</p>
                   </>
                 )}
 
                 {path === '/refund-policy' && (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RefreshCw size={20} /><h1 className="lp-h2">Refund Policy</h1></div>
-                    <p><strong>Manual Review &amp; Duplicate Payments:</strong> Because {BUSINESS_INFO.productName} offers a full-featured 30-day Free Trial before purchase, subscription fees are generally non-refundable once active validity begins, except in verified cases of duplicate charges or technical billing errors.</p>
-                    <p><strong>How to Request:</strong> Submit your registered email and Payment/Order ID via <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact &amp; Support</a> ({BUSINESS_INFO.supportEmail}).</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RefreshCw size={20} /><h1 className="tdp-h2">Refund Policy</h1></div>
+                    <p><strong>Manual Review &amp; Duplicate Payments:</strong> Contact support to request a review of duplicate charges or technical billing errors.</p>
+                    <p><strong>How to Request:</strong> Submit your registered email and Payment/Order ID via <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact &amp; Support</a>.</p>
                   </>
                 )}
 
                 {path === '/cancellation-policy' && (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RefreshCw size={20} /><h1 className="lp-h2">Cancellation Policy</h1></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RefreshCw size={20} /><h1 className="tdp-h2">Cancellation Policy</h1></div>
                     <p><strong>No Auto-Debit:</strong> {BUSINESS_INFO.productName} uses manual one-time payments only—there are no automatic recurring charges or UPI mandates to cancel.</p>
                     <p><strong>After Expiry:</strong> Simply choose not to renew when your period ends; your account automatically switches to Read-Only Mode with all historical records preserved.</p>
                   </>
@@ -262,15 +263,15 @@ export function PublicInfoPages({
 
                 {path === '/data-retention-policy' && (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Lock size={20} /><h1 className="lp-h2">Data Retention Policy</h1></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Lock size={20} /><h1 className="tdp-h2">Data Retention Policy</h1></div>
                     <p><strong>Never Deleted on Expiry:</strong> When a trial or paid subscription expires, your trading records, journal notes, and ledger history are never deleted. Your account moves to Read-Only Mode so you can continue viewing and exporting your data.</p>
-                    <p><strong>Account Deletion:</strong> You may request complete account and cloud record deletion at any time via support ({BUSINESS_INFO.supportEmail}).</p>
+                    <p><strong>Account Deletion:</strong> You may request complete account and cloud record deletion at any time via support.</p>
                   </>
                 )}
 
                 {path === '/disclaimer' && (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><AlertTriangle size={20} color="var(--warning)" /><h1 className="lp-h2">Disclaimer</h1></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><AlertTriangle size={20} color="var(--warning)" /><h1 className="tdp-h2">Disclaimer</h1></div>
                     <p>{NON_ADVISORY_DISCLAIMER}</p>
                     <p><strong>Statutory &amp; Tax Estimates:</strong> Brokerage, STT, stamp duty, GST, and income tax figures displayed in the app are informational estimates only. Always verify official broker contract notes and consult a qualified Chartered Accountant before filing returns.</p>
                   </>
@@ -278,7 +279,7 @@ export function PublicInfoPages({
 
                 {!isPublicRoutePath(path) && (
                   <>
-                    <h1 className="lp-h2">404 — Page Not Found</h1>
+                    <h1 className="tdp-h2">404 — Page Not Found</h1>
                     <p style={{ color: 'var(--muted)' }}>
                       The page <code>{path}</code> does not exist or may have moved.
                     </p>

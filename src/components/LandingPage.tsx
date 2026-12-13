@@ -1,7 +1,8 @@
 import { MarketBackdrop } from './landing/MarketBackdrop';
 import {getQuote, type Quote} from '../utils/priceQuote';
 import { useEffect, useState } from 'react';
-import { LegalPages, type LegalDocType } from './LegalPages';
+import { useNavigate } from 'react-router-dom';
+import { LEGAL_TO_PATH } from './PublicInfoPages';
 import { LaunchBanner } from './landing/LaunchBanner';
 import { Navbar } from './landing/Navbar';
 import { HeroSection } from './landing/HeroSection';
@@ -19,7 +20,11 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onGetStarted }: LandingPageProps) {
-  const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType | null>(null);
+  const navigate = useNavigate();
+  const openLegal = (doc: keyof typeof LEGAL_TO_PATH) => {
+    navigate(LEGAL_TO_PATH[doc]);
+    window.scrollTo(0, 0);
+  };
   const [quote,setQuote]=useState<Quote|null>(null);
   useEffect(()=>{
     let active=true;
@@ -85,18 +90,13 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <div className="tdp-section-lazy"><ProductTour /></div>
           <div className="tdp-section-lazy"><ManualEdgeBento /></div>
           <div className="tdp-section-lazy"><PricingSection quote={quote} onGetStarted={onGetStarted} /></div>
-          <div className="tdp-section-lazy"><FaqAccordion onOpenLegal={setActiveLegalDoc} /></div>
+          <div className="tdp-section-lazy"><FaqAccordion onOpenLegal={openLegal} /></div>
           <div className="tdp-section-lazy"><QuickInquiryForm onGetStarted={onGetStarted} /></div>
         </main>
 
-        <Footer onOpenLegal={setActiveLegalDoc} />
+        <Footer onOpenLegal={openLegal} />
         <MobileStickyCta visible={showStickyMobile} onGetStarted={onGetStarted} />
 
-        <LegalPages
-          activeDoc={activeLegalDoc}
-          onClose={() => setActiveLegalDoc(null)}
-          onSelectDoc={(doc) => setActiveLegalDoc(doc)}
-        />
       </div>
     </div>
   );

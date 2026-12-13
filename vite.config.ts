@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -57,14 +58,16 @@ export default defineConfig({
       if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
         throw Error('VITE_SITE_URL must be a public HTTPS landing page URL');
       }
-      this.emitFile({
-        type: 'asset', fileName: 'sitemap.xml',
-        source: '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-          url.href.replaceAll('&', '&amp;') + '</loc></url></urlset>',
-      });
+      for (const fileName of ['sitemap.xml', 'robots.txt']) {
+        const template = readFileSync('public/' + fileName, 'utf8');
+        this.emitFile({
+          type: 'asset', fileName,
+          source: template.replaceAll('https://tradersdiary-pro.vercel.app/', url.origin + '/'),
+        });
+      }
     },
   }],
-  base: './',
+  base: '/',
   build: {
     rollupOptions: {
       output: {

@@ -1,4 +1,4 @@
-import { tradeAllowance } from '../utils/subscriptionEntitlements';
+import { canPerformAction, tradeAllowance } from '../utils/subscriptionEntitlements';
 import { brokerOption } from '../utils/brandLogos';
 import { exitDialog, slideSelection } from '../utils/motion';
 import { TradeOptionEditor, useTradeChoices } from './ui/TradeOptionEditor';
@@ -1043,6 +1043,10 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
   };
 
   const handleSave = (shouldKeepOpen: boolean = keepOpenAfterSave) => {
+    if (editTradeId) {
+      const guard = canPerformAction(useTradeStore.getState().access, 'edit_trade');
+      if (!guard.allowed) { setError(guard.reason || 'Read-only access'); return; }
+    }
     setError('');
     setSuccessMessage('');
 

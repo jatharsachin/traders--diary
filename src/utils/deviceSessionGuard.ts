@@ -46,6 +46,10 @@ export async function registerActiveDeviceSession() {
     return {plan:'free', status:'expired', personal:true};
   }
   if (error || !data) throw Error('Could not verify account access. Please retry.');
+  // Pre-launch servers do not expose an enforcement flag. Preserve access until explicitly enabled.
+  if (data.pricing && data.pricing.enforcementEnabled == null && import.meta.env.VITE_COMMERCIAL_MODE !== 'true') {
+    return { ...data, pricing: { ...data.pricing, enforcementEnabled: false } };
+  }
   return data;
 }
 

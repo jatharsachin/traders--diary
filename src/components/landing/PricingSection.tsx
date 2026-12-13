@@ -44,7 +44,7 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
           <div className="tdp-eyebrow">SIMPLE TRANSPARENT PRICING</div>
           <h2 className="tdp-h2">{trial ? 'Try Pro for ' + trialDays + ' days' : 'Choose your Pro plan'}</h2>
           <p className="lp-sub">
-            Manual renewal with no automatic debit.
+            {!quote && 'Indicative prices. Live pricing is unavailable. '}Manual renewal with no automatic debit.
             {quote?.coupon
               ? ` Coupon ${quote.coupon.code} (${quote.coupon.discountType === 'percent' ? `${quote.coupon.discountValue}% off` : `₹${quote.coupon.discountValue} off`}) is active.`
               : ''}

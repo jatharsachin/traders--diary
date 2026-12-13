@@ -169,20 +169,11 @@ export default function App() {
   const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [showAuthScreen, setShowAuthScreen] = useState(false);
   const [authInitialView, setAuthInitialView] = useState<'signin' | 'signup'>('signin');
-  const [publicPath, setPublicPath] = useState<string>(() => (typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/'));
-  const navigatePublic = (nextPath: string) => {
-    const clean = nextPath === '/' ? '/' : nextPath.replace(/\/+$/, '') || '/';
-    if (typeof window !== 'undefined' && window.location.pathname !== clean) {
-      window.history.pushState({}, '', clean);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    setPublicPath(clean);
+  const publicPath = location.pathname.replace(/\/+$/, '') || '/';
+  const navigatePublic = (path: string) => {
+    navigate(path);
+    window.scrollTo(0, 0);
   };
-  useEffect(() => {
-    const onPop = () => setPublicPath(window.location.pathname.replace(/\/+$/, '') || '/');
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
 
   const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>([]);
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
@@ -284,7 +275,7 @@ export default function App() {
     robotsEl.setAttribute('content', isPrivateApp || !isKnownPublic ? 'noindex, nofollow' : 'index, follow');
     let canonEl = document.querySelector('link[rel="canonical"]');
     if (!canonEl) { canonEl = document.createElement('link'); canonEl.setAttribute('rel', 'canonical'); document.head.appendChild(canonEl); }
-    canonEl.setAttribute('href', 'https://tradersdiary-pro.vercel.app' + (isPrivateApp ? '/' : publicPath));
+    canonEl.setAttribute('href', window.location.origin + (isPrivateApp ? '/' : publicPath));
   }, [sessionUser, showAuthScreen, isRecoveryActive, isMfaRequired, publicPath]);
 
   const years = useMemo(() => {
@@ -639,17 +630,15 @@ export default function App() {
 
   if (!sessionUser) {
     if (!showAuthScreen) {
-      if (publicPath !== '/') {
+      if (publicPath !== '/' && !Object.hasOwn(PATH_TO_TAB, publicPath)) {
         return (
           <PublicInfoPages
             path={publicPath}
-            quote={null}
             onNavigate={navigatePublic}
             onGetStarted={(mode = 'signup') => {
               setAuthInitialView(mode);
               setShowAuthScreen(true);
             }}
-            onOpenLegalModal={() => {}}
           />
         );
       }
@@ -665,7 +654,7 @@ export default function App() {
     return (
       <AuthScreen
         initialView={authInitialView}
-        onBackToHome={() => setShowAuthScreen(false)}
+        onBackToHome={() => { setShowAuthScreen(false); navigatePublic('/'); }}
       />
     );
   }

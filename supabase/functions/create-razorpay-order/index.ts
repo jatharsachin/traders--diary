@@ -9,14 +9,15 @@ serve(async (req) => {
   const code = String(couponCode || "").trim().toUpperCase();
   const client = db();
   const pricing = checked(await client.rpc("td_pricing", { p_code: code }));
-  if (pricing.paymentGatewayEnabled === false) {
+  if (pricing.paymentGatewayEnabled !== true) {
     throw Error("Payment gateway is currently disabled");
   }
   const c = pricing.coupon;
   if (code && !c) throw Error("Coupon unavailable");
   const base = billingCycle === "yearly"
-    ? Number(pricing.proYearlyInr || 1599)
-    : Number(pricing.proQuarterlyInr || 499);
+    ? Number(pricing.proYearlyInr)
+    : Number(pricing.proQuarterlyInr);
+  if (!Number.isSafeInteger(base) || base < 1) throw Error("Invalid quote");
   const amountInr = !c ? base : Math.max(
     1,
     c.discountType === "percent"

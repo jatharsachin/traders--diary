@@ -64,7 +64,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
           <div className="tdp-eyebrow">START TODAY</div>
           <h2 className="tdp-h2">Trade with data, not memory.</h2>
           <p style={{ margin: 0, fontSize: '0.96rem', color: 'var(--muted)', lineHeight: 1.65 }}>
-            Start a free trial without a card. See Pricing for current plans and offers.
+            See Pricing for current plans and trial availability.
           </p>
           <div>
             <button

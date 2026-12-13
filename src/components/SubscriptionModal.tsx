@@ -62,6 +62,7 @@ export function SubscriptionModal({
   const [billingCycle, setBillingCycle] = useState<'quarterly' | 'yearly'>('yearly');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const [historyState, setHistoryState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [paymentHistory, setPaymentHistory] = useState<GenuinePaymentRow[]>([]);
   const [quote, setQuote] = useState<Quote>({
     proQuarterlyInr: subscription.pricing?.proQuarterlyInr || 499,
@@ -104,12 +105,13 @@ export function SubscriptionModal({
           .order('created_at', { ascending: false })
           .limit(20)
       )
-        .then(({ data }) => {
-          if (active && Array.isArray(data)) {
-            setPaymentHistory(data as GenuinePaymentRow[]);
-          }
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error || !Array.isArray(data)) { setHistoryState('error'); return; }
+          setHistoryState('ready');
+          setPaymentHistory(data as GenuinePaymentRow[]);
         })
-        .catch(() => {});
+        .catch(() => { if (active) setHistoryState('error'); });
     }
 
     return () => {
@@ -510,7 +512,7 @@ export function SubscriptionModal({
             <Receipt size={15} />
             <span>Payment History &amp; Receipts</span>
           </div>
-          {paymentHistory.length === 0 ? (
+          {historyState === 'loading' ? 'Loading payments…' : historyState === 'error' ? 'Payment history unavailable.' : paymentHistory.length === 0 ? (
             <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
               No payment records yet. Digital receipts appear here after verified transactions.
             </div>

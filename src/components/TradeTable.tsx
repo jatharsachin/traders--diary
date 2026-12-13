@@ -1,3 +1,4 @@
+import { canPerformAction } from '../utils/subscriptionEntitlements';
 import { brokerOption } from '../utils/brandLogos';
 import { exitMenu, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
@@ -363,6 +364,11 @@ export function TradeTable({
     if (!tr) return;
     if ((tr as any).isInvestment) {
       toast.error('Investment holdings must be deleted in the Investments tab');
+      return;
+    }
+    const guard = canPerformAction(useTradeStore.getState().access, 'edit_trade');
+    if (!guard.allowed) {
+      toast.error(guard.reason || 'Read-only access');
       return;
     }
     if (window.confirm(`Delete trade ${tr.symbol} on ${tr.date}?`)) {

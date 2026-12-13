@@ -40,10 +40,11 @@ export function Footer({ onOpenLegal }: FooterProps) {
           </div>
 
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.84rem' }}>
-            <a href="#tour" className="tdp-nav-link">Tour</a>
-            <a href="#features" className="tdp-nav-link">Features</a>
-            <a href="#pricing" className="tdp-nav-link">Pricing</a>
-            <a href="#faq" className="tdp-nav-link">FAQ</a>
+            <a href="/about" className="tdp-nav-link">About</a>
+            <a href="/#tour" className="tdp-nav-link">Tour</a>
+            <a href="/features" className="tdp-nav-link">Features</a>
+            <a href="/pricing" className="tdp-nav-link">Pricing</a>
+            <a href="/faq" className="tdp-nav-link">FAQ</a>
           </div>
         </div>
 
@@ -62,6 +63,7 @@ export function Footer({ onOpenLegal }: FooterProps) {
         >
           <span>© {new Date().getFullYear()} TradeDiary Pro. All rights reserved.</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
+            <a href="/cancellation-policy" className="tdp-nav-link">Cancellation</a>
             {LEGAL_LINKS.map((item) => (
               <button
                 key={item.doc}

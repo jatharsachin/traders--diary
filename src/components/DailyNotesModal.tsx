@@ -1,3 +1,4 @@
+import { canPerformAction } from '../utils/subscriptionEntitlements';
 import { formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { useState, useEffect, useRef } from 'react';
 import { 
@@ -145,6 +146,11 @@ export function DailyNotesModal({
       return;
     }
 
+    const guard = canPerformAction(useTradeStore.getState().access, 'create_journal_entry');
+    if (!guard.allowed) {
+      setFeedbackMsg({ type: 'error', text: guard.reason || 'Read-only access' });
+      return;
+    }
     saveDailyNote(selectedDate, {
       date: selectedDate,
       notes: editorContent,
