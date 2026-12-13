@@ -1,6 +1,7 @@
 import { Lock, ShieldBan, CheckCircle2, X, Calendar, Layers } from 'lucide-react';
 import {
   isOwnerCustomer,
+  customerDisplayStatus,
   type AdminCustomerRecord,
 } from '../../utils/adminSaaS';
 
@@ -79,7 +80,7 @@ export function AdminCustomerDrawer({
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span style={{ color: 'var(--muted)' }}>Current Status</span>
-            <strong>{customer.isBlocked ? 'BLOCKED' : `${customer.plan.toUpperCase()} • ${customer.status}`}</strong>
+            <strong>{customerDisplayStatus(customer).label}</strong>
           </div>
         </div>
 
@@ -90,12 +91,12 @@ export function AdminCustomerDrawer({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>Quick Actions (Confirmed)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          {!isOwner && (<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <button type="button" className="btn btn-secondary" onClick={() => onExtend(customer, 90)}>+90d Pro (Qtr)</button>
             <button type="button" className="btn btn-secondary" onClick={() => onExtend(customer, 365)}>+1Yr Pro</button>
             <button type="button" className="btn btn-secondary" onClick={() => onCustomExtend(customer)}>+Custom Days</button>
             <button type="button" className="btn btn-secondary" onClick={() => onResetTrial(customer)}>Reset Trial</button>
-          </div>
+          </div>)}
           {isOwner ? (
             <div
               title="Owner account cannot be blocked or downgraded"

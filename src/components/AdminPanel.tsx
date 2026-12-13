@@ -26,6 +26,7 @@ import {
   computeAdminMetrics,
 
   isOwnerCustomer,
+  customerDisplayStatus,
 
   type AdminSaaSState,
   type AdminAnnouncementRecord,
@@ -144,7 +145,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
     const q = searchQuery.trim().toLowerCase();
     return state.customers.filter((c) => {
       if (statusFilter === 'blocked' && !c.isBlocked) return false;
-      if (statusFilter !== 'all' && statusFilter !== 'blocked' && c.status !== statusFilter) return false;
+      if (statusFilter !== 'all' && statusFilter !== 'blocked' && customerDisplayStatus(c).status !== statusFilter) return false;
       if (!q) return true;
       return c.email.toLowerCase().includes(q) || c.fullName.toLowerCase().includes(q);
     });
@@ -401,6 +402,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
               <tbody>
                 {filteredCustomers.map((c) => {
                   const ownerRow = isOwnerCustomer(c);
+                  const display = customerDisplayStatus(c);
                   return (
                     <tr key={c.userId} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '10px 8px' }}>
@@ -422,18 +424,18 @@ function AdminWorkspace({ state, change, busy, refresh }: {
                             borderRadius: '999px',
                             background: c.isBlocked
                               ? 'var(--loss-bg)'
-                              : c.plan === 'pro' && c.status === 'active'
+                              : display.activePro
                                 ? 'var(--profit-bg)'
                                 : 'var(--warning-bg)',
-                            color: c.isBlocked ? 'var(--loss)' : c.plan === 'pro' && c.status === 'active' ? 'var(--profit)' : 'var(--warning)',
+                            color: c.isBlocked ? 'var(--loss)' : display.activePro ? 'var(--profit)' : 'var(--warning)',
                           }}
                         >
-                          {c.isBlocked ? 'BLOCKED' : `${c.plan.toUpperCase()} • ${c.status}`}
+                          {display.label}
                         </span>
                       </td>
                       <td className="tdp-mono" style={{ padding: '10px 8px', fontSize: '0.76rem', color: 'var(--muted)' }}>
                         <div>
-                          {c.currentPeriodEnd
+                          {ownerRow ? 'No expiry' : c.currentPeriodEnd
                             ? `Ends ${c.currentPeriodEnd.slice(0, 10)}`
                             : c.trialEndsAt
                               ? `Trial ${c.trialEndsAt.slice(0, 10)}`
@@ -442,7 +444,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
                       </td>
                       <td style={{ padding: '10px 8px' }}>
                         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => askExtend(c, 90)}>
+                          {!ownerRow && <><button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => askExtend(c, 90)}>
                             +90d Pro
                           </button>
                           <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => askExtend(c, 365)}>
@@ -453,7 +455,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
                           </button>
                           <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px' }} onClick={() => askResetTrial(c)}>
                             Reset Trial
-                          </button>
+                          </button></>}
                           {ownerRow ? (
                             <span
                               title="Owner account cannot be blocked or downgraded"

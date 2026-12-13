@@ -131,6 +131,16 @@ export function getRetentionDaysRemaining(customer: Pick<AdminCustomerRecord, 's
   return Math.max(0, 90 - daysElapsed);
 }
 
+// Owner access comes from the verified role, independent of billing history.
+export function customerDisplayStatus(c: AdminCustomerRecord) {
+  const owner = isOwnerCustomer(c);
+  return {
+    status: owner ? 'active' : c.status,
+    label: c.isBlocked ? 'BLOCKED' : owner ? 'Lifetime Pro' : c.plan.toUpperCase() + ' • ' + c.status,
+    activePro: owner || (c.plan === 'pro' && c.status === 'active'),
+  };
+}
+
 export function computeAdminMetrics(state: AdminSaaSState) {
   const totalUsers = state.customers.length;
   const customers = state.customers.filter(c => !c.isOwner);

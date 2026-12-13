@@ -7,6 +7,7 @@ import {
   isAdminUser,
   showAdminNavigation,
   isOwnerCustomer,
+  customerDisplayStatus,
   getRetentionDaysRemaining,
   resetCustomerTrial,
 } from '../adminSaaS';
@@ -182,4 +183,12 @@ it('restores configured owner navigation without granting permissions', async ()
   expect(await showAdminNavigation({user_metadata:{role:'admin'}}, false, '')).toBe(false);
   expect(await showAdminNavigation(account, true, '')).toBe(true);
   expect(await showAdminNavigation(null, true, '')).toBe(false);
+});
+
+it('shows lifetime access even when the owner trial expired, without changing billing', () => {
+  const expired = getDefaultAdminSaaSState().customers.find(c => c.status === 'expired')!;
+  const owner = Object.freeze({...expired, isOwner: true});
+  expect(customerDisplayStatus(owner)).toEqual({label:'Lifetime Pro', status:'active', activePro:true});
+  expect(customerDisplayStatus(expired).status).toBe('expired');
+  expect(customerDisplayStatus({...owner,isBlocked:true}).label).toBe('BLOCKED');
 });
