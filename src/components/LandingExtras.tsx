@@ -271,15 +271,15 @@ export function LandingComparisonTable() {
   return (
     <section style={{ maxWidth: '940px', margin: '0 auto', padding: '0 20px 44px' }}>
       <h3 style={{ textAlign: 'center', fontSize: '1.35rem', fontWeight: 800, margin: '0 0 18px', color: 'var(--text)' }}>
-        Free vs Pro — Feature Comparison
+        Free Trial vs Pro — Feature Comparison
       </h3>
       <div className="glass-card" style={{ borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--surface)', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-elevated)', textAlign: 'left' }}>
               <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Feature</th>
-              <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Free (₹0)</th>
-              <th style={{ padding: '12px 16px', color: 'var(--profit)' }}>Pro (₹399/Qtr or ₹1,499/Yr)</th>
+              <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Free Trial (30 Days)</th>
+              <th style={{ padding: '12px 16px', color: 'var(--profit)' }}>Pro (₹499/Qtr or ₹1,599/Yr)</th>
             </tr>
           </thead>
           <tbody>
