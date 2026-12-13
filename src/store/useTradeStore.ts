@@ -1,5 +1,5 @@
 import type { ExtendedSubscriptionSnapshot } from '../utils/subscriptionFlow';
-import { tradeAllowance, canCreateBrokerAccount } from '../utils/subscriptionEntitlements';
+import { tradeAllowance, canCreateBrokerAccount, canPerformAction } from '../utils/subscriptionEntitlements';
 import { setStorageUser } from '../utils/userScopedStorage';
 import { create } from 'zustand';
 import type { 
@@ -780,6 +780,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editTrade: (id, tradeData) => set((state) => {
+      const guard = canPerformAction(state.access, 'edit_trade');
+      if (!guard.allowed) {
+        toast.error(guard.reason || 'Read-Only Mode active. Upgrade to edit trades.');
+        return {};
+      }
       const targetTrade = state.trades.find(t => t.id === id);
       if (targetTrade) {
         const oldFY = getFinancialYear(targetTrade.date);
@@ -862,6 +867,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteTrade: (id) => set((state) => {
+      const guard = canPerformAction(state.access, 'edit_trade');
+      if (!guard.allowed) {
+        toast.error(guard.reason || 'Read-Only Mode active. Upgrade to delete trades.');
+        return {};
+      }
       const targetTrade = state.trades.find(t => t.id === id);
       if (targetTrade) {
         const oldFY = getFinancialYear(targetTrade.date);
@@ -1470,6 +1480,11 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     },
 
     saveDailyNote: (date, noteData) => set((state) => {
+      const guard = canPerformAction(state.access, 'create_journal_entry');
+      if (!guard.allowed) {
+        toast.error(guard.reason || 'Read-Only Mode active. Upgrade to add journal notes.');
+        return {};
+      }
       const current = state.dailyNotes[date] || { date, notes: '' };
       const updatedNote: DailyNote = {
         ...current,

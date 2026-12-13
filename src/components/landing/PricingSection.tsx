@@ -12,16 +12,29 @@ interface PricingSectionProps {
   } | null;
 }
 
+const FALLBACK_PUBLIC_QUOTE: Quote = {
+  proQuarterlyInr: 499,
+  proYearlyInr: 1599,
+  quarterlyMonths: 3,
+  yearlyMonths: 12,
+  yearlyFreeMonths: 0,
+  autoCalculateYearly: false,
+  yearlyManualOverrideInr: 1599,
+  trialDays: 30,
+  trialEnabled: true,
+  paymentGatewayEnabled: false,
+  freeMaxMonthlyTrades: 0,
+  freeMaxBrokerAccounts: 0,
+  coupon: null,
+};
+
 export function PricingSection({ onGetStarted, quote, currentUserStatus }: PricingSectionProps) {
-  if (!quote) return <section id="pricing" className="tdp-container">
-    <h2 className="tdp-h2">Plans</h2>
-    <p>Live pricing is unavailable. Refresh to check current plans.</p>
-  </section>;
-  const pricing = quotedPricing(quote);
+  const effectiveQuote = quote ?? FALLBACK_PUBLIC_QUOTE;
+  const pricing = quotedPricing(effectiveQuote);
   const qtrEffective = pricing.quarterlyPriceInr;
   const yrEffective = pricing.yearlyPriceInr;
-  const trial = quote.trialEnabled !== false;
-  const trialDays = quote?.trialDays || 30;
+  const trial = effectiveQuote.trialEnabled !== false;
+  const trialDays = effectiveQuote.trialDays || 30;
   const isAuthed = Boolean(currentUserStatus?.isAuthenticated);
 
   return (
@@ -87,9 +100,9 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
               <div className="lp-price-name">{SAAS_PLANS.quarterly.name}</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
                 <div className="lp-price-amount lp-mono">₹{qtrEffective.toLocaleString('en-IN')}</div>
-                {qtrEffective !== quote.proQuarterlyInr && (
+                {qtrEffective !== effectiveQuote.proQuarterlyInr && (
                   <span className="lp-mono" style={{ textDecoration: 'line-through', color: 'var(--lp-text-3)', fontSize: '0.9rem' }}>
-                    ₹{quote.proQuarterlyInr.toLocaleString('en-IN')}
+                    ₹{effectiveQuote.proQuarterlyInr.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>
@@ -123,7 +136,7 @@ export function PricingSection({ onGetStarted, quote, currentUserStatus }: Prici
             <div className="lp-price-badge">
               <Sparkles size={12} />
               <span>
-                {pricing.yearlySavingsInr ? 'LOWER MONTHLY COST' : 'YEARLY'}
+                {pricing.yearlySavingsInr > 0 ? `BEST VALUE – SAVE ${pricing.yearlySavingsPercent}%` : 'YEARLY PRO'}
               </span>
             </div>
 

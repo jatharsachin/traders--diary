@@ -884,7 +884,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
               <input
                 type="checkbox"
-                checked={pricingDraft.autoCalculateYearly !== false}
+                checked={pricingDraft.autoCalculateYearly === true}
                 onChange={(e) => setPricingDraft({ ...pricingDraft, autoCalculateYearly: e.target.checked })}
               />
               <span>Auto-calculate Yearly Price from Quarterly &amp; Free Months</span>
@@ -900,7 +900,7 @@ function AdminWorkspace({ state, change, busy, refresh }: {
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
               <input
                 type="checkbox"
-                checked={pricingDraft.paymentGatewayEnabled !== false}
+                checked={pricingDraft.paymentGatewayEnabled === true}
                 onChange={(e) => setPricingDraft({ ...pricingDraft, paymentGatewayEnabled: e.target.checked })}
               />
               <span>Enable Razorpay Payment Gateway</span>

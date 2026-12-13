@@ -9,9 +9,9 @@ describe('subscriptionFlow helpers', () => {
   const now = Date.parse('2026-12-12T00:00:00Z');
 
   it('applies percentage and flat INR coupon discounts safely', () => {
-    expect(applyCouponDiscount(399, 'percent', 20)).toBe(319);
-    expect(applyCouponDiscount(1330, 'flat_inr', 200)).toBe(1130);
-    expect(applyCouponDiscount(399, 'flat_inr', 500)).toBe(1);
+    expect(applyCouponDiscount(499, 'percent', 20)).toBe(399);
+    expect(applyCouponDiscount(1599, 'flat_inr', 200)).toBe(1399);
+    expect(applyCouponDiscount(499, 'flat_inr', 500)).toBe(1);
   });
 
   it('schedules early purchase during active trial after trialEndsAt without discarding unused days', () => {

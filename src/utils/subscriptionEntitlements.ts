@@ -105,9 +105,13 @@ function round2(n: number): number {
 export function computePlanPricing(input: PlanPricingInput = {}): ComputedPlanPricing {
   const quarterlyMonths = Math.max(1, Math.round(input.quarterlyMonths ?? 3));
   const yearlyMonths = Math.max(quarterlyMonths, Math.round(input.yearlyMonths ?? 12));
-  const quarterlyPriceInr = Math.max(1, Math.round(input.quarterlyPriceInr ?? 399));
-  const freeMonthsWithYearly = Math.max(0, Math.min(yearlyMonths - 1, Math.round(input.freeMonthsWithYearly ?? 2)));
-  const autoCalculated = input.autoCalculateYearly !== false;
+  const quarterlyPriceInr = Math.max(1, Math.round(input.quarterlyPriceInr ?? 499));
+  const freeMonthsWithYearly = Math.max(0, Math.min(yearlyMonths - 1, Math.round(input.freeMonthsWithYearly ?? 0)));
+  const autoCalculated = input.autoCalculateYearly === true;
+  const manualOverride =
+    typeof input.manualYearlyOverrideInr === 'number' && input.manualYearlyOverrideInr > 0
+      ? Math.round(input.manualYearlyOverrideInr)
+      : 1599;
 
   const effectiveQuarterlyMonthlyInr = round2(quarterlyPriceInr / quarterlyMonths);
   const regularAnnualEquivalentInr = Math.round((quarterlyPriceInr / quarterlyMonths) * yearlyMonths);
@@ -116,10 +120,7 @@ export function computePlanPricing(input: PlanPricingInput = {}): ComputedPlanPr
     Math.round((quarterlyPriceInr / quarterlyMonths) * Math.max(1, yearlyMonths - freeMonthsWithYearly))
   );
 
-  const yearlyPriceInr =
-    !autoCalculated && typeof input.manualYearlyOverrideInr === 'number' && input.manualYearlyOverrideInr > 0
-      ? Math.round(input.manualYearlyOverrideInr)
-      : computedYearlyInr;
+  const yearlyPriceInr = !autoCalculated ? manualOverride : computedYearlyInr;
 
   const yearlySavingsInr = Math.max(0, regularAnnualEquivalentInr - yearlyPriceInr);
   const yearlySavingsPercent =
@@ -221,13 +222,13 @@ export const SAAS_PLANS = {
     savingsPercent: DEFAULT_PRICING.yearlySavingsPercent,
     freeMonths: DEFAULT_PRICING.freeMonthsWithYearly,
     paise: DEFAULT_PRICING.yearlyPaise,
-    badge: 'BEST VALUE – 2 MONTHS FREE',
+    badge: `BEST VALUE – SAVE ${DEFAULT_PRICING.yearlySavingsPercent}%`,
     features: [
       'All Premium Features',
       'Unlimited Trade Entries',
       'Advanced Analytics',
       'Manual Renewal',
-      'Two Months Equivalent Savings',
+      `Save ₹${DEFAULT_PRICING.yearlySavingsInr} vs Quarterly`,
     ],
   },
   // Legacy alias kept for compatibility with existing imports; no permanent Free tier exists.

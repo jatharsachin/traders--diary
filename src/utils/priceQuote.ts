@@ -6,7 +6,7 @@ import {applyCouponDiscount} from './subscriptionFlow';
 export type Coupon = {code:string;discountType:'percent'|'flat_inr';discountValue:number};
 export type Quote = AdminPricingConfig & {coupon:Coupon|null};
 
-export async function getQuote(code='LAUNCH20'):Promise<Quote> {
+export async function getQuote(code = ''):Promise<Quote> {
   const client=getSupabaseClient();
   if(!client) throw Error('Pricing unavailable');
   const {data,error}=await client.rpc('td_pricing',{p_code:code});

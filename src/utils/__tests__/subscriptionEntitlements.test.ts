@@ -16,20 +16,20 @@ import {
 describe('subscriptionEntitlements & finalized pricing rules', () => {
   const now = Date.parse('2026-12-12T12:00:00Z');
 
-  it('dynamically calculates default Quarterly (₹399) and Yearly (₹1,330) pricing and savings without hardcoding', () => {
+  it('dynamically calculates default Quarterly (₹499) and Yearly (₹1,599 manual override) pricing and savings', () => {
     const p = computePlanPricing();
-    expect(p.quarterlyPriceInr).toBe(399);
-    expect(p.quarterlyPaise).toBe(39900);
-    expect(p.effectiveQuarterlyMonthlyInr).toBe(133);
-    expect(p.regularAnnualEquivalentInr).toBe(1596);
-    expect(p.yearlyPriceInr).toBe(1330);
-    expect(p.yearlyPaise).toBe(133000);
-    expect(p.yearlySavingsInr).toBe(266);
-    expect(p.yearlySavingsPercent).toBe(16.67);
-    expect(p.effectiveYearlyMonthlyInr).toBe(110.83);
+    expect(p.quarterlyPriceInr).toBe(499);
+    expect(p.quarterlyPaise).toBe(49900);
+    expect(p.effectiveQuarterlyMonthlyInr).toBe(166.33);
+    expect(p.regularAnnualEquivalentInr).toBe(1996);
+    expect(p.yearlyPriceInr).toBe(1599);
+    expect(p.yearlyPaise).toBe(159900);
+    expect(p.yearlySavingsInr).toBe(397);
+    expect(p.yearlySavingsPercent).toBe(19.89);
+    expect(p.effectiveYearlyMonthlyInr).toBe(133.25);
 
-    // Custom admin pricing recalculates dynamically
-    const custom = computePlanPricing({ quarterlyPriceInr: 600, freeMonthsWithYearly: 3 });
+    // Custom admin auto-calculated pricing recalculates dynamically
+    const custom = computePlanPricing({ quarterlyPriceInr: 600, freeMonthsWithYearly: 3, autoCalculateYearly: true });
     expect(custom.effectiveQuarterlyMonthlyInr).toBe(200);
     expect(custom.regularAnnualEquivalentInr).toBe(2400);
     expect(custom.yearlyPriceInr).toBe(1800);

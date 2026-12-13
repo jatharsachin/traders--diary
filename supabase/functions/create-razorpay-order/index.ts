@@ -15,8 +15,8 @@ serve(async (req) => {
   const c = pricing.coupon;
   if (code && !c) throw Error("Coupon unavailable");
   const base = billingCycle === "yearly"
-    ? Number(pricing.proYearlyInr || 1330)
-    : Number(pricing.proQuarterlyInr || 399);
+    ? Number(pricing.proYearlyInr || 1599)
+    : Number(pricing.proQuarterlyInr || 499);
   const amountInr = !c ? base : Math.max(
     1,
     c.discountType === "percent"

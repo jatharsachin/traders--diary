@@ -1,2 +1,15 @@
 User-agent: *
 Allow: /
+Allow: /about
+Allow: /features
+Allow: /pricing
+Allow: /contact
+Allow: /privacy-policy
+Allow: /terms-and-conditions
+Allow: /refund-policy
+Allow: /cancellation-policy
+Allow: /data-retention-policy
+Allow: /disclaimer
+Allow: /faq
+
+Sitemap: https://tradersdiary-pro.vercel.app/sitemap.xml

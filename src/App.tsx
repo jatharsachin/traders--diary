@@ -14,6 +14,7 @@ import { formatIndianCard } from './utils/indianCurrency';
 
 import { AuthScreen } from './components/AuthScreen';
 import { LandingPage } from './components/LandingPage';
+import { PublicInfoPages, getPublicPageMeta, isPublicRoutePath } from './components/PublicInfoPages';
 
 
 
@@ -168,6 +169,21 @@ export default function App() {
   const [isMfaRequired, setIsMfaRequired] = useState(false);
   const [showAuthScreen, setShowAuthScreen] = useState(false);
   const [authInitialView, setAuthInitialView] = useState<'signin' | 'signup'>('signin');
+  const [publicPath, setPublicPath] = useState<string>(() => (typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/'));
+  const navigatePublic = (nextPath: string) => {
+    const clean = nextPath === '/' ? '/' : nextPath.replace(/\/+$/, '') || '/';
+    if (typeof window !== 'undefined' && window.location.pathname !== clean) {
+      window.history.pushState({}, '', clean);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setPublicPath(clean);
+  };
+  useEffect(() => {
+    const onPop = () => setPublicPath(window.location.pathname.replace(/\/+$/, '') || '/');
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   const [announcements, setAnnouncements] = useState<AdminAnnouncementRecord[]>([]);
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
   const [subscription, setSubscription] = useState<ExtendedSubscriptionSnapshot>({ plan: 'free', status: 'trialing' });
@@ -250,6 +266,26 @@ export default function App() {
     bankAccounts,
     bankTransactions, subscriptionExpenses, contractNotes, dailyNotes, weeklyRetrospectives, noTradeDays,
   } = useTradeStore();
+
+  useEffect(() => {
+    const isPrivateApp = Boolean(sessionUser) || showAuthScreen || isRecoveryActive || isMfaRequired;
+    const isKnownPublic = publicPath === '/' || isPublicRoutePath(publicPath);
+    const meta = isPrivateApp
+      ? { title: 'TradeDiary Pro — Workspace', description: 'Personal trading journal and analytics workspace.' }
+      : publicPath === '/'
+        ? { title: 'TradeDiary Pro — Indian Trading Journal & Analytics', description: 'Track manual trades, Indian statutory charges, psychology, and financial-year analytics in one journal.' }
+        : getPublicPageMeta(publicPath);
+    document.title = meta.title;
+    let descEl = document.querySelector('meta[name="description"]');
+    if (!descEl) { descEl = document.createElement('meta'); descEl.setAttribute('name', 'description'); document.head.appendChild(descEl); }
+    descEl.setAttribute('content', meta.description);
+    let robotsEl = document.querySelector('meta[name="robots"]');
+    if (!robotsEl) { robotsEl = document.createElement('meta'); robotsEl.setAttribute('name', 'robots'); document.head.appendChild(robotsEl); }
+    robotsEl.setAttribute('content', isPrivateApp || !isKnownPublic ? 'noindex, nofollow' : 'index, follow');
+    let canonEl = document.querySelector('link[rel="canonical"]');
+    if (!canonEl) { canonEl = document.createElement('link'); canonEl.setAttribute('rel', 'canonical'); document.head.appendChild(canonEl); }
+    canonEl.setAttribute('href', 'https://tradersdiary-pro.vercel.app' + (isPrivateApp ? '/' : publicPath));
+  }, [sessionUser, showAuthScreen, isRecoveryActive, isMfaRequired, publicPath]);
 
   const years = useMemo(() => {
     let dayBookDates: string[] = [];
@@ -603,6 +639,20 @@ export default function App() {
 
   if (!sessionUser) {
     if (!showAuthScreen) {
+      if (publicPath !== '/') {
+        return (
+          <PublicInfoPages
+            path={publicPath}
+            quote={null}
+            onNavigate={navigatePublic}
+            onGetStarted={(mode = 'signup') => {
+              setAuthInitialView(mode);
+              setShowAuthScreen(true);
+            }}
+            onOpenLegalModal={() => {}}
+          />
+        );
+      }
       return (
         <LandingPage
           onGetStarted={(mode = 'signup') => {

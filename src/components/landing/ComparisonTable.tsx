@@ -1,9 +1,21 @@
 import {quotedPricing, type Quote} from '../../utils/priceQuote';
 
 export function ComparisonTable({ quote }: { quote: Quote | null }) {
-  if (!quote) return null;
-  const pricing = quotedPricing(quote);
-  const trialDays = quote?.trialDays || 30;
+  const effectiveQuote: Quote = quote ?? {
+    proQuarterlyInr: 499,
+    proYearlyInr: 1599,
+    quarterlyMonths: 3,
+    yearlyMonths: 12,
+    yearlyFreeMonths: 0,
+    autoCalculateYearly: false,
+    yearlyManualOverrideInr: 1599,
+    trialDays: 30,
+    freeMaxMonthlyTrades: 0,
+    freeMaxBrokerAccounts: 0,
+    coupon: null,
+  };
+  const pricing = quotedPricing(effectiveQuote);
+  const trialDays = effectiveQuote.trialDays || 30;
 
   const rows: Array<{ feature: string; trial: string; quarterly: string; yearly: string }> = [
     {
