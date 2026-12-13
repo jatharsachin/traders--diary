@@ -1,76 +1,121 @@
 import { describe, it, expect } from 'vitest';
 import {
-  tradeAllowance,
-  isProEntitled,
-  getTrialDaysRemaining,
-  getPlanLimits,
-  canCreateTrade,
+  addCalendarMonths,
   canCreateBrokerAccount,
+  canCreateTrade,
+  canPerformAction,
+  computePlanPricing,
+  getPlanLimits,
+  getTrialDaysRemaining,
+  isProEntitled,
+  isReadOnlyAccess,
+  resolveAccountAccessState,
+  tradeAllowance,
 } from '../subscriptionEntitlements';
 
-describe('subscriptionEntitlements', () => {
+describe('subscriptionEntitlements & finalized pricing rules', () => {
   const now = Date.parse('2026-12-12T12:00:00Z');
 
-  it('grants Pro access during valid 30-day (1 month) trial and computes days remaining', () => {
+  it('dynamically calculates default Quarterly (₹399) and Yearly (₹1,330) pricing and savings without hardcoding', () => {
+    const p = computePlanPricing();
+    expect(p.quarterlyPriceInr).toBe(399);
+    expect(p.quarterlyPaise).toBe(39900);
+    expect(p.effectiveQuarterlyMonthlyInr).toBe(133);
+    expect(p.regularAnnualEquivalentInr).toBe(1596);
+    expect(p.yearlyPriceInr).toBe(1330);
+    expect(p.yearlyPaise).toBe(133000);
+    expect(p.yearlySavingsInr).toBe(266);
+    expect(p.yearlySavingsPercent).toBe(16.67);
+    expect(p.effectiveYearlyMonthlyInr).toBe(110.83);
+
+    // Custom admin pricing recalculates dynamically
+    const custom = computePlanPricing({ quarterlyPriceInr: 600, freeMonthsWithYearly: 3 });
+    expect(custom.effectiveQuarterlyMonthlyInr).toBe(200);
+    expect(custom.regularAnnualEquivalentInr).toBe(2400);
+    expect(custom.yearlyPriceInr).toBe(1800);
+    expect(custom.yearlySavingsInr).toBe(600);
+    expect(custom.yearlySavingsPercent).toBe(25);
+  });
+
+  it('computes exact calendar months including month-end dates and leap years', () => {
+    expect(addCalendarMonths('2026-01-31T00:00:00Z', 3)).toBe('2026-04-30T00:00:00.000Z');
+    expect(addCalendarMonths('2026-01-31T00:00:00Z', 12)).toBe('2027-01-31T00:00:00.000Z');
+    expect(addCalendarMonths('2024-02-29T00:00:00Z', 12)).toBe('2025-02-28T00:00:00.000Z');
+    expect(addCalendarMonths('2023-11-30T10:30:00Z', 3)).toBe('2024-02-29T10:30:00.000Z');
+    expect(addCalendarMonths('invalid-date', 3)).toBeNull();
+  });
+
+  it('grants Pro access during valid 30-day trial and resolves TRIAL_ACTIVE', () => {
     const sub = {
       plan: 'free' as const,
       status: 'trialing' as const,
       trialEndsAt: '2027-01-11T12:00:00Z',
     };
+    expect(resolveAccountAccessState(sub, now)).toBe('TRIAL_ACTIVE');
     expect(isProEntitled(sub, now)).toBe(true);
+    expect(isReadOnlyAccess(sub, now)).toBe(false);
     expect(getTrialDaysRemaining(sub, now)).toBe(30);
     expect(getPlanLimits(sub, now).maxMonthlyTrades).toBe(Infinity);
   });
 
-  it('falls back to Free limits after trial expiry while always allowing data export', () => {
+  it('switches expired trial to Read-Only Mode without permanent Free Plan or data deletion', () => {
     const expired = {
       plan: 'free' as const,
       status: 'trialing' as const,
       trialEndsAt: '2026-12-10T12:00:00Z',
     };
+    expect(resolveAccountAccessState(expired, now)).toBe('TRIAL_EXPIRED');
     expect(isProEntitled(expired, now)).toBe(false);
+    expect(isReadOnlyAccess(expired, now)).toBe(true);
     expect(getTrialDaysRemaining(expired, now)).toBe(0);
-    const limits = getPlanLimits(expired, now);
-    expect(limits.tier).toBe('free');
-    expect(limits.maxMonthlyTrades).toBe(30);
-    expect(limits.maxBrokerAccounts).toBe(1);
-    expect(limits.canExportOwnData).toBe(true);
-  });
 
-  it('recognizes active paid Pro subscription until currentPeriodEnd', () => {
-    const activePro = {
-      plan: 'pro' as const,
-      status: 'active' as const,
-      currentPeriodEnd: '2027-01-12T12:00:00Z',
-    };
-    expect(isProEntitled(activePro, now)).toBe(true);
-    expect(getPlanLimits(activePro, now).tier).toBe('pro');
-  });
-
-  it('keeps existing data viewable & exportable on expiry while gating only new Pro writes', () => {
-    const expired = { plan: 'free' as const, status: 'expired' as const };
     const limits = getPlanLimits(expired, now);
+    expect(limits.readOnly).toBe(true);
     expect(limits.canViewExistingData).toBe(true);
     expect(limits.canExportOwnData).toBe(true);
     expect(limits.neverDeleteOnExpiry).toBe(true);
-    expect(canCreateTrade(expired, 29, now).allowed).toBe(true);
-    expect(canCreateTrade(expired, 30, now).allowed).toBe(false);
-    expect(canCreateBrokerAccount(expired, 1, now).allowed).toBe(false);
+
+    // Allowed read-only actions
+    expect(canPerformAction(expired, 'login', now).allowed).toBe(true);
+    expect(canPerformAction(expired, 'view_trades', now).allowed).toBe(true);
+    expect(canPerformAction(expired, 'export_data', now).allowed).toBe(true);
+    expect(canPerformAction(expired, 'download_receipt', now).allowed).toBe(true);
+    expect(canPerformAction(expired, 'upgrade_or_renew', now).allowed).toBe(true);
+
+    // Restricted write/premium actions
+    expect(canPerformAction(expired, 'create_trade', now).allowed).toBe(false);
+    expect(canPerformAction(expired, 'edit_trade', now).allowed).toBe(false);
+    expect(canPerformAction(expired, 'sync_broker_accounts', now).allowed).toBe(false);
+    expect(canPerformAction(expired, 'create_journal_entry', now).allowed).toBe(false);
+    expect(canPerformAction(expired, 'generate_advanced_analytics', now).allowed).toBe(false);
+    expect(canCreateTrade(expired, 0, now).allowed).toBe(false);
+    expect(canCreateBrokerAccount(expired, 0, now).allowed).toBe(false);
   });
-});
 
-it('checks a batch by calendar month against server pricing', () => {
-  const sub = {plan:'free', status:'expired', pricing:{freeMaxMonthlyTrades:2,freeMaxBrokerAccounts:3}} as const;
-  const dec = {date:'2026-12-01'};
-  expect(tradeAllowance(sub,[dec],[dec,{date:'2027-01-01'}])).toBeUndefined();
-  expect(tradeAllowance(sub,[dec],[dec,dec])).toMatch(/2 new trades/);
-  expect(canCreateBrokerAccount(sub,2).allowed).toBe(true);
-  expect(isProEntitled({plan:'pro',status:'active',currentPeriodEnd:'invalid'})).toBe(false);
-});
+  it('recognizes all 7 account access states accurately', () => {
+    expect(resolveAccountAccessState({ plan: 'free', status: 'trialing', trialEndsAt: '2026-12-20T00:00:00Z' }, now)).toBe('TRIAL_ACTIVE');
+    expect(resolveAccountAccessState({ plan: 'free', status: 'trialing', trialEndsAt: '2026-12-01T00:00:00Z' }, now)).toBe('TRIAL_EXPIRED');
+    expect(resolveAccountAccessState({ plan: 'free', status: 'trialing', accessState: 'PAYMENT_PENDING' }, now)).toBe('PAYMENT_PENDING');
+    expect(resolveAccountAccessState({ plan: 'pro', status: 'active', currentPeriodEnd: '2027-01-12T12:00:00Z' }, now)).toBe('SUBSCRIPTION_ACTIVE');
+    expect(resolveAccountAccessState({ plan: 'pro', status: 'expired' }, now)).toBe('SUBSCRIPTION_EXPIRED');
+    expect(resolveAccountAccessState({ plan: 'pro', status: 'active', isBlocked: true }, now)).toBe('SUSPENDED');
+    expect(resolveAccountAccessState({ plan: 'pro', status: 'active', isOwnerLifetime: true }, now)).toBe('COMPLIMENTARY_ACCESS');
+  });
 
-it('keeps personal installations unrestricted without granting paid status', () => {
-  const sub = {personal:true, plan:'free', status:'expired'} as const;
-  expect(isProEntitled(sub)).toBe(false);
-  expect(canCreateBrokerAccount(sub,5).allowed).toBe(true);
-  expect(canCreateTrade(sub,100)).toMatchObject({allowed:true});
+  it('blocks trades in Read-Only mode unless commercial enforcement is disabled or personal mode is active', () => {
+    const expired = { plan: 'pro', status: 'expired' } as const;
+    const dec = { date: '2026-12-01' };
+    expect(tradeAllowance(expired, [], [dec], now)).toMatch(/Read-Only Mode/);
+
+    const enforcementOff = {
+      ...expired,
+      pricing: { enforcementEnabled: false },
+    };
+    expect(tradeAllowance(enforcementOff, [], [dec], now)).toBeUndefined();
+
+    const personal = { personal: true, plan: 'free', status: 'expired' } as const;
+    expect(isProEntitled(personal)).toBe(false);
+    expect(canCreateBrokerAccount(personal, 5).allowed).toBe(true);
+    expect(canCreateTrade(personal, 100).allowed).toBe(true);
+  });
 });

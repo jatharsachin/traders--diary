@@ -9,6 +9,7 @@ import {
   isOwnerCustomer,
   customerDisplayStatus,
   getRetentionDaysRemaining,
+  previewExistingUserMigration,
   resetCustomerTrial,
 } from '../adminSaaS';
 
@@ -158,8 +159,8 @@ export function getDefaultAdminSaaSState(): AdminSaaSState {
       proQuarterlyInr: SAAS_PLANS.pro.quarterlyInr,
       proYearlyInr: SAAS_PLANS.pro.yearlyInr,
       trialDays: SAAS_PLANS.pro.trialDays,
-      freeMaxMonthlyTrades: SAAS_PLANS.free.maxMonthlyTrades,
-      freeMaxBrokerAccounts: SAAS_PLANS.free.maxBrokerAccounts,
+      freeMaxMonthlyTrades: 0,
+      freeMaxBrokerAccounts: 0,
     },
     auditLogs: [],
     inquiries: [
@@ -191,4 +192,18 @@ it('shows lifetime access even when the owner trial expired, without changing bi
   expect(customerDisplayStatus(owner)).toEqual({label:'Lifetime Pro', status:'active', activePro:true});
   expect(customerDisplayStatus(expired).status).toBe('expired');
   expect(customerDisplayStatus({...owner,isBlocked:true}).label).toBe('BLOCKED');
+});
+
+it('computes conversion rate, net settlement, and non-retroactive existing user migration previews', () => {
+  const state = getDefaultAdminSaaSState();
+  const metrics = computeAdminMetrics(state);
+  expect(metrics.yearlySubscribers).toBe(0);
+  expect(metrics.quarterlySubscribers).toBe(1);
+  expect(metrics.trialConversionRatePercent).toBe(33.33);
+  expect(metrics.grossCollectedInr).toBe(metrics.totalRevenueInr);
+  expect(metrics.netSettlementInr).toBe(metrics.grossCollectedInr);
+
+  const preview = previewExistingUserMigration(state.customers, 'start_30d_trial');
+  expect(preview.eligibleUsers).toBe(3);
+  expect(preview.sampleTargets.length).toBe(3);
 });

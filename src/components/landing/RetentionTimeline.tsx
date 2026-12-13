@@ -9,7 +9,7 @@ const STAGES = [
   {
     day: 'Day 0',
     title: 'Trial or Pro Ends',
-    desc: 'Graceful downgrade to the ₹0 Free Plan. Zero surprise deductions.',
+    desc: 'Switches to Read-Only Mode. Zero surprise deductions and zero data loss.',
     color: 'var(--profit)',
   },
   {

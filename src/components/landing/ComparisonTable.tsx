@@ -1,51 +1,84 @@
+import { computePlanPricing } from '../../utils/subscriptionEntitlements';
 import type { Quote } from '../../utils/priceQuote';
-import { Check, Minus } from 'lucide-react';
 
-export function ComparisonTable({quote}:{quote:Quote}) {
-const MATRIX_ROWS: Array<{ feature: string; free: string | boolean; pro: string | boolean }> = [
-  { feature: 'Trade Limits', free: `${quote.freeMaxMonthlyTrades} trades / month`, pro: 'Unlimited trades' },
-  { feature: 'Trading Accounts', free: `${quote.freeMaxBrokerAccounts} account(s)`, pro: 'Unlimited Accounts' },
-  { feature: 'Entry Modes (Quick Entry & Full Form)', free: true, pro: true },
-  { feature: 'Dashboard Analytics & Equity Curve', free: 'Full Expectancy & Breakdowns', pro: 'Full Expectancy & Breakdowns' },
-  { feature: 'Indian Taxation & Charges', free: true, pro: true },
-  { feature: 'Trading Psychology & Mistake Leakage', free: true, pro: true },
-  { feature: 'Capital & Account Ledger', free: true, pro: true },
-  { feature: 'Multi-Segment Filters', free: true, pro: true },
-  { feature: 'Post-Expiry History & Export', free: true, pro: true },
-];
+export function ComparisonTable({ quote }: { quote: Quote | null }) {
+  const pricing = computePlanPricing({
+    quarterlyPriceInr: quote?.proQuarterlyInr,
+    quarterlyMonths: quote?.quarterlyMonths,
+    yearlyMonths: quote?.yearlyMonths,
+    freeMonthsWithYearly: quote?.yearlyFreeMonths,
+    autoCalculateYearly: quote?.autoCalculateYearly,
+    manualYearlyOverrideInr: quote?.yearlyManualOverrideInr,
+  });
+  const trialDays = quote?.trialDays || 30;
 
-
-  const renderVal = (val: string | boolean, isPro?: boolean) => {
-    if (val === true) return <Check size={16} color="var(--profit)" />;
-    if (val === false) return <Minus size={16} color="var(--muted)" style={{ opacity: 0.6 }} />;
-    return <span style={{ fontWeight: isPro ? 700 : 500, color: isPro ? 'var(--profit)' : 'var(--text)' }}>{val}</span>;
-  };
+  const rows: Array<{ feature: string; trial: string; quarterly: string; yearly: string }> = [
+    {
+      feature: 'Price & Validity',
+      trial: `₹0 / ${trialDays} Days`,
+      quarterly: `₹${pricing.quarterlyPriceInr.toLocaleString('en-IN')} / ${pricing.quarterlyMonths} Months`,
+      yearly: `₹${pricing.yearlyPriceInr.toLocaleString('en-IN')} / ${pricing.yearlyMonths} Months`,
+    },
+    {
+      feature: 'Effective Monthly Cost',
+      trial: '₹0 (Trial)',
+      quarterly: `₹${pricing.effectiveQuarterlyMonthlyInr.toLocaleString('en-IN')}/mo`,
+      yearly: `₹${pricing.effectiveYearlyMonthlyInr.toLocaleString('en-IN')}/mo`,
+    },
+    {
+      feature: 'Annual Savings',
+      trial: '—',
+      quarterly: 'Standard Rate',
+      yearly: `Save ₹${pricing.yearlySavingsInr.toLocaleString('en-IN')} (${pricing.freeMonthsWithYearly} Months FREE)`,
+    },
+    {
+      feature: 'Trade Entries & Accounts',
+      trial: 'Unlimited',
+      quarterly: 'Unlimited',
+      yearly: 'Unlimited',
+    },
+    {
+      feature: 'Analytics, Taxation & A4 PDF Reports',
+      trial: 'Full Access',
+      quarterly: 'Full Access',
+      yearly: 'Full Access',
+    },
+    {
+      feature: 'Payment & Renewal',
+      trial: 'No Card • No Auto-Debit',
+      quarterly: 'Manual Renewal',
+      yearly: 'Manual Renewal',
+    },
+    {
+      feature: 'After Expiry',
+      trial: 'Read-Only Mode (Data Always Safe & Exportable)',
+      quarterly: 'Read-Only Mode (Data Always Safe & Exportable)',
+      yearly: 'Read-Only Mode (Data Always Safe & Exportable)',
+    },
+  ];
 
   return (
-    <div style={{ marginTop: '30px' }}>
-      <h3 style={{ textAlign: 'center', fontSize: '1.25rem', fontWeight: 800, margin: '0 0 16px', color: 'var(--text)' }}>
-        Free vs. Pro Comparison Matrix
-      </h3>
-      <div className="tdp-card tdp-table-scroll">
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-elevated)', textAlign: 'left' }}>
-              <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Capability</th>
-              <th style={{ padding: '12px 16px', color: 'var(--text)' }}>Free (₹0)</th>
-              <th style={{ padding: '12px 16px', color: 'var(--profit)' }}>Pro</th>
+    <div className="lp-table-wrap">
+      <table className="lp-table">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Free Trial (₹0)</th>
+            <th>Quarterly Pro (₹{pricing.quarterlyPriceInr.toLocaleString('en-IN')})</th>
+            <th>Yearly Pro (₹{pricing.yearlyPriceInr.toLocaleString('en-IN')})</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.feature}>
+              <td>{r.feature}</td>
+              <td className="lp-mono">{r.trial}</td>
+              <td className="lp-mono">{r.quarterly}</td>
+              <td className="lp-mono" style={{ color: 'var(--lp-accent-text)', fontWeight: 700 }}>{r.yearly}</td>
             </tr>
-          </thead>
-          <tbody>
-            {MATRIX_ROWS.map((r) => (
-              <tr key={r.feature} style={{ borderBottom: '1px solid var(--border)' }}>
-                <td style={{ padding: '11px 16px', color: 'var(--text)', fontWeight: 500 }}>{r.feature}</td>
-                <td style={{ padding: '11px 16px' }}>{renderVal(r.free)}</td>
-                <td style={{ padding: '11px 16px' }}>{renderVal(r.pro, true)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -896,7 +896,7 @@ export default function App() {
                     ? `Trial (${getTrialDaysRemaining(subscription)}d)`
                     : isProEntitled(subscription)
                       ? 'Pro Plan'
-                      : 'Free Plan'}
+                      : 'Read-Only'}
               </span>
             </button>)}
 
@@ -1759,7 +1759,7 @@ export default function App() {
                     ? `Trial (${getTrialDaysRemaining(subscription)}d)`
                     : isProEntitled(subscription)
                       ? 'Pro Plan'
-                      : 'Free Plan'}
+                      : 'Read-Only'}
               </span>
             </button>)}
 
@@ -2326,7 +2326,9 @@ export default function App() {
               ))}
             {!isRenewalDismissed && (() => {
               const reminder = getRenewalReminderState(subscription);
-              if (!reminder.showReminder) return null;
+              const showTrialCountdown = !subscription.personal && !subscription.isOwnerLifetime && !subscription.staff && reminder.accessState === 'TRIAL_ACTIVE';
+              if (!reminder.showReminder && !showTrialCountdown) return null;
+              const bannerText = reminder.showReminder ? reminder.message : reminder.countdownLabel;
               return (
                 <div
                   style={{
@@ -2344,7 +2346,7 @@ export default function App() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem' }}>
                     <Crown size={16} color="#f59e0b" />
-                    <span>{reminder.message}</span>
+                    <span>{bannerText}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <button
@@ -2353,7 +2355,7 @@ export default function App() {
                       style={{ fontSize: '0.76rem', padding: '5px 12px' }}
                       onClick={() => setIsSubscriptionModalOpen(true)}
                     >
-                      Select Plan / Renew
+                      Upgrade to Pro
                     </button>
                     <button
                       type="button"

@@ -9,11 +9,14 @@ serve(async (req) => {
   const code = String(couponCode || "").trim().toUpperCase();
   const client = db();
   const pricing = checked(await client.rpc("td_pricing", { p_code: code }));
+  if (pricing.paymentGatewayEnabled === false) {
+    throw Error("Payment gateway is currently disabled");
+  }
   const c = pricing.coupon;
   if (code && !c) throw Error("Coupon unavailable");
   const base = billingCycle === "yearly"
-    ? pricing.proYearlyInr
-    : pricing.proQuarterlyInr;
+    ? Number(pricing.proYearlyInr || 1330)
+    : Number(pricing.proQuarterlyInr || 399);
   const amountInr = !c ? base : Math.max(
     1,
     c.discountType === "percent"
@@ -28,7 +31,7 @@ serve(async (req) => {
     amount: amountPaise,
     currency: "INR",
     receipt: crypto.randomUUID(),
-    notes: { product: "tradediary" },
+    notes: { product: "tradediary", cycle: billingCycle },
   });
   if (!order.id || order.amount !== amountPaise || order.currency !== "INR") {
     throw Error("Order mismatch");

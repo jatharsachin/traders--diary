@@ -1,181 +1,176 @@
-import { useState } from 'react';
-import { Check, Copy, Sparkles } from 'lucide-react';
+import { Check, Sparkles, ShieldCheck } from 'lucide-react';
+import { computePlanPricing, SAAS_PLANS } from '../../utils/subscriptionEntitlements';
 import { priceFor, type Quote } from '../../utils/priceQuote';
 import { ComparisonTable } from './ComparisonTable';
 
 interface PricingSectionProps {
-  quote:Quote|null;
-  onGetStarted: (mode?: 'signin' | 'signup') => void;
+  onGetStarted: () => void;
+  quote: Quote | null;
+  currentUserStatus?: {
+    isAuthenticated?: boolean;
+    label?: string;
+  } | null;
 }
 
-export function PricingSection({ onGetStarted, quote }: PricingSectionProps) {
-  const [cycle, setCycle] = useState<'quarterly' | 'yearly'>('quarterly');
-  const [showOffer, setCouponApplied] = useState(true);
-  const [copied, setCopied] = useState(false);
+export function PricingSection({ onGetStarted, quote, currentUserStatus }: PricingSectionProps) {
+  const pricing = computePlanPricing({
+    quarterlyPriceInr: quote?.proQuarterlyInr,
+    quarterlyMonths: quote?.quarterlyMonths,
+    yearlyMonths: quote?.yearlyMonths,
+    freeMonthsWithYearly: quote?.yearlyFreeMonths,
+    autoCalculateYearly: quote?.autoCalculateYearly,
+    manualYearlyOverrideInr: quote?.yearlyManualOverrideInr,
+  });
 
-  if (!quote) return <section id="pricing" className="tdp-container"><h2>Plans</h2>
-    <p>Live pricing is unavailable. Please refresh before purchasing.</p>
-    <button className="btn btn-primary" onClick={()=>onGetStarted('signup')}>Start free</button></section>;
-  const couponApplied = !!quote.coupon && showOffer;
-  const originalQuarterly = quote.proQuarterlyInr;
-  const originalYearly = quote.proYearlyInr;
-  const discountedQuarterly = priceFor(originalQuarterly,quote.coupon);
-  const discountedYearly = priceFor(originalYearly,quote.coupon);
-
-  const displayPrice = cycle === 'quarterly'
-    ? (couponApplied ? discountedQuarterly : originalQuarterly)
-    : (couponApplied ? discountedYearly : originalYearly);
-
-  const originalPrice = cycle === 'quarterly' ? originalQuarterly : originalYearly;
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText('LAUNCH20');
-    } catch {
-      // ignore
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
+  const qtrEffective = priceFor(pricing.quarterlyPriceInr, quote?.coupon ?? null);
+  const yrEffective = priceFor(pricing.yearlyPriceInr, quote?.coupon ?? null);
+  const trialDays = quote?.trialDays || 30;
+  const isAuthed = Boolean(currentUserStatus?.isAuthenticated);
 
   return (
-    <section id="pricing" className="tdp-container" style={{ maxWidth: '980px', paddingBottom: '60px' }}>
-      <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-        <div className="tdp-eyebrow" style={{ marginBottom: '10px' }}>TRANSPARENT PRICING</div>
-        <h2 className="tdp-h2" style={{ marginBottom: '12px' }}>{quote.trialDays} Days of Pro Free. Zero Card Trap.</h2>
-
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '6px 14px',
-            borderRadius: '999px',
-            background: 'var(--profit-bg)',
-            border: '1px solid var(--profit-border)',
-            color: 'var(--profit)',
-            fontSize: '0.8rem',
-            fontWeight: 700,
-            marginBottom: '18px',
-          }}
-        >
-          <Sparkles size={14} /> {quote.trialDays}-Day Free Pro Trial • Full Pro Access • No Credit Card Required
+    <section id="pricing" className="lp-section">
+      <div className="lp-container">
+        <div className="lp-section-head">
+          <div className="lp-eyebrow">SIMPLE TRANSPARENT PRICING</div>
+          <h2 className="lp-h2">{trialDays} Days Free Trial. Full Access. No Auto-Debit.</h2>
+          <p className="lp-sub">
+            Start with full access to every premium feature for {trialDays} days. No credit card required, no automatic debit.
+            {quote?.coupon
+              ? ` Coupon ${quote.coupon.code} (${quote.coupon.discountType === 'percent' ? `${quote.coupon.discountValue}% off` : `₹${quote.coupon.discountValue} off`}) is active.`
+              : ''}
+          </p>
         </div>
 
-        {/* Billing Cycle + Coupon Controls */}
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div style={{ display: 'inline-flex', padding: '4px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface)', gap: '4px' }}>
-            <button
-              type="button"
-              onClick={() => setCycle('quarterly')}
-              className={cycle === 'quarterly' ? 'btn btn-primary' : 'btn btn-secondary'}
-              style={{ padding: '6px 14px', fontSize: '0.84rem', border: 'none' }}
-            >
-              Quarterly
-            </button>
-            <button
-              type="button"
-              onClick={() => setCycle('yearly')}
-              className={cycle === 'yearly' ? 'btn btn-primary' : 'btn btn-secondary'}
-              style={{ padding: '6px 14px', fontSize: '0.84rem', border: 'none' }}
-            >
-              Yearly (Best Value)
-            </button>
-          </div>
-
-          {quote.coupon && <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <button
-              type="button"
-              onClick={() => setCouponApplied((v) => !v)}
-              className={couponApplied ? 'btn btn-primary' : 'btn btn-secondary'}
-              style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-            >
-              {couponApplied ? '✓ LAUNCH20 price' : 'Preview LAUNCH20'}
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={handleCopy} style={{ padding: '6px 9px', fontSize: '0.78rem' }} title="Copy LAUNCH20">
-              {copied ? <Check size={13} color="var(--profit)" /> : <Copy size={13} />}
-            </button>
-          </div>}
-        </div>
-      </div>
-
-      {/* 2 Pricing Cards */}
-      <div className="tdp-two-col">
-        {/* Free */}
-        <div className="tdp-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <h3 style={{ margin: '0 0 6px', fontSize: '1.2rem', color: 'var(--text)' }}>Free Plan</h3>
-            <div className="tdp-mono" style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '16px', color: 'var(--text)' }}>
-              ₹0 <span style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--muted)' }}>/ forever</span>
+        <div className="lp-pricing-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))' }}>
+          {/* Card 1: Free Trial */}
+          <div className="lp-price-card">
+            <div>
+              <div className="lp-price-name">{SAAS_PLANS.trial.name}</div>
+              <div className="lp-price-amount lp-mono">₹0</div>
+              <div className="lp-price-period">{trialDays} Days • Full Premium Access</div>
             </div>
-            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 22px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.9rem' }}>
-              {[
-                `Up to ${quote.freeMaxMonthlyTrades} trades / month`,
-                `${quote.freeMaxBrokerAccounts} trading account(s)`,
-                'Manual Quick Entry & Full Trade Form',
-                'Core P&L Dashboard & JSON Export',
-              ].map((item) => (
-                <li key={item} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)' }}>
-                  <Check size={16} color="var(--profit)" style={{ flexShrink: 0 }} />
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: '10px',
+                background: 'var(--lp-bg-subtle)',
+                border: '1px solid var(--lp-border)',
+                fontSize: '0.8rem',
+                color: 'var(--lp-text-2)',
+              }}
+            >
+              No Credit Card Required • No Automatic Debit • Read-Only Mode after expiry (data never deleted)
+            </div>
+
+            <ul className="lp-price-list">
+              {SAAS_PLANS.trial.features.map((item) => (
+                <li key={item}>
+                  <Check size={15} className="lp-check-icon" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
-          </div>
-          <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signup')} style={{ width: '100%', padding: '11px' }}>
-            Start Free Account
-          </button>
-        </div>
 
-        {/* Pro */}
-        <div className="tdp-card" style={{ padding: '24px', border: '1.5px solid var(--profit)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text)' }}>Pro Plan</h3>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '3px 9px', borderRadius: '999px', background: 'var(--profit-bg)', color: 'var(--profit)' }}>
-                {quote.trialDays}-Day Free Trial
+            {isAuthed ? (
+              <div className="lp-btn lp-btn-secondary" style={{ width: '100%', cursor: 'default' }}>
+                <ShieldCheck size={15} />
+                <span>{currentUserStatus?.label || 'Active Account'}</span>
+              </div>
+            ) : (
+              <button type="button" className="lp-btn lp-btn-secondary" onClick={onGetStarted} style={{ width: '100%' }}>
+                Start {trialDays}-Day Free Trial
+              </button>
+            )}
+          </div>
+
+          {/* Card 2: Quarterly Pro */}
+          <div className="lp-price-card">
+            <div>
+              <div className="lp-price-name">{SAAS_PLANS.quarterly.name}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="lp-price-amount lp-mono">₹{qtrEffective.toLocaleString('en-IN')}</div>
+                {qtrEffective !== pricing.quarterlyPriceInr && (
+                  <span className="lp-mono" style={{ textDecoration: 'line-through', color: 'var(--lp-text-3)', fontSize: '0.9rem' }}>
+                    ₹{pricing.quarterlyPriceInr.toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
+              <div className="lp-price-period">
+                {pricing.quarterlyMonths} Calendar Months • Effective ₹{pricing.effectiveQuarterlyMonthlyInr.toLocaleString('en-IN')}/mo
+              </div>
+            </div>
+
+            <ul className="lp-price-list">
+              {SAAS_PLANS.quarterly.features.map((item) => (
+                <li key={item}>
+                  <Check size={15} className="lp-check-icon" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            {isAuthed ? (
+              <button type="button" className="lp-btn lp-btn-secondary" onClick={onGetStarted} style={{ width: '100%' }}>
+                Manage / Renew Quarterly Pro
+              </button>
+            ) : (
+              <button type="button" className="lp-btn lp-btn-secondary" onClick={onGetStarted} style={{ width: '100%' }}>
+                Get Quarterly Pro
+              </button>
+            )}
+          </div>
+
+          {/* Card 3: Yearly Pro */}
+          <div className="lp-price-card pro">
+            <div className="lp-price-badge">
+              <Sparkles size={12} />
+              <span>
+                BEST VALUE – {pricing.freeMonthsWithYearly} MONTH{pricing.freeMonthsWithYearly === 1 ? '' : 'S'} FREE
               </span>
             </div>
 
-            <div className="tdp-mono" style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '16px', color: 'var(--text)', display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
-              {couponApplied && (
-                <span style={{ fontSize: '1.15rem', color: 'var(--muted)', textDecoration: 'line-through', fontWeight: 600 }}>
-                  ₹{originalPrice.toLocaleString('en-IN')}
+            <div>
+              <div className="lp-price-name">{SAAS_PLANS.yearly.name}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+                <div className="lp-price-amount lp-mono">₹{yrEffective.toLocaleString('en-IN')}</div>
+                <span className="lp-mono" style={{ textDecoration: 'line-through', color: 'var(--lp-text-3)', fontSize: '0.92rem' }}>
+                  ₹{pricing.regularAnnualEquivalentInr.toLocaleString('en-IN')}
                 </span>
+              </div>
+              <div className="lp-price-period">
+                {pricing.yearlyMonths} Calendar Months • Effective ₹{pricing.effectiveYearlyMonthlyInr.toLocaleString('en-IN')}/mo
+              </div>
+              {pricing.yearlySavingsInr > 0 && (
+                <div style={{ marginTop: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--lp-profit)' }}>
+                  Save ₹{pricing.yearlySavingsInr.toLocaleString('en-IN')} Annually ({pricing.yearlySavingsPercent}% off)
+                </div>
               )}
-              <span>₹{displayPrice.toLocaleString('en-IN')}</span>
-              <span style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--muted)' }}>
-                / {cycle === 'quarterly' ? '3 months' : 'year'}
-              </span>
             </div>
 
-            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 22px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.9rem' }}>
-              {[
-                'Unlimited trades & unlimited trading accounts',
-                'Full Analytics, Indian Taxation & Charges',
-                'Trading Psychology & Mistake Leakage Audit',
-                'Capital & Account Ledger',
-              ].map((item) => (
-                <li key={item} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text)' }}>
-                  <Check size={16} color="var(--profit)" style={{ flexShrink: 0 }} />
+            <ul className="lp-price-list">
+              {SAAS_PLANS.yearly.features.map((item) => (
+                <li key={item}>
+                  <Check size={15} className="lp-check-icon" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
-          </div>
 
-          <div>
-            <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')} style={{ width: '100%', padding: '11px' }}>
-              Start {quote.trialDays}-Day Free Pro Trial
-            </button>
-            <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--muted)', marginTop: '6px' }}>
-              No card required • Graceful downgrade to ₹0 Free plan
-            </div>
+            {isAuthed ? (
+              <button type="button" className="lp-btn lp-btn-primary" onClick={onGetStarted} style={{ width: '100%' }}>
+                Upgrade / Renew Yearly Pro
+              </button>
+            ) : (
+              <button type="button" className="lp-btn lp-btn-primary" onClick={onGetStarted} style={{ width: '100%' }}>
+                Get Yearly Pro
+              </button>
+            )}
           </div>
         </div>
-      </div>
 
-      <ComparisonTable quote={quote} />
+        <ComparisonTable quote={quote} />
+      </div>
     </section>
   );
 }

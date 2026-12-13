@@ -1,4 +1,9 @@
-import { type PlanTier, type SubscriptionStatus } from './subscriptionEntitlements';
+import {
+  computePlanPricing,
+  type ExpiryRestrictionsConfig,
+  type PlanTier,
+  type SubscriptionStatus,
+} from './subscriptionEntitlements';
 
 
 export type AdminAuditCategory = 'Customer' | 'Coupon' | 'Payment' | 'Announcement' | 'Pricing' | 'Database' | 'Inquiry';
@@ -74,7 +79,18 @@ export interface AdminAnnouncementRecord {
 export interface AdminPricingConfig {
   proQuarterlyInr: number;
   proYearlyInr: number;
+  quarterlyMonths?: number;
+  yearlyMonths?: number;
+  yearlyFreeMonths?: number;
+  autoCalculateYearly?: boolean;
+  yearlyManualOverrideInr?: number | null;
   trialDays: number;
+  trialEnabled?: boolean;
+  reminderDays?: number[];
+  expiryRestrictions?: ExpiryRestrictionsConfig;
+  paymentGatewayEnabled?: boolean;
+  enforcementEnabled?: boolean;
+  planSwitchPolicy?: 'preserve_remaining' | 'immediate_reset';
   freeMaxMonthlyTrades: number;
   freeMaxBrokerAccounts: number;
 }
@@ -144,12 +160,21 @@ export function customerDisplayStatus(c: AdminCustomerRecord) {
 export function computeAdminMetrics(state: AdminSaaSState) {
   const totalUsers = state.customers.length;
   const customers = state.customers.filter(c => !c.isOwner);
-  const activePaid = customers.filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked).length;
+  const activePaidCustomers = customers.filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked);
+  const activePaid = activePaidCustomers.length;
+  const quarterlySubscribers = activePaidCustomers.filter((c) => c.billingCycle === 'quarterly').length;
+  const yearlySubscribers = activePaidCustomers.filter((c) => c.billingCycle === 'yearly').length;
   const trialing = customers.filter((c) => c.status === 'trialing' && !c.isBlocked).length;
   const expired = customers.filter((c) => c.status === 'expired' || c.status === 'cancelled').length;
+  const expiredPaidSubscribers = customers.filter(
+    (c) => c.plan === 'pro' && (c.status === 'expired' || c.status === 'cancelled')
+  ).length;
   const blocked = state.customers.filter((c) => c.isBlocked).length;
+  const trialConversionRatePercent =
+    customers.length > 0 ? Math.round((activePaid / customers.length) * 10000) / 100 : 0;
 
   const capturedPayments = state.payments.filter((p) => p.status === 'captured');
+  const refundedPayments = state.payments.filter((p) => p.status === 'refunded');
   const quarterlyRevenueInr = capturedPayments
     .filter((p) => p.billingCycle === 'quarterly')
     .reduce((acc, p) => acc + p.amountInr, 0);
@@ -157,27 +182,113 @@ export function computeAdminMetrics(state: AdminSaaSState) {
     .filter((p) => p.billingCycle === 'yearly')
     .reduce((acc, p) => acc + p.amountInr, 0);
   const totalRevenueInr = quarterlyRevenueInr + yearlyRevenueInr;
-  const estimatedMrrInr = customers
-    .filter((c) => c.plan === 'pro' && c.status === 'active' && !c.isBlocked)
-    .reduce(
+  const grossCollectedInr = totalRevenueInr;
+  const refundedInr = refundedPayments.reduce((acc, p) => acc + p.amountInr, 0);
+  const paymentsWithFees = capturedPayments.filter(
+    (p) => typeof (p as AdminPaymentRecord & { gatewayFeeInr?: number }).gatewayFeeInr === 'number'
+  );
+  const hasExactGatewayCharges = paymentsWithFees.length > 0;
+  const gatewayChargesInr = paymentsWithFees.reduce(
+    (acc, p) => acc + ((p as AdminPaymentRecord & { gatewayFeeInr?: number }).gatewayFeeInr || 0),
+    0
+  );
+  const netSettlementInr = grossCollectedInr - refundedInr - gatewayChargesInr;
+
+  const computedPricing = computePlanPricing({
+    quarterlyPriceInr: state.pricing.proQuarterlyInr,
+    quarterlyMonths: state.pricing.quarterlyMonths,
+    yearlyMonths: state.pricing.yearlyMonths,
+    freeMonthsWithYearly: state.pricing.yearlyFreeMonths,
+    autoCalculateYearly: state.pricing.autoCalculateYearly,
+    manualYearlyOverrideInr: state.pricing.yearlyManualOverrideInr,
+  });
+
+  const normalizedMrrInr = Math.round(
+    activePaidCustomers.reduce(
       (acc, c) =>
         acc +
         (c.billingCycle === 'yearly'
-          ? Math.round(state.pricing.proYearlyInr / 12)
-          : Math.round(state.pricing.proQuarterlyInr / 3)),
+          ? computedPricing.effectiveYearlyMonthlyInr
+          : computedPricing.effectiveQuarterlyMonthlyInr),
       0
-    );
+    )
+  );
+  const estimatedMrrInr = normalizedMrrInr;
 
   return {
     totalUsers,
     activePaid,
+    quarterlySubscribers,
+    yearlySubscribers,
     trialing,
     expired,
+    expiredPaidSubscribers,
     blocked,
+    trialConversionRatePercent,
     quarterlyRevenueInr,
     yearlyRevenueInr,
     totalRevenueInr,
+    grossCollectedInr,
+    refundedInr,
+    gatewayChargesInr,
+    hasExactGatewayCharges,
+    netSettlementInr,
+    normalizedMrrInr,
     estimatedMrrInr,
+  };
+}
+
+export type ExistingUserMigrationAction =
+  | 'start_30d_trial'
+  | 'grant_complimentary_pro'
+  | 'custom_trial_expiry'
+  | 'preserve_grandfathered';
+
+export interface MigrationPreviewResult {
+  action: ExistingUserMigrationAction;
+  eligibleUsers: number;
+  summary: string;
+  sampleTargets: Array<{ userId: string; email: string; beforeStatus: string; afterStatus: string }>;
+}
+
+export function previewExistingUserMigration(
+  customers: AdminCustomerRecord[],
+  action: ExistingUserMigrationAction,
+  options: { customDays?: number; nowMs?: number } = {}
+): MigrationPreviewResult {
+  const nonOwners = customers.filter((c) => !c.isOwner && !c.isBlocked);
+  const customDays = Math.max(1, Math.min(365, Math.round(options.customDays ?? 30)));
+  const nowMs = options.nowMs ?? Date.now();
+  const targetIso = new Date(nowMs + customDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const afterLabel =
+    action === 'start_30d_trial'
+      ? 'TRIAL_ACTIVE (30d)'
+      : action === 'grant_complimentary_pro'
+        ? 'COMPLIMENTARY_ACCESS (Pro)'
+        : action === 'custom_trial_expiry'
+          ? `TRIAL_ACTIVE (until ${targetIso})`
+          : 'GRANDFATHERED (Existing access preserved)';
+
+  const summary =
+    action === 'start_30d_trial'
+      ? `Start a non-retroactive 30-day Free Trial for ${nonOwners.length} non-owner user(s).`
+      : action === 'grant_complimentary_pro'
+        ? `Grant Complimentary Pro access to ${nonOwners.length} non-owner user(s).`
+        : action === 'custom_trial_expiry'
+          ? `Set custom ${customDays}-day trial expiry (${targetIso}) for ${nonOwners.length} non-owner user(s).`
+          : `Preserve grandfathered access for ${nonOwners.length} existing user(s) without changing their records.`;
+
+  return {
+    action,
+    eligibleUsers: nonOwners.length,
+    summary,
+    sampleTargets: nonOwners.slice(0, 5).map((c) => ({
+      userId: c.userId,
+      email: c.email,
+      beforeStatus: `${c.plan.toUpperCase()} • ${c.status}`,
+      afterStatus: afterLabel,
+    })),
   };
 }
 

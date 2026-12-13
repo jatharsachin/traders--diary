@@ -10,12 +10,12 @@ export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaim
   {
     id: 'faq-trial',
     q: 'Do I need a credit card or autopay mandate for the free trial?',
-    a: 'No. Your Free Pro Trial starts immediately with zero card or autopay details. After the trial, if you do not upgrade, your account gracefully moves to the ₹0 Free plan.',
+    a: 'No. Your 30-day Free Trial starts immediately with zero card or autopay details. After the trial, if you do not upgrade, your account switches to Read-Only Mode — your existing data is never deleted and remains exportable.',
   },
   {
     id: 'faq-manual',
-    q: 'Does TradeDiary Pro support CSV uploads or external account auto-sync?',
-    a: 'You can import supported CSV files or use Quick Entry and the full form. No brokerage credentials are required.',
+    q: 'How are trades entered in TradeDiary Pro?',
+    a: 'Trades are entered manually via Quick Entry (under 15 seconds) or the full trade form. No brokerage credentials or external account logins are ever required.',
   },
   {
     id: 'faq-segments',

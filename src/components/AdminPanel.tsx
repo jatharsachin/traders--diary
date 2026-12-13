@@ -22,12 +22,11 @@ import {
 
 } from 'lucide-react';
 import {
-
   computeAdminMetrics,
-
   isOwnerCustomer,
   customerDisplayStatus,
-
+  previewExistingUserMigration,
+  type ExistingUserMigrationAction,
   type AdminSaaSState,
   type AdminAnnouncementRecord,
   type AdminCustomerRecord,
@@ -35,6 +34,7 @@ import {
   type AdminPricingConfig,
 } from '../utils/adminSaaS';
 import { formatIndianTable } from '../utils/indianCurrency';
+import { computePlanPricing } from '../utils/subscriptionEntitlements';
 
 import { toast } from '../utils/toast';
 import { AdminConfirmModal, type AdminConfirmRequest } from './admin/AdminConfirmModal';
@@ -136,10 +136,28 @@ function AdminWorkspace({ state, change, busy, refresh }: {
 
   // Pricing draft state (requires explicit Save + Confirmation)
   const [pricingDraft, setPricingDraft] = useState<AdminPricingConfig>(() => state.pricing);
+  const [migrationAction, setMigrationAction] = useState<ExistingUserMigrationAction>('preserve_grandfathered');
+  const [migrationCustomDays, setMigrationCustomDays] = useState<number>(30);
 
   useEffect(() => setPricingDraft(state.pricing), [state.pricing]);
 
   const metrics = useMemo(() => computeAdminMetrics(state), [state]);
+  const migrationPreview = useMemo(
+    () => previewExistingUserMigration(state.customers, migrationAction, { customDays: migrationCustomDays }),
+    [state.customers, migrationAction, migrationCustomDays]
+  );
+  const computedPricingPreview = useMemo(
+    () =>
+      computePlanPricing({
+        quarterlyPriceInr: pricingDraft.proQuarterlyInr,
+        quarterlyMonths: pricingDraft.quarterlyMonths,
+        yearlyMonths: pricingDraft.yearlyMonths,
+        freeMonthsWithYearly: pricingDraft.yearlyFreeMonths,
+        autoCalculateYearly: pricingDraft.autoCalculateYearly,
+        manualYearlyOverrideInr: pricingDraft.yearlyManualOverrideInr,
+      }),
+    [pricingDraft]
+  );
 
   const filteredCustomers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -306,7 +324,9 @@ function AdminWorkspace({ state, change, busy, refresh }: {
             <Crown size={15} color="var(--profit)" />
           </div>
           <div className="tdp-mono" style={{ fontSize: '1.45rem', fontWeight: 800, marginTop: '6px', color: 'var(--profit)' }}>{metrics.activePaid}</div>
-          <div className="tdp-mono" style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Est. MRR: {formatIndianTable(metrics.estimatedMrrInr)}</div>
+          <div className="tdp-mono" style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
+            Qtr: {metrics.quarterlySubscribers} • Yr: {metrics.yearlySubscribers} • Conv: {metrics.trialConversionRatePercent}%
+          </div>
         </div>
 
         <div className="glass-card" style={{ padding: '14px 16px' }}>
@@ -318,17 +338,23 @@ function AdminWorkspace({ state, change, busy, refresh }: {
             {metrics.trialing} <span style={{ fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 500 }}>trial</span> / {metrics.expired}{' '}
             <span style={{ fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 500 }}>exp</span>
           </div>
-          <div style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{state.pricing.trialDays}-day trial window</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
+            {state.pricing.trialDays}-day trial • {metrics.expiredPaidSubscribers} expired paid
+          </div>
         </div>
 
         <div className="glass-card" style={{ padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', fontSize: '0.76rem' }}>
-            <span>Quarterly / Yearly Revenue</span>
+            <span>Collected vs Net Settlement</span>
             <IndianRupee size={15} color="var(--accent)" />
           </div>
-          <div className="tdp-mono" style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '6px' }}>{formatIndianTable(metrics.totalRevenueInr)}</div>
-          <div className="tdp-mono" style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
-            Qtr: {formatIndianTable(metrics.quarterlyRevenueInr)} • Yr: {formatIndianTable(metrics.yearlyRevenueInr)}
+          <div className="tdp-mono" style={{ fontSize: '1.3rem', fontWeight: 800, marginTop: '6px' }}>{formatIndianTable(metrics.netSettlementInr)}</div>
+          <div className="tdp-mono" style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
+            Gross: {formatIndianTable(metrics.grossCollectedInr)} • Ref: {formatIndianTable(metrics.refundedInr)} • Chg:{' '}
+            {metrics.hasExactGatewayCharges ? formatIndianTable(metrics.gatewayChargesInr) : '₹0 (unreported)'}
+          </div>
+          <div className="tdp-mono" style={{ fontSize: '0.7rem', color: 'var(--muted)', marginTop: '2px' }}>
+            Normalized MRR (projected): {formatIndianTable(metrics.normalizedMrrInr)}/mo
           </div>
         </div>
       </div>
@@ -738,48 +764,229 @@ function AdminWorkspace({ state, change, busy, refresh }: {
 
       {/* SECTION 5: PRICING CONTROL */}
       {section === 'pricing' && (
-        <div className="glass-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+        <div className="glass-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '12px' }}>
             <AdminBoxedInput
-              label="Pro Quarterly Price (3 Months)"
+              label="Quarterly Pro Price (INR)"
               type="number"
               prefix="₹"
               className="tdp-mono"
               value={String(pricingDraft.proQuarterlyInr)}
-              onChange={(e) => setPricingDraft({ ...pricingDraft, proQuarterlyInr: Number(e.target.value) || 0 })}
+              onChange={(e) => {
+                const qtr = Number(e.target.value) || 0;
+                const next = computePlanPricing({
+                  quarterlyPriceInr: qtr,
+                  quarterlyMonths: pricingDraft.quarterlyMonths,
+                  yearlyMonths: pricingDraft.yearlyMonths,
+                  freeMonthsWithYearly: pricingDraft.yearlyFreeMonths,
+                  autoCalculateYearly: pricingDraft.autoCalculateYearly,
+                  manualYearlyOverrideInr: pricingDraft.yearlyManualOverrideInr,
+                });
+                setPricingDraft({
+                  ...pricingDraft,
+                  proQuarterlyInr: qtr,
+                  proYearlyInr: next.yearlyPriceInr,
+                });
+              }}
             />
             <AdminBoxedInput
-              label="Pro Yearly Price"
+              label="Free Months on Yearly Plan"
+              type="number"
+              suffix="months"
+              className="tdp-mono"
+              value={String(pricingDraft.yearlyFreeMonths ?? 2)}
+              onChange={(e) => {
+                const fm = Math.max(0, Math.min(11, Number(e.target.value) || 0));
+                const next = computePlanPricing({
+                  quarterlyPriceInr: pricingDraft.proQuarterlyInr,
+                  quarterlyMonths: pricingDraft.quarterlyMonths,
+                  yearlyMonths: pricingDraft.yearlyMonths,
+                  freeMonthsWithYearly: fm,
+                  autoCalculateYearly: pricingDraft.autoCalculateYearly,
+                  manualYearlyOverrideInr: pricingDraft.yearlyManualOverrideInr,
+                });
+                setPricingDraft({
+                  ...pricingDraft,
+                  yearlyFreeMonths: fm,
+                  proYearlyInr: next.yearlyPriceInr,
+                });
+              }}
+            />
+            <AdminBoxedInput
+              label={pricingDraft.autoCalculateYearly === false ? 'Yearly Pro Price (Manual Override)' : 'Yearly Pro Price (Auto-Calculated)'}
               type="number"
               prefix="₹"
               className="tdp-mono"
-              value={String(pricingDraft.proYearlyInr)}
-              onChange={(e) => setPricingDraft({ ...pricingDraft, proYearlyInr: Number(e.target.value) || 0 })}
+              disabled={pricingDraft.autoCalculateYearly !== false}
+              value={String(computedPricingPreview.yearlyPriceInr)}
+              onChange={(e) => {
+                const yr = Number(e.target.value) || 0;
+                setPricingDraft({
+                  ...pricingDraft,
+                  yearlyManualOverrideInr: yr,
+                  proYearlyInr: yr,
+                });
+              }}
             />
             <AdminBoxedInput
-              label="Free Trial Days (1 Month = 30)"
+              label="Free Trial Duration"
               type="number"
               suffix="days"
               className="tdp-mono"
               value={String(pricingDraft.trialDays)}
               onChange={(e) => setPricingDraft({ ...pricingDraft, trialDays: Number(e.target.value) || 30 })}
             />
-            <AdminBoxedInput
-              label="Free Max Monthly Trades"
-              type="number"
-              suffix="trades"
-              className="tdp-mono"
-              value={String(pricingDraft.freeMaxMonthlyTrades)}
-              onChange={(e) => setPricingDraft({ ...pricingDraft, freeMaxMonthlyTrades: Number(e.target.value) || 30 })}
-            />
           </div>
+
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'var(--surface-elevated)',
+              border: '1px solid var(--border)',
+              fontSize: '0.8rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '14px',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>
+              Effective Quarterly: <strong>₹{computedPricingPreview.effectiveQuarterlyMonthlyInr}/mo</strong>
+            </span>
+            <span>
+              Annual Equivalent: <strong>₹{computedPricingPreview.regularAnnualEquivalentInr.toLocaleString('en-IN')}</strong>
+            </span>
+            <span>
+              Yearly Savings: <strong style={{ color: 'var(--profit)' }}>₹{computedPricingPreview.yearlySavingsInr.toLocaleString('en-IN')} ({computedPricingPreview.yearlySavingsPercent}%)</strong>
+            </span>
+            <span>
+              Effective Yearly: <strong>₹{computedPricingPreview.effectiveYearlyMonthlyInr}/mo</strong>
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '0.82rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={pricingDraft.autoCalculateYearly !== false}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, autoCalculateYearly: e.target.checked })}
+              />
+              <span>Auto-calculate Yearly Price from Quarterly &amp; Free Months</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={pricingDraft.trialEnabled !== false}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, trialEnabled: e.target.checked })}
+              />
+              <span>Enable Automatic 30-Day Free Trial for New Users</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={pricingDraft.paymentGatewayEnabled !== false}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, paymentGatewayEnabled: e.target.checked })}
+              />
+              <span>Enable Razorpay Payment Gateway</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={pricingDraft.enforcementEnabled === true}
+                onChange={(e) => setPricingDraft({ ...pricingDraft, enforcementEnabled: e.target.checked })}
+              />
+              <span>Enforce Read-Only Mode on Expired Accounts</span>
+            </label>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+            <AdminBoxedInput
+              label="Reminder Schedule (Days Before Expiry)"
+              type="text"
+              className="tdp-mono"
+              value={(pricingDraft.reminderDays ?? [7, 3, 1, 0]).join(', ')}
+              onChange={(e) =>
+                setPricingDraft({
+                  ...pricingDraft,
+                  reminderDays: e.target.value
+                    .split(',')
+                    .map((s) => Number(s.trim()))
+                    .filter((n) => Number.isFinite(n) && n >= 0),
+                })
+              }
+            />
+            <AdminBoxedSelect
+              label="Plan-Switch Validity Policy"
+              value={pricingDraft.planSwitchPolicy ?? 'preserve_remaining'}
+              onChange={(e) =>
+                setPricingDraft({
+                  ...pricingDraft,
+                  planSwitchPolicy: e.target.value as 'preserve_remaining' | 'immediate_reset',
+                })
+              }
+            >
+              <option value="preserve_remaining">Preserve Remaining Validity (Recommended)</option>
+              <option value="immediate_reset">Start New Plan Immediately</option>
+            </AdminBoxedSelect>
+          </div>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-              Changes require confirmation before taking effect. Update Razorpay Plan IDs when changing production rates.
+              Changes require confirmation before taking effect. Existing users are never modified retroactively.
             </span>
             <button type="button" className="btn btn-primary" onClick={askSavePricing}>
-              Save Pricing Changes
+              Save Pricing &amp; Commercial Config
             </button>
+          </div>
+
+          {/* Section 12: Existing Users Migration Preview */}
+          <div style={{ marginTop: '8px', padding: '14px', borderRadius: '12px', border: '1px solid var(--border-strong)', background: 'var(--surface-elevated)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Existing Users Migration (Non-Retroactive Preview)</div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div style={{ flex: '1 1 240px' }}>
+                <AdminBoxedSelect
+                  label="Migration Policy for Existing Users"
+                  value={migrationAction}
+                  onChange={(e) => setMigrationAction(e.target.value as ExistingUserMigrationAction)}
+                >
+                  <option value="preserve_grandfathered">Preserve Grandfathered Access (Safe Default)</option>
+                  <option value="start_30d_trial">Start 30-Day Free Trial</option>
+                  <option value="grant_complimentary_pro">Grant Complimentary Pro Access</option>
+                  <option value="custom_trial_expiry">Set Custom Trial Expiry (Days)</option>
+                </AdminBoxedSelect>
+              </div>
+              {migrationAction === 'custom_trial_expiry' && (
+                <div style={{ width: '150px' }}>
+                  <AdminBoxedInput
+                    label="Custom Days"
+                    type="number"
+                    value={String(migrationCustomDays)}
+                    onChange={(e) => setMigrationCustomDays(Number(e.target.value) || 30)}
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() =>
+                  setConfirmRequest({
+                    title: 'Confirm Existing Users Migration',
+                    severity: 'warning',
+                    requireCheckbox: true,
+                    targetLabel: `${migrationPreview.eligibleUsers} Existing Account(s)`,
+                    impactSummary: migrationPreview.summary,
+                    confirmLabel: 'Apply Migration',
+                    onConfirm: ({ reasonNote }) => {
+                      void change('Pricing', { ...pricingDraft, migrationAction, migrationCustomDays }, reasonNote || `Existing user migration: ${migrationAction}`);
+                    },
+                  })
+                }
+              >
+                Preview &amp; Apply Migration
+              </button>
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{migrationPreview.summary}</div>
           </div>
         </div>
       )}
