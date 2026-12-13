@@ -167,6 +167,10 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete, mfaMode =
         setError('Please fill in all details (First Name, Last Name, and Mobile).');
         return;
       }
+      if (!/^\+?[0-9\s-]{10,15}$/.test(mobile.trim())) {
+        setError('Please enter a valid 10-digit mobile number.');
+        return;
+      }
       if (password !== confirmPassword) {
         setError('Passwords do not match.');
         return;
@@ -181,7 +185,8 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete, mfaMode =
       if (signUpErr) {
         setError(signUpErr.message || 'An error occurred during Sign Up.');
       } else {
-        toast.info('Registration request submitted! If email confirmation is enabled, please verify your email before logging in.');
+        setSuccessMessage('Account created! A verification link has been sent to your email. Please verify your email before signing in.');
+        toast.info('Verification email sent! Please verify your email before logging in.');
         setView('signin');
       }
     } else {
@@ -719,7 +724,7 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete, mfaMode =
               <LogIn size={16} />
             )}
             <span>
-              {view === 'signup' && 'Create SaaS Account'}
+              {view === 'signup' && 'Create Account'}
               {view === 'forgot' && 'Send Reset Link'}
               {view === 'recovery' && 'Update Password'}
               {view === 'mfa' && 'Verify 2FA Code'}

@@ -2188,6 +2188,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
           email, 
           password: pass,
           options: {
+            emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
             data: metadata || {}
           }
         });
