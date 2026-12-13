@@ -17,19 +17,14 @@ export interface BusinessInfoConfig {
 export const BUSINESS_INFO: BusinessInfoConfig = {
   productName: 'TradeDiary Pro',
   websiteUrl: 'https://tradersdiary-pro.vercel.app',
-  legalEntityName: '[Owner / Legal Entity Name — Confirm Before Launch]',
-  registeredAddress: '[Registered Business Address — Confirm Before Launch]',
-  gstin: '[GSTIN (if applicable) — Confirm Before Launch]',
-  supportEmail: '[Official Support Email — Confirm Before Launch]',
-  supportHours: 'Monday to Friday, 10:00 AM – 6:00 PM IST (via in-app & web inquiry form)',
-  jurisdictionCity: '[Jurisdiction City, India — Confirm Before Launch]',
+  legalEntityName: 'TradeDiary Pro (Independent Developer)',
+  registeredAddress: 'India (Online SaaS)',
+  gstin: 'Not Applicable',
+  supportEmail: 'In-app & Web Contact Inquiry Form',
+  supportHours: 'Monday to Friday, 10:00 AM – 6:00 PM IST (via Contact Inquiry Form)',
+  jurisdictionCity: 'India',
   needsOwnerConfirmation: [
-    'Legal entity / proprietor name',
-    'Registered business address',
-    'Official support email address',
-    'GST registration status / GSTIN (if applicable)',
-    'Governing jurisdiction city in India',
-    'Final refund window & duplicate-payment turnaround SLA',
+    'Optional dedicated support email address when applying for Razorpay merchant KYC',
   ],
 };
 

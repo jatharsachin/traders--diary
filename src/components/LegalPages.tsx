@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Shield, FileText, RefreshCw, Mail, AlertTriangle, Database } from 'lucide-react';
+import { BUSINESS_INFO, NON_ADVISORY_DISCLAIMER } from '../config/businessInfo';
 
 export type LegalDocType = 'privacy' | 'terms' | 'retention' | 'refund' | 'contact' | 'disclaimer';
 
@@ -131,13 +132,16 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
               </p>
               <h4 style={{ margin: '8px 0 0' }}>3. Payments</h4>
               <p>
-                Subscription payments are processed via Razorpay. We do not store card numbers, UPI PINs, or net-banking
-                credentials on our servers.
+                Subscription payments (when enabled) are processed securely via Razorpay in INR. We do not store card
+                numbers, UPI PINs, or net-banking credentials on our servers.
               </p>
               <h4 style={{ margin: '8px 0 0' }}>4. Export &amp; Deletion</h4>
               <p>
-                You can export your complete trading journal in JSON format at any time, even after a paid subscription
-                expires. To request account deletion, contact our support email listed under Contact &amp; Support.
+                You can export your complete trading journal in JSON format at any time, including during Read-Only Mode.
+                To request permanent account deletion, submit a request via {BUSINESS_INFO.supportEmail}.
+              </p>
+              <p style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                Operator: {BUSINESS_INFO.legalEntityName} • Jurisdiction: {BUSINESS_INFO.jurisdictionCity}
               </p>
             </div>
           )}
@@ -148,21 +152,22 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
               <p>
                 By creating an account or using TradeDiary Pro, you agree to these Terms &amp; Conditions.
               </p>
-              <h4 style={{ margin: '8px 0 0' }}>1. Nature of Service</h4>
+              <h4 style={{ margin: '8px 0 0' }}>1. Nature of Service &amp; Digital Delivery</h4>
               <p>
-                TradeDiary Pro is a personal trading journal, analytics, and record-keeping software tool. It does not
-                execute broker orders, provide investment tips, or offer SEBI-registered advisory services.
+                {NON_ADVISORY_DISCLAIMER}
               </p>
               <h4 style={{ margin: '8px 0 0' }}>2. Accounts &amp; Fair Use</h4>
               <p>
-                You are responsible for maintaining the confidentiality of your login credentials and for the accuracy
-                of trade data and manual prices entered into your journal.
+                Access is delivered digitally upon registration or verified payment. You are responsible for maintaining
+                the confidentiality of your login credentials and for the accuracy of trade data and manual prices
+                entered into your journal.
               </p>
-              <h4 style={{ margin: '8px 0 0' }}>3. Subscriptions &amp; Access</h4>
+              <h4 style={{ margin: '8px 0 0' }}>3. Subscriptions, Trial &amp; Manual Renewal</h4>
               <p>
-                New accounts receive a free Pro trial. After the trial, you may continue on the Free plan
-                or upgrade to Pro. If a Pro subscription expires, your existing data remains safe, readable, and
-                exportable in JSON format.
+                Eligible new accounts receive one 30-day Free Trial with no credit card and no automatic debit. Paid plans
+                (Quarterly Pro — 3 calendar months; Yearly Pro — 12 calendar months) renew manually only. After expiry,
+                your account switches to Read-Only Mode while historical data remains safe and exportable (90 days for
+                expired trials; up to 1 year for expired Pro plans).
               </p>
               <h4 style={{ margin: '8px 0 0' }}>4. Limitation of Liability</h4>
               <p>
@@ -189,10 +194,10 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
                   </div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 700 }}>2. AFTER EXPIRY</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Free Plan Access</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 700 }}>2. AFTER EXPIRY (READ-ONLY)</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>90 Days (Trial) / 1 Year (Pro)</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '4px' }}>
-                    You can still view and export existing records after your plan expires. Free limits apply to new entries.
+                    Expired Trial accounts retain data in Read-Only Mode for 90 days; expired Pro accounts retain data for up to 1 year to view, export, or renew.
                   </div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
@@ -216,32 +221,34 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
           {activeDoc === 'refund' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <p><strong>Effective Date:</strong> December 2026</p>
-              <h4 style={{ margin: '8px 0 0' }}>1. Free Trial</h4>
+              <h4 style={{ margin: '8px 0 0' }}>1. 30-Day Free Trial</h4>
               <p>
-                Every new user gets a full free Pro trial before any payment is required, allowing you to
-                evaluate all features risk-free.
+                Every eligible new user receives a full 30-day Free Trial before any payment is required, with no credit
+                card and no automatic debit.
               </p>
-              <h4 style={{ margin: '8px 0 0' }}>2. Cancellation</h4>
+              <h4 style={{ margin: '8px 0 0' }}>2. Cancellation &amp; Manual Renewal</h4>
               <p>
-                You may cancel your recurring subscription at any time before the next billing date. Access to Pro
-                features continues until the end of the current paid period, after which your account moves to the Free
-                plan without deleting your historical data.
+                TradeDiary Pro uses manual one-time payments only—there are no automatic recurring charges or UPI
+                mandates to cancel. Simply choose not to renew when your period ends; access stays active until period
+                end and then switches cleanly to Read-Only Mode.
               </p>
-              <h4 style={{ margin: '8px 0 0' }}>3. Refund Eligibility</h4>
+              <h4 style={{ margin: '8px 0 0' }}>3. Refund Policy &amp; Duplicate Payments</h4>
               <p>
-                If you were charged due to a duplicate payment, technical billing error, or within 7 days of a first-time
-                annual upgrade where Pro features were not substantially used, contact support with your payment ID for
-                review. Approved refunds are processed back to the original payment method within 5–7 business days.
+                Because full evaluation is provided during the 30-day Free Trial, completed subscription purchases are
+                generally non-refundable once digital access is activated, except in verified cases of duplicate payment
+                or technical billing errors. Submit your registered email and Razorpay Payment/Order ID via{' '}
+                {BUSINESS_INFO.supportEmail} for review; approved refunds are processed back to the original payment
+                method per standard banking/Razorpay timelines (typically 5–7 business days).
               </p>
             </div>
           )}
 
           {activeDoc === 'contact' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <h4 style={{ margin: '4px 0 0' }}>Customer Support, Billing &amp; Grievance Desk</h4>
+              <h4 style={{ margin: '4px 0 0' }}>Customer Support &amp; Billing Inquiries</h4>
               <p>
-                TradeDiary Pro provides dedicated support for account access, Razorpay billing/refund inquiries,
-                data export requests, and technical assistance.
+                TradeDiary Pro provides support for account access, billing/refund review requests, data export
+                questions, and technical assistance.
               </p>
               <div
                 style={{
@@ -251,25 +258,24 @@ export function LegalPages({ activeDoc, onClose, onSelectDoc }: LegalPagesProps)
                 }}
               >
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Primary Support Email</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>support@tradediarypro.in</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Support Channel</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>{BUSINESS_INFO.supportEmail}</div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
                   <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Support Hours (IST)</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Mon–Sat, 10:00 AM – 6:00 PM</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>{BUSINESS_INFO.supportHours}</div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Response SLA</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Within 24 Business Hours</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Operator</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>{BUSINESS_INFO.legalEntityName}</div>
                 </div>
                 <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Grievance Resolution</div>
-                  <div style={{ fontWeight: 700, marginTop: '4px' }}>Within 3–5 Business Days</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Jurisdiction</div>
+                  <div style={{ fontWeight: 700, marginTop: '4px' }}>{BUSINESS_INFO.jurisdictionCity}</div>
                 </div>
               </div>
               <p style={{ color: 'var(--muted)', fontSize: '0.85rem', margin: 0 }}>
-                For faster resolution on payment or refund queries, please include your registered email address,
-                transaction date, and Razorpay Payment ID.
+                For payment or refund queries, please include your registered email address, transaction date, and Payment/Order ID.
               </p>
             </div>
           )}

@@ -1,21 +1,76 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import logoImg from '../../assets/tradediary_logo.webp';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
 
 interface NavbarProps {
   onGetStarted: (mode?: 'signin' | 'signup') => void;
+  onNavigate?: (path: string) => void;
 }
 
-export function Navbar({ onGetStarted }: NavbarProps) {
+interface NavItem {
+  label: string;
+  path: string;
+  sectionId?: string;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Tour', path: '/', sectionId: 'tour' },
+  { label: 'Features', path: '/features', sectionId: 'features' },
+  { label: 'Pricing', path: '/pricing', sectionId: 'pricing' },
+  { label: 'About', path: '/about' },
+  { label: 'FAQ', path: '/faq', sectionId: 'faq' },
+  { label: 'Contact', path: '/contact' },
+];
+
+export function Navbar({ onGetStarted, onNavigate }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const currentPath = location.pathname.replace(/\/+$/, '') || '/';
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
+    e.preventDefault();
+    setMobileOpen(false);
+
+    if (currentPath === '/' && item.sectionId) {
+      const el = document.getElementById(item.sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+
+    if (onNavigate) {
+      onNavigate(item.path);
+    } else {
+      navigate(item.path);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    setMobileOpen(false);
+    if (currentPath === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (onNavigate) {
+      onNavigate('/');
+    } else {
+      navigate('/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <header className="tdp-header">
       <div
         className="tdp-container"
         style={{
-          paddingBlock: '12px',
+          paddingBlock: '11px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -23,21 +78,32 @@ export function Navbar({ onGetStarted }: NavbarProps) {
         }}
       >
         <a
-          href="#"
-          style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: 'var(--text)' }}
+          href="/"
+          onClick={handleBrandClick}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: 'var(--text)', flexShrink: 0 }}
         >
           <img src={logoImg} alt="TradeDiary Pro" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
           <span style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.02em' }}>TradeDiary Pro</span>
         </a>
 
         <nav aria-label="Landing navigation" className="tdp-nav-links">
-          <a href="#tour" className="tdp-nav-link">Tour</a>
-          <a href="#features" className="tdp-nav-link">Features</a>
-          <a href="#pricing" className="tdp-nav-link">Pricing</a>
-          <a href="#faq" className="tdp-nav-link">FAQ</a>
+          {NAV_ITEMS.map((item) => {
+            const isActive = item.path !== '/' && currentPath === item.path;
+            return (
+              <a
+                key={item.label}
+                href={item.path}
+                onClick={(e) => handleNavClick(e, item)}
+                className={`tdp-nav-link ${isActive ? 'active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
-        <div className="tdp-header-desktop-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="tdp-header-desktop-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
           <ThemeSwitch />
           <button
             type="button"
@@ -53,7 +119,7 @@ export function Navbar({ onGetStarted }: NavbarProps) {
             onClick={() => onGetStarted('signup')}
             style={{ padding: '7px 15px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            Sign Up Free <ArrowRight size={14} />
+            Start 30-Day Trial <ArrowRight size={14} />
           </button>
         </div>
 
@@ -79,18 +145,40 @@ export function Navbar({ onGetStarted }: NavbarProps) {
             paddingBottom: '16px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
+            gap: '6px',
             borderTop: '1px solid var(--border)',
             paddingTop: '12px',
           }}
         >
-          <a href="#tour" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Tour</a>
-          <a href="#features" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Features</a>
-          <a href="#pricing" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>Pricing</a>
-          <a href="#faq" className="tdp-nav-link" onClick={() => setMobileOpen(false)}>FAQ</a>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '4px' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signin')}>Log in</button>
-            <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')}>Sign Up Free</button>
+          {NAV_ITEMS.map((item) => {
+            const isActive = item.path !== '/' && currentPath === item.path;
+            return (
+              <a
+                key={item.label}
+                href={item.path}
+                className={`tdp-nav-link ${isActive ? 'active' : ''}`}
+                style={{ padding: '10px 12px', borderRadius: '10px' }}
+                onClick={(e) => handleNavClick(e, item)}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '8px' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => { setMobileOpen(false); onGetStarted('signin'); }}
+            >
+              Log in
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => { setMobileOpen(false); onGetStarted('signup'); }}
+            >
+              Start 30-Day Trial
+            </button>
           </div>
         </div>
       )}

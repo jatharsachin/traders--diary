@@ -8,6 +8,24 @@ export function ManualEdgeBento() {
         <h2 className="tdp-h2">Built for Speed, Privacy &amp; Indian FY Clarity.</h2>
       </div>
 
+      <div className="tdp-step-grid" style={{ marginBottom: '20px' }}>
+        {[
+          { step: '01', title: 'Log Trades Manually', desc: 'Use 15-second Quick Entry during market hours or detailed multi-leg setup logging.' },
+          { step: '02', title: 'Audit Charges & Habits', desc: 'Compare gross vs. net P&L after estimated statutory fees and tag emotional mistakes.' },
+          { step: '03', title: 'Review FY & Export', desc: 'Filter by broker account or April–March FY and export clean JSON backups or A4 PDFs.' },
+        ].map((item) => (
+          <div key={item.step} className="tdp-card" style={{ padding: '18px 20px', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+            <span className="tdp-mono" style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--accent)', background: 'var(--surface-elevated)', border: '1px solid var(--border-strong)', borderRadius: '8px', padding: '4px 8px', flexShrink: 0 }}>
+              {item.step}
+            </span>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text)' }}>{item.title}</div>
+              <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--muted)', lineHeight: 1.55 }}>{item.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div className="tdp-bento-grid">
         <div className="tdp-card tdp-bento-span-2" style={{ padding: '22px' }}>
           <div style={{ color: 'var(--profit)', marginBottom: '10px' }}><Zap size={20} /></div>

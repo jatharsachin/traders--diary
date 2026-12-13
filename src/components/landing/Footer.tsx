@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import type { LegalDocType } from '../LegalPages';
 
 interface FooterProps {
@@ -14,6 +15,12 @@ const LEGAL_LINKS: Array<{ doc: LegalDocType; label: string }> = [
 ];
 
 export function Footer({ onOpenLegal }: FooterProps) {
+  const navigate = useNavigate();
+  const goTo = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    e.preventDefault();
+    navigate(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   return (
     <footer
       id="tdp-landing-footer"
@@ -39,12 +46,11 @@ export function Footer({ onOpenLegal }: FooterProps) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.84rem' }}>
-            <a href="/about" className="tdp-nav-link">About</a>
-            <a href="/#tour" className="tdp-nav-link">Tour</a>
-            <a href="/features" className="tdp-nav-link">Features</a>
-            <a href="/pricing" className="tdp-nav-link">Pricing</a>
-            <a href="/faq" className="tdp-nav-link">FAQ</a>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '0.84rem' }}>
+            <a href="/about" className="tdp-nav-link" onClick={(e) => goTo(e, '/about')}>About</a>
+            <a href="/features" className="tdp-nav-link" onClick={(e) => goTo(e, '/features')}>Features</a>
+            <a href="/pricing" className="tdp-nav-link" onClick={(e) => goTo(e, '/pricing')}>Pricing</a>
+            <a href="/faq" className="tdp-nav-link" onClick={(e) => goTo(e, '/faq')}>FAQ</a>
           </div>
         </div>
 
@@ -62,8 +68,8 @@ export function Footer({ onOpenLegal }: FooterProps) {
           }}
         >
           <span>© {new Date().getFullYear()} TradeDiary Pro. All rights reserved.</span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
-            <a href="/cancellation-policy" className="tdp-nav-link">Cancellation</a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
+            <a href="/cancellation-policy" onClick={(e) => goTo(e, '/cancellation-policy')} style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>Cancellation</a>
             {LEGAL_LINKS.map((item) => (
               <button
                 key={item.doc}

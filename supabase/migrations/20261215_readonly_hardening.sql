@@ -2,6 +2,8 @@
 -- Safe for: (A) Fresh install, (B) Commercial controls install, (C) Partial install without diary triggers, (D) Repeated runs.
 -- DO NOT execute against live database without explicit owner review and approval.
 begin;
+set local lock_timeout = '5s';
+set local statement_timeout = '30s';
 
 -- 1. Ensure UTC-deterministic calendar-month arithmetic
 create or replace function public.td_add_calendar_months(p_base timestamptz, p_months integer)

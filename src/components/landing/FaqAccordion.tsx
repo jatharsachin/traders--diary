@@ -35,8 +35,13 @@ export const LANDING_FAQS: Array<{ id: string; q: string; a: string; hasDisclaim
   },
   {
     id: 'faq-retention',
-    q: 'What happens to my data after my subscription expires?',
-    a: 'Your existing records remain readable and exportable. Free limits apply to new entries.',
+    q: 'What happens to my data after my trial or subscription expires?',
+    a: 'Your account switches to Read-Only Mode so existing trades, notes, and ledgers stay viewable and JSON-exportable (90 days after trial expiry; up to 1 year after Pro expiry). Nothing is deleted automatically upon expiry.',
+  },
+  {
+    id: 'faq-renewal',
+    q: 'How do renewals and cancellations work?',
+    a: 'TradeDiary Pro uses manual one-time payments only—there is no automatic debit or UPI autopay. If you renew early during an active trial or plan, remaining days are preserved.',
   },
   {
     id: 'faq-theme',

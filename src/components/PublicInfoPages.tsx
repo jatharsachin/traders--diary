@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, AlertTriangle, CheckCircle2, FileText, Lock, Mail, RefreshCw, Shield } from 'lucide-react';
 import { BUSINESS_INFO, NON_ADVISORY_DISCLAIMER } from '../config/businessInfo';
 import { MarketBackdrop } from './landing/MarketBackdrop';
+import { Navbar } from './landing/Navbar';
 import { PricingSection } from './landing/PricingSection';
 import { FaqAccordion } from './landing/FaqAccordion';
 import { QuickInquiryForm } from './landing/QuickInquiryForm';
@@ -129,60 +130,26 @@ export function PublicInfoPages({
     <div className="tdp-landing">
       <MarketBackdrop />
       <div className="tdp-landing-layer">
-        <header
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 50,
-            backdropFilter: 'blur(14px)',
-            background: 'color-mix(in srgb, var(--surface) 84%, transparent)',
-            borderBottom: '1px solid var(--border)',
-          }}
-        >
+        <Navbar onGetStarted={onGetStarted} onNavigate={onNavigate} />
+
+        <main style={{ minHeight: '65vh', paddingBlock: 'clamp(28px, 4vw, 48px)' }}>
           <div
             className="tdp-container"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-              paddingBlock: '12px',
-              flexWrap: 'wrap',
+              marginBottom: '18px',
+              maxWidth: path === '/pricing' || path === '/faq' || path === '/contact' ? undefined : '880px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={goHome}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem' }}
-              >
-                <ArrowLeft size={14} />
-                <span>Home</span>
-              </button>
-              <strong style={{ fontSize: '1rem' }}>{BUSINESS_INFO.productName}</strong>
-            </div>
-
-            <nav aria-label="Public pages" style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.84rem' }}>
-              <a href="/about" onClick={(e) => { e.preventDefault(); onNavigate('/about'); }}>About</a>
-              <a href="/features" onClick={(e) => { e.preventDefault(); onNavigate('/features'); }}>Features</a>
-              <a href="/pricing" onClick={(e) => { e.preventDefault(); onNavigate('/pricing'); }}>Pricing</a>
-              <a href="/faq" onClick={(e) => { e.preventDefault(); onNavigate('/faq'); }}>FAQ</a>
-              <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact</a>
-            </nav>
-
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => onGetStarted('signin')}>
-                Log in
-              </button>
-              <button type="button" className="btn btn-primary" onClick={() => onGetStarted('signup')}>
-                Start 30-Day Trial
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={goHome}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', padding: '6px 14px' }}
+            >
+              <ArrowLeft size={14} />
+              <span>Back to Home</span>
+            </button>
           </div>
-        </header>
-
-        <main style={{ minHeight: '65vh', paddingBlock: '42px' }}>
           {path === '/pricing' ? (
             <PricingSection quote={quote} onGetStarted={() => onGetStarted('signup')} />
           ) : path === '/faq' ? (
@@ -199,7 +166,7 @@ export function PublicInfoPages({
             </div>
           ) : (
             <div className="tdp-container" style={{ maxWidth: '880px' }}>
-              <article className="glass-card" style={{ padding: '28px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '16px', lineHeight: 1.7 }}>
+              <article className="tdp-doc-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px', lineHeight: 1.75 }}>
                 {path === '/about' && (
                   <>
                     <h1 className="tdp-h2">About {BUSINESS_INFO.productName}</h1>
@@ -230,42 +197,48 @@ export function PublicInfoPages({
                 {path === '/privacy-policy' && (
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Shield size={20} /><h1 className="tdp-h2">Privacy Policy</h1></div>
-                    <p><strong>Data Ownership:</strong> You retain 100% ownership of all trade logs, notes, ledger entries, and account settings you enter into {BUSINESS_INFO.productName}.</p>
-                    <p><strong>User Isolation:</strong> Cloud records are isolated per authenticated user via PostgreSQL Row Level Security (RLS). No broker passwords or API credentials are requested or stored.</p>
-                    <p><strong>Data Export &amp; Deletion:</strong> You can export a full JSON backup at any time and request permanent account deletion via the contact form.</p>
+                    <p><strong>1. Information Collected:</strong> We collect account details required for authentication (name, email) along with the trading logs, journal notes, ledger entries, and settings you voluntarily enter.</p>
+                    <p><strong>2. Data Ownership &amp; Isolation:</strong> You retain 100% ownership of your trading records. Cloud records are isolated per authenticated user via PostgreSQL Row-Level Security (RLS). We never sell your personal records or ask for broker login passwords.</p>
+                    <p><strong>3. Payments:</strong> When enabled, payments are processed securely via Razorpay in INR. TradeDiary Pro never stores card numbers, UPI PINs, or net-banking passwords.</p>
+                    <p><strong>4. Export &amp; Account Deletion:</strong> You can export a full JSON backup at any time, or submit an account deletion request via <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact &amp; Support</a>.</p>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>Operator: {BUSINESS_INFO.legalEntityName} • Location: {BUSINESS_INFO.jurisdictionCity} • GSTIN: {BUSINESS_INFO.gstin}</p>
                   </>
                 )}
 
                 {path === '/terms-and-conditions' && (
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><FileText size={20} /><h1 className="tdp-h2">Terms &amp; Conditions</h1></div>
-                    <p><strong>Digital Software Delivery:</strong> {BUSINESS_INFO.productName} is delivered as a web-based SaaS application. Access activates digitally upon registration or verified payment.</p>
-                    <p><strong>Trial &amp; Manual Renewal:</strong> Eligible new accounts receive the trial shown at registration with no card required and no automatic debit. Paid plans (Quarterly Pro 3 months, Yearly Pro 12 months) renew manually.</p>
-                    <p><strong>Disclaimer:</strong> {NON_ADVISORY_DISCLAIMER}</p>
+                    <p><strong>1. Digital Software Delivery:</strong> {BUSINESS_INFO.productName} is delivered online as a web-based SaaS application. Access activates digitally upon registration or verified payment.</p>
+                    <p><strong>2. Plans, Trial &amp; Manual Renewal:</strong> Eligible new accounts receive one 30-day Free Trial with no card required and no automatic debit. Paid plans (Quarterly Pro ₹499 / 3 calendar months; Yearly Pro ₹1,599 / 12 calendar months) renew manually only.</p>
+                    <p><strong>3. Expiry &amp; Data Retention:</strong> After expiry, accounts enter Read-Only Mode while historical records remain viewable and exportable (90 days for expired trials; up to 1 year for expired Pro plans).</p>
+                    <p><strong>4. Non-Advisory Disclaimer:</strong> {NON_ADVISORY_DISCLAIMER}</p>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>Governing Jurisdiction: {BUSINESS_INFO.jurisdictionCity} • Operator: {BUSINESS_INFO.legalEntityName}</p>
                   </>
                 )}
 
                 {path === '/refund-policy' && (
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RefreshCw size={20} /><h1 className="tdp-h2">Refund Policy</h1></div>
-                    <p><strong>Manual Review &amp; Duplicate Payments:</strong> Contact support to request a review of duplicate charges or technical billing errors.</p>
-                    <p><strong>How to Request:</strong> Submit your registered email and Payment/Order ID via <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact &amp; Support</a>.</p>
+                    <p><strong>1. 30-Day Free Trial:</strong> Every eligible account starts with a full 30-day Free Trial with no card required so you can evaluate all features before paying.</p>
+                    <p><strong>2. Refund Eligibility &amp; Duplicate Payments:</strong> Once paid software validity activates, subscription fees are generally non-refundable, except in verified cases of duplicate payments or technical billing errors.</p>
+                    <p><strong>3. Request Process &amp; Timeline:</strong> Submit your registered email, transaction date, and Payment/Order ID via <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('/contact'); }}>Contact &amp; Support</a>. Verified refunds are processed back to the original payment method within standard Razorpay/bank timelines (5–7 business days).</p>
                   </>
                 )}
 
                 {path === '/cancellation-policy' && (
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RefreshCw size={20} /><h1 className="tdp-h2">Cancellation Policy</h1></div>
-                    <p><strong>No Auto-Debit:</strong> {BUSINESS_INFO.productName} uses manual one-time payments only—there are no automatic recurring charges or UPI mandates to cancel.</p>
-                    <p><strong>After Expiry:</strong> Simply choose not to renew when your period ends; your account automatically switches to Read-Only Mode with all historical records preserved.</p>
+                    <p><strong>1. Zero Auto-Debit / No Recurring Mandate:</strong> {BUSINESS_INFO.productName} uses manual one-time payments only—there are no automatic recurring charges or UPI autopay mandates to cancel.</p>
+                    <p><strong>2. Ending a Subscription:</strong> Simply choose not to renew when your Quarterly (3-month) or Yearly (12-month) period ends. Access continues until the expiry date and then moves to Read-Only Mode with your records preserved per the Data Retention Policy.</p>
                   </>
                 )}
 
                 {path === '/data-retention-policy' && (
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Lock size={20} /><h1 className="tdp-h2">Data Retention Policy</h1></div>
-                    <p><strong>Never Deleted on Expiry:</strong> When a trial or paid subscription expires, your trading records, journal notes, and ledger history are never deleted. Your account moves to Read-Only Mode so you can continue viewing and exporting your data.</p>
-                    <p><strong>Account Deletion:</strong> You may request complete account and cloud record deletion at any time via support.</p>
+                    <p><strong>Free Trial Mode (90 Days):</strong> After your 30-day Free Trial expires without upgrading, your account switches to Read-Only Mode and your cloud trading records, journal notes, and ledger history are retained for <strong>90 days</strong> from trial expiry so you can view and export them.</p>
+                    <p><strong>Pro Plan Mode (Up to 1 Year):</strong> After a paid Quarterly Pro or Yearly Pro subscription expires, your account switches to Read-Only Mode and your cloud trading records, journal notes, and ledger history are retained for <strong>up to 1 year (365 days)</strong> from subscription expiry so you can view, export, or renew anytime.</p>
+                    <p><strong>Export &amp; Account Deletion:</strong> You can download a full JSON backup at any time during the retention period, or request complete account and cloud record deletion via support.</p>
                   </>
                 )}
 

@@ -64,7 +64,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
           <div className="tdp-eyebrow">START TODAY</div>
           <h2 className="tdp-h2">Trade with data, not memory.</h2>
           <p style={{ margin: 0, fontSize: '0.96rem', color: 'var(--muted)', lineHeight: 1.65 }}>
-            See Pricing for current plans and trial availability.
+            30-day Free Trial with full access • Quarterly Pro ₹499 or Yearly Pro ₹1,599 • Manual renewal with zero auto-debit.
           </p>
           <div>
             <button
@@ -73,7 +73,7 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
               onClick={() => onGetStarted('signup')}
               style={{ padding: '12px 22px', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
-              Start Free Pro Trial <ArrowRight size={16} />
+              Start 30-Day Free Trial <ArrowRight size={16} />
             </button>
           </div>
         </div>
@@ -102,8 +102,8 @@ export function QuickInquiryForm({ onGetStarted }: QuickInquiryFormProps) {
             >
               <CheckCircle2 size={18} style={{ marginTop: '2px', flexShrink: 0 }} />
               <div>
-                <strong>Inquiry received!</strong> Thank you for reaching out. Our team replies within 24 business hours
-                (or email support@tradediarypro.in).
+                <strong>Inquiry received!</strong> Thank you for reaching out. Support replies during business hours
+                (Mon–Fri, 10:00 AM – 6:00 PM IST).
               </div>
             </div>
           ) : (

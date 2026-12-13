@@ -111,9 +111,16 @@ export function ProductTour() {
               gap: '10px',
             }}
           >
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--text)' }}>{active.title}</div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{active.summary}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '6px', paddingRight: '4px' }} aria-hidden="true">
+                <span style={{ width: 9, height: 9, borderRadius: '999px', background: '#ef4444', opacity: 0.75 }} />
+                <span style={{ width: 9, height: 9, borderRadius: '999px', background: '#f59e0b', opacity: 0.75 }} />
+                <span style={{ width: 9, height: 9, borderRadius: '999px', background: '#10b981', opacity: 0.75 }} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--text)' }}>{active.title}</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{active.summary}</div>
+              </div>
             </div>
             <button
               type="button"
@@ -126,7 +133,7 @@ export function ProductTour() {
           </div>
 
           <div
-            style={{ cursor: 'zoom-in', aspectRatio: '16 / 9', background: 'var(--surface-elevated)' }}
+            style={{ cursor: 'zoom-in', aspectRatio: '16 / 9', background: '#0b0d12' }}
             onClick={() => setZoomed({ src: active.screenshot, title: active.title })}
           >
             <img
@@ -136,7 +143,7 @@ export function ProductTour() {
               decoding="async"
               width={1366}
               height={768}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
             />
           </div>
 
