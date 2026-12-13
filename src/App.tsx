@@ -30,7 +30,8 @@ import { verifyServerEntitlement } from './utils/serverEntitlement';
 import { readUserScopedStorage } from './utils/userScopedStorage';
 import { isAdminUser, showAdminNavigation, type AdminAnnouncementRecord } from './utils/adminSaaS';
 import { getRenewalReminderState, type ExtendedSubscriptionSnapshot } from './utils/subscriptionFlow';
-import { getTrialDaysRemaining, isProEntitled } from './utils/subscriptionEntitlements';
+import { assertWriteAllowed, getTrialDaysRemaining, isProEntitled, isReadOnlyAccess } from './utils/subscriptionEntitlements';
+import { toast } from './utils/toast';
 import { getSupabaseClient } from './utils/supabaseClient';
 import logoImg from './assets/tradediary_logo.webp';
 import { financialYearOptions, formatLocalYYYYMMDD } from './utils/fyHelper';
@@ -602,6 +603,12 @@ export default function App() {
   };
 
   const handleNewTrade = () => {
+    const guard = assertWriteAllowed(subscription, 'create_trade');
+    if (!guard.allowed) {
+      toast.error(guard.reason || 'Read-Only Mode active.');
+      setIsMobileSidebarOpen(false);
+      return;
+    }
     setIsMobileSidebarOpen(false);
     setEditTradeId(null);
     setDuplicateTradeId(null);
@@ -755,7 +762,7 @@ export default function App() {
               padding: sidebarCompact ? '0' : '0 14px',
             }} 
             onClick={handleNewTrade}
-            title="Log Trade (N)"
+            title={isReadOnlyAccess(subscription) ? "Read-Only Mode: Your existing records are safe to view and export." : "Log Trade (N)"}
           >
             <Plus size={18} color="currentColor" />
             {!sidebarCompact && (

@@ -1,3 +1,4 @@
+import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { canCreateBrokerAccount } from '../utils/subscriptionEntitlements';
 import { exitDialog, slideSelection } from '../utils/motion';
 import React, { useState, useEffect } from 'react';
@@ -440,6 +441,8 @@ export function ProfileSettingsModal({
           if (parsed && Array.isArray(parsed.trades)) {
             const overwrite = window.confirm("Are you sure you want to restore this JSON snapshot? This will replace your current data.");
             if (overwrite) {
+              const guard = assertWriteAllowed(useTradeStore.getState().access, 'import_or_restore');
+              if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
               const userId = sessionUser?.id;
               const suffix = userId ? `_${userId}` : '';
 
@@ -1310,6 +1313,8 @@ export function ProfileSettingsModal({
                       type="button" 
                       className="btn btn-secondary" 
                       onClick={async () => {
+                        const guard = assertWriteAllowed(useTradeStore.getState().access, 'import_or_restore');
+                        if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
                         if (window.confirm("Are you sure you want to push all local data to the cloud? This will overwrite the online database with your current local data.")) {
                           const state = useTradeStore.getState();
                           try {

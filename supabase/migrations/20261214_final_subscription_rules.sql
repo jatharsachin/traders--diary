@@ -45,7 +45,7 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select p_base + make_interval(months => greatest(1, p_months));
+  select ((p_base at time zone 'UTC') + make_interval(months => greatest(1, p_months))) at time zone 'UTC';
 $$;
 
 -- Server-authoritative pricing quote RPC
@@ -405,14 +405,23 @@ begin
 end $$;
 
 
-alter function public.td_access(text,text) rename to td_access_base;
-revoke all on function public.td_access_base(text,text) from public,anon,authenticated;
-create function public.td_access(p_device text,p_label text) returns jsonb
+do $$
+begin
+  if to_regprocedure('public.td_access_base(text,text)') is null
+     and to_regprocedure('public.td_access(text,text)') is not null then
+    alter function public.td_access(text,text) rename to td_access_base;
+    revoke all on function public.td_access_base(text,text) from public,anon,authenticated;
+  end if;
+end $$;
+
+create or replace function public.td_access(p_device text,p_label text) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare result jsonb;
 begin
   result:=public.td_access_base(p_device,p_label);
-  if result ? 'plan' and exists(select 1 from public.subscriptions where user_id=auth.uid()
+  if result ? 'isOwnerLifetime' and (result->>'isOwnerLifetime')::boolean then
+    result:=result || '{"accessState":"OWNER_LIFETIME"}'::jsonb;
+  elsif result ? 'plan' and exists(select 1 from public.subscriptions where user_id=auth.uid()
     and (grandfathered_access or complimentary_access)) then
     result:=result || '{"accessState":"COMPLIMENTARY_ACCESS"}'::jsonb;
   end if;

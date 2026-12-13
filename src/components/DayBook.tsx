@@ -1,3 +1,4 @@
+import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import { useState, useEffect } from 'react';
@@ -62,6 +63,8 @@ export function DayBook({
   }, [activeNoteDate, daybookNotesMap]);
 
   const handleSaveDayNote = () => {
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'create_journal_entry');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
     try {
       const next = { ...daybookNotesMap };
       if (draftDayNote.trim()) {
@@ -131,6 +134,8 @@ export function DayBook({
         toast.error("Cannot edit trade notes: The financial year is locked.");
         return;
       }
+      const guard = assertWriteAllowed(useTradeStore.getState().access, 'edit_trade');
+      if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
       useTradeStore.getState().editTrade(id, { notes: editNotesText });
       toast.success("Trade note updated!");
     } else {

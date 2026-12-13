@@ -1,5 +1,5 @@
 import type { ExtendedSubscriptionSnapshot } from '../utils/subscriptionFlow';
-import { tradeAllowance, canCreateBrokerAccount, canPerformAction } from '../utils/subscriptionEntitlements';
+import { tradeAllowance, canCreateBrokerAccount, canPerformAction, assertWriteAllowed, type SubscriptionAction } from '../utils/subscriptionEntitlements';
 import { setStorageUser } from '../utils/userScopedStorage';
 import { create } from 'zustand';
 import type { 
@@ -346,6 +346,15 @@ const updateBaseCapital = (accounts: BrokerAccount[]) => {
 
 let pendingPull: { userId: string; token: symbol; promise: Promise<boolean> } | undefined;
 
+function blockIfReadOnly(access: TradeStore["access"], action: SubscriptionAction): boolean {
+  const guard = assertWriteAllowed(access, action);
+  if (!guard.allowed) {
+    toast.error(guard.reason || 'Read-Only Mode active.');
+    return true;
+  }
+  return false;
+}
+
 export const useTradeStore = create<TradeStore>((set, get) => {
   const getMockInvestments = (): Investment[] => {
     return [];
@@ -688,6 +697,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       set({ selectedFY: fy });
     },
     toggleNoTradeDay: (date) => set((state) => {
+      if (blockIfReadOnly(state.access, 'create_journal_entry')) return {};
       const exists = state.noTradeDays.includes(date);
       const nextNoTradeDays = exists 
         ? state.noTradeDays.filter(d => d !== date)
@@ -697,6 +707,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       return { noTradeDays: nextNoTradeDays };
     }),
     toggleLockFY: (fy) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return state;
       const isLocked = state.lockedFYs.includes(fy);
       const nextLocked = isLocked 
         ? state.lockedFYs.filter(f => f !== fy)
@@ -711,6 +722,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       set((state) => {
       const match = fy.match(/FY (\d{4})/);
       if (!match) return {};
+      if (blockIfReadOnly(state.access, 'clear_fy_data')) return {};
       const startYear = parseInt(match[1], 10);
       const endYear = startYear + 1;
       const startStr = `${startYear}-04-01`;
@@ -738,7 +750,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       });
     },
 
-    setBaseCapital: (capital) => set(() => {
+    setBaseCapital: (capital) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       // Legacy compatibility
       localStorage.setItem('traders_diary_capital', capital.toString());
       return { baseCapital: capital };
@@ -749,7 +762,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     setTheme: () => set(() => ({ theme: 'dark' })),
 
     addTrade: (tradeData) => set((state) => {
-      if (tradeAllowance(state.access, state.trades, [tradeData])) return state;
+      const denied = tradeAllowance(state.access, state.trades, [tradeData]);
+      if (denied) { toast.error(denied); return {}; }
       const tradeFY = getFinancialYear(tradeData.date);
       if (state.lockedFYs.includes(tradeFY)) {
         toast.error(`Cannot add trade: The financial year "${tradeFY}" is locked. Unlock it in Profile settings.`);
@@ -895,6 +909,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     addSetup: (setup) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_strategies')) return {};
       const updatedSetups = [...state.setups, setup];
       localStorage.setItem(getScopedKey('traders_diary_setups'), JSON.stringify(updatedSetups));
       syncMetaToCloud('setups', updatedSetups);
@@ -902,6 +917,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editSetup: (oldName, updatedSetup) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_strategies')) return {};
       const updatedSetups = state.setups.map((s) => s.name === oldName ? updatedSetup : s);
       
       let tradesMigrated = false;
@@ -930,6 +946,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteSetup: (name) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_strategies')) return {};
       const updatedSetups = state.setups.filter((s) => s.name !== name);
       localStorage.setItem(getScopedKey('traders_diary_setups'), JSON.stringify(updatedSetups));
       syncMetaToCloud('setups', updatedSetups);
@@ -937,6 +954,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     addCapitalAdjustment: (adj) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const adjFY = getFinancialYear(adj.date);
       if (state.lockedFYs.includes(adjFY)) {
         toast.error(`Cannot add entry: The financial year "${adjFY}" is locked. Unlock it in Profile settings.`);
@@ -982,6 +1000,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteCapitalAdjustment: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const targetAdj = state.capitalAdjustments.find(a => a.id === id);
       if (targetAdj) {
         const oldFY = getFinancialYear(targetAdj.date);
@@ -1009,6 +1028,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editCapitalAdjustment: (id, notes) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const oldAdj = state.capitalAdjustments.find(a => a.id === id);
       if (oldAdj) {
         const oldFY = getFinancialYear(oldAdj.date);
@@ -1098,6 +1118,10 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       const token = Symbol();
       const isCurrent = () => pendingPull?.token === token && get().sessionUser?.id === userId;
 
+      // Read-only pulls hydrate memory without replacing persisted records or backfilling cloud keys.
+      const mayPersist = () => isCurrent() && !!get().access &&
+        canPerformAction(get().access, 'import_or_restore').allowed;
+
       const runPull = async (): Promise<boolean> => {
         try {
           // 1. Fetch from cloud
@@ -1118,7 +1142,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
           // Sync Trades: Cloud-first priority (Cloud updates local database)
           set({ trades: cloudTrades });
           try {
-            localStorage.setItem(`traders_diary_trades_${userId}`, JSON.stringify(cloudTrades));
+            if (mayPersist()) localStorage.setItem(`traders_diary_trades_${userId}`, JSON.stringify(cloudTrades));
           } catch {}
 
           // Helper function for metadata keys using cloud-first priority
@@ -1130,7 +1154,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
               // Cloud has data: use it to overwrite local data (priority)
               storeSetter(cloudVal);
               try {
-                localStorage.setItem(localKey, typeof cloudVal === 'string' ? cloudVal : JSON.stringify(cloudVal));
+                if (mayPersist()) localStorage.setItem(localKey, typeof cloudVal === 'string' ? cloudVal : JSON.stringify(cloudVal));
               } catch {}
             } else {
               // Cloud is empty/new: push local data to cloud if it has custom values
@@ -1150,13 +1174,13 @@ export const useTradeStore = create<TradeStore>((set, get) => {
                 (typeof localVal === 'object' && Object.keys(localVal).length === 0);
 
               if (localVal && !isLocalDefaultOrEmpty) {
-                await syncMetaToCloud(key, localVal, userId);
+                if (mayPersist()) await syncMetaToCloud(key, localVal, userId);
                 if (!isCurrent()) return;
                 storeSetter(localVal);
               } else {
                 storeSetter(defaultValue);
                 try {
-                  localStorage.setItem(localKey, JSON.stringify(defaultValue));
+                  if (mayPersist()) localStorage.setItem(localKey, JSON.stringify(defaultValue));
                 } catch {}
               }
             }
@@ -1215,7 +1239,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
           if (!isCurrent()) return false;
           // Mark the sync initialization as completed
           try {
-            localStorage.setItem(`traders_diary_cloud_synced_${userId}`, 'true');
+            if (mayPersist()) localStorage.setItem(`traders_diary_cloud_synced_${userId}`, 'true');
           } catch {}
 
           return true;
@@ -1231,6 +1255,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
     // Investments Action implementations
     addInvestment: (invData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_investments')) return {};
       const newInv: Investment = {
         ...invData,
         status: 'ACTIVE',
@@ -1243,6 +1268,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editInvestment: (id, invData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_investments')) return {};
       const updated = state.investments.map((i) => i.id === id ? { ...i, ...invData } : i);
       localStorage.setItem(getScopedKey('traders_diary_investments'), JSON.stringify(updated));
       syncMetaToCloud('investments', updated);
@@ -1250,6 +1276,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteInvestment: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_investments')) return {};
       const updated = state.investments.filter((i) => i.id !== id);
       localStorage.setItem(getScopedKey('traders_diary_investments'), JSON.stringify(updated));
       syncMetaToCloud('investments', updated);
@@ -1257,6 +1284,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     exitInvestment: (id, exitPrice, exitDate, exitNotes, exitQty) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_investments')) return {};
       const newExits: Investment[] = [];
       const updated = state.investments.map((i) => {
         if (i.id === id) {
@@ -1296,7 +1324,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       return { investments: finalInvestments };
     }),
 
-    updateInvestmentsList: (updatedList) => set(() => {
+    updateInvestmentsList: (updatedList) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_investments')) return {};
       localStorage.setItem(getScopedKey('traders_diary_investments'), JSON.stringify(updatedList));
       syncMetaToCloud('investments', updatedList);
       return { investments: updatedList };
@@ -1304,6 +1333,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
     syncAllInvestmentPrices: async () => {
       const state = get();
+      if (blockIfReadOnly(state.access, 'modify_investments')) return { updatedCount: 0, failedSymbols: [] };
       const activeInvs = state.investments.filter((i) => i.status === 'ACTIVE' || !i.status);
       if (activeInvs.length === 0) return { updatedCount: 0, failedSymbols: [] };
 
@@ -1396,6 +1426,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         })
       );
 
+      if (get().investments !== state.investments || get().sessionUser?.id !== state.sessionUser?.id ||
+          blockIfReadOnly(get().access, 'modify_investments')) return { updatedCount: 0, failedSymbols };
       if (updatedCount > 0) {
         set({ investments: updatedList });
         localStorage.setItem(getScopedKey('traders_diary_investments'), JSON.stringify(updatedList));
@@ -1499,6 +1531,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteDailyNote: (date) => set((state) => {
+      if (blockIfReadOnly(state.access, 'create_journal_entry')) return {};
       const updated = { ...state.dailyNotes };
       delete updated[date];
       localStorage.setItem(getScopedKey('traders_diary_daily_notes'), JSON.stringify(updated));
@@ -1507,6 +1540,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     saveWeeklyRetrospective: (weekId, notes) => set((state) => {
+      if (blockIfReadOnly(state.access, 'create_journal_entry')) return {};
       const updated = { ...state.weeklyRetrospectives, [weekId]: notes };
       localStorage.setItem(getScopedKey('traders_diary_weekly_retrospectives'), JSON.stringify(updated));
       syncMetaToCloud('weekly_retrospectives', updated);
@@ -1518,6 +1552,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         throw new Error('Overwriting bulkImportTrades requires confirmation phrase "DELETE MY DATA".');
       }
       set((state) => {
+      const guard = assertWriteAllowed(state.access, 'import_or_restore');
+      if (!guard.allowed) throw new Error(guard.reason);
       const denied = tradeAllowance(state.access, overwrite ? [] : state.trades, imported);
       if (denied) throw new Error(denied);
       const parsedTrades = imported.map((t, idx) => {
@@ -1587,6 +1623,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editBrokerAccount: (id, accountData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const updated = state.brokerAccounts.map((a) => a.id === id ? { ...a, ...accountData } : a);
       localStorage.setItem(getScopedKey('traders_diary_broker_accounts'), JSON.stringify(updated));
       syncMetaToCloud('broker_accounts', updated);
@@ -1597,6 +1634,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteBrokerAccount: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const updated = state.brokerAccounts.filter((a) => a.id !== id);
       localStorage.setItem(getScopedKey('traders_diary_broker_accounts'), JSON.stringify(updated));
       syncMetaToCloud('broker_accounts', updated);
@@ -1607,6 +1645,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     addBankAccount: (bank) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const newBank: BankAccount = {
         ...bank,
         id: `bank-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
@@ -1618,6 +1657,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editBankAccount: (id, bankData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const updated = state.bankAccounts.map((b) => b.id === id ? { ...b, ...bankData } : b);
       localStorage.setItem(getScopedKey('traders_diary_bank_accounts'), JSON.stringify(updated));
       syncMetaToCloud('bank_accounts', updated);
@@ -1625,6 +1665,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteBankAccount: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const updated = state.bankAccounts.filter((b) => b.id !== id);
       localStorage.setItem(getScopedKey('traders_diary_bank_accounts'), JSON.stringify(updated));
       syncMetaToCloud('bank_accounts', updated);
@@ -1632,6 +1673,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     addSubscriptionExpense: (expense) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const newExp: SubscriptionExpense = {
         ...expense,
         id: `exp-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
@@ -1686,6 +1728,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editSubscriptionExpense: (id, expenseData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const oldExp = state.subscriptionExpenses.find((e) => e.id === id);
       if (!oldExp) return {};
 
@@ -1746,6 +1789,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteSubscriptionExpense: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const updatedExpenses = state.subscriptionExpenses.filter((e) => e.id !== id);
       localStorage.setItem(getScopedKey('traders_diary_subscription_expenses'), JSON.stringify(updatedExpenses));
       syncMetaToCloud('subscription_expenses', updatedExpenses);
@@ -1767,13 +1811,15 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       };
     }),
 
-    updateBrokerCharges: (charges) => set(() => {
+    updateBrokerCharges: (charges) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       localStorage.setItem(getScopedKey('traders_diary_broker_charges'), JSON.stringify(charges));
       syncMetaToCloud('broker_charges', charges);
       return { brokerCharges: charges };
     }),
 
     addDirectBankTransaction: (tx) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const btxId = `btx-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
       const newTx: BankTransaction = {
         ...tx,
@@ -1812,6 +1858,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteDirectBankTransaction: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const oldTx = state.bankTransactions.find(t => t.id === id);
       if (!oldTx) return {};
 
@@ -1852,6 +1899,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     editDirectBankTransaction: (id, txData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       const oldTx = state.bankTransactions.find(t => t.id === id);
       if (!oldTx) return {};
 
@@ -1938,6 +1986,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     transferBankFunds: ({ fromBankId, toBankId, amount, date, time, notes }) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_ledger')) return {};
       if (!fromBankId || !toBankId || fromBankId === toBankId || amount <= 0) {
         return {};
       }
@@ -1995,6 +2044,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     addOrUpdateContractNote: (noteData) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_contract_notes')) return {};
       const totalCharges = Math.round(((noteData.brokerage || 0) + (noteData.taxes || 0)) * 100) / 100;
       const noteId = `cn-${noteData.date}-${noteData.brokerAccountId || noteData.broker}`;
       
@@ -2081,6 +2131,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     }),
 
     deleteContractNote: (id) => set((state) => {
+      if (blockIfReadOnly(state.access, 'modify_contract_notes')) return {};
       const targetNote = state.contractNotes.find(n => n.id === id);
       const updatedNotes = state.contractNotes.filter(n => n.id !== id);
       localStorage.setItem(getScopedKey('traders_diary_contract_notes'), JSON.stringify(updatedNotes));

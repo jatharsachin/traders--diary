@@ -99,7 +99,8 @@ describe('subscriptionEntitlements & finalized pricing rules', () => {
     expect(resolveAccountAccessState({ plan: 'pro', status: 'active', currentPeriodEnd: '2027-01-12T12:00:00Z' }, now)).toBe('SUBSCRIPTION_ACTIVE');
     expect(resolveAccountAccessState({ plan: 'pro', status: 'expired' }, now)).toBe('SUBSCRIPTION_EXPIRED');
     expect(resolveAccountAccessState({ plan: 'pro', status: 'active', isBlocked: true }, now)).toBe('SUSPENDED');
-    expect(resolveAccountAccessState({ plan: 'pro', status: 'active', isOwnerLifetime: true }, now)).toBe('COMPLIMENTARY_ACCESS');
+    expect(resolveAccountAccessState({ plan: 'pro', status: 'active', isOwnerLifetime: true }, now)).toBe('OWNER_LIFETIME');
+    expect(resolveAccountAccessState({ plan: 'pro', status: 'active', accessState: 'COMPLIMENTARY_ACCESS' }, now)).toBe('COMPLIMENTARY_ACCESS');
   });
 
   it('blocks trades in Read-Only mode unless commercial enforcement is disabled or personal mode is active', () => {

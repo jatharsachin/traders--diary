@@ -2,6 +2,7 @@ export type PlanTier = 'free' | 'pro';
 export type SubscriptionStatus = 'trialing' | 'active' | 'expired' | 'cancelled';
 
 export type AccountAccessState =
+  | 'OWNER_LIFETIME'
   | 'TRIAL_ACTIVE'
   | 'TRIAL_EXPIRED'
   | 'PAYMENT_PENDING'
@@ -26,7 +27,13 @@ export type SubscriptionAction =
   | 'import_broker_trades'
   | 'sync_broker_accounts'
   | 'generate_advanced_analytics'
-  | 'create_journal_entry';
+  | 'create_journal_entry'
+  | 'modify_ledger'
+  | 'modify_investments'
+  | 'modify_strategies'
+  | 'modify_contract_notes'
+  | 'import_or_restore'
+  | 'clear_fy_data';
 
 export interface ExpiryRestrictionsConfig {
   blockCreateTrade?: boolean;
@@ -254,7 +261,10 @@ export function resolveAccountAccessState(
 ): AccountAccessState {
   if (!sub) return 'TRIAL_EXPIRED';
   if (sub.isBlocked || sub.accessState === 'SUSPENDED') return 'SUSPENDED';
-  if (sub.isOwnerLifetime || sub.staff || sub.accessState === 'COMPLIMENTARY_ACCESS') {
+  if (sub.isOwnerLifetime || sub.staff || sub.accessState === 'OWNER_LIFETIME') {
+    return 'OWNER_LIFETIME';
+  }
+  if (sub.accessState === 'COMPLIMENTARY_ACCESS') {
     return 'COMPLIMENTARY_ACCESS';
   }
   if (sub.accessState === 'PAYMENT_PENDING') return 'PAYMENT_PENDING';
@@ -278,14 +288,22 @@ export function resolveAccountAccessState(
   return 'TRIAL_EXPIRED';
 }
 
+export const getAccessState = resolveAccountAccessState;
+
 export function isProEntitled(sub: SubscriptionSnapshot | null | undefined, nowMs: number = Date.now()): boolean {
   if (!sub || sub.personal) return false;
   const state = resolveAccountAccessState(sub, nowMs);
-  return state === 'TRIAL_ACTIVE' || state === 'SUBSCRIPTION_ACTIVE' || state === 'COMPLIMENTARY_ACCESS';
+  return (
+    state === 'OWNER_LIFETIME' ||
+    state === 'TRIAL_ACTIVE' ||
+    state === 'SUBSCRIPTION_ACTIVE' ||
+    state === 'COMPLIMENTARY_ACCESS'
+  );
 }
 
 export function isReadOnlyAccess(sub: SubscriptionSnapshot | null | undefined, nowMs: number = Date.now()): boolean {
   if (!sub || sub.personal) return false;
+  if (resolveAccountAccessState(sub, nowMs) === 'SUSPENDED') return true;
   if (sub.pricing?.enforcementEnabled === false) return false;
   const state = resolveAccountAccessState(sub, nowMs);
   return state === 'TRIAL_EXPIRED' || state === 'SUBSCRIPTION_EXPIRED' || state === 'PAYMENT_PENDING';
@@ -346,6 +364,7 @@ export function canPerformAction(
   }
 
   if (
+    state === 'OWNER_LIFETIME' ||
     state === 'TRIAL_ACTIVE' ||
     state === 'SUBSCRIPTION_ACTIVE' ||
     state === 'COMPLIMENTARY_ACCESS' ||
@@ -372,11 +391,19 @@ export function canPerformAction(
     state,
     reason:
       state === 'TRIAL_EXPIRED'
-        ? 'Your 30-day Free Trial has ended. Read-Only Mode is active — your data is safe. Upgrade to Quarterly Pro or Yearly Pro to continue adding or editing entries.'
+        ? 'Read-Only Mode: Your trial or subscription has ended. Your existing records are safe and available to view and export.'
         : state === 'PAYMENT_PENDING'
-          ? 'Payment verification is pending. Read-Only Mode is active until Razorpay confirms your payment.'
-          : 'Your Pro subscription has expired. Read-Only Mode is active — your historical trades remain safe. Renew to resume editing.',
+          ? 'Read-Only Mode: Payment verification is pending until Razorpay confirms your payment.'
+          : 'Read-Only Mode: Your trial or subscription has ended. Your existing records are safe and available to view and export.',
   };
+}
+
+export function assertWriteAllowed(
+  sub: SubscriptionSnapshot | null | undefined,
+  action: SubscriptionAction = 'edit_trade',
+  nowMs: number = Date.now()
+): { allowed: boolean; readOnly: boolean; state: AccountAccessState; reason?: string } {
+  return canPerformAction(sub, action, nowMs);
 }
 
 export function getPlanLimits(sub: SubscriptionSnapshot | null | undefined, nowMs: number = Date.now()) {
