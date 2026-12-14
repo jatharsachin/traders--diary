@@ -1,4 +1,6 @@
-import { Copy, Trash2 } from 'lucide-react';
+import { selectableRow, SelectionActions } from '../ui/SelectionActions';
+import { Copy } from 'lucide-react';
+import { useState } from 'react';
 import type { AdminInquiryRecord } from '../../utils/adminSaaS';
 import { toast } from '../../utils/toast';
 
@@ -9,6 +11,8 @@ interface AdminInquiriesTabProps {
 }
 
 export function AdminInquiriesTab({ inquiries, onChangeStatus, onDelete }: AdminInquiriesTabProps) {
+  const [selectedId, select] = useState<string | null>(null);
+  const picked = inquiries.find(item => item.id === selectedId);
   const handleCopyEmail = async (email: string) => {
     try {
       await navigator.clipboard.writeText(email);
@@ -25,6 +29,8 @@ export function AdminInquiriesTab({ inquiries, onChangeStatus, onDelete }: Admin
           No landing page inquiries yet.
         </div>
       ) : (
+        <>
+        <SelectionActions label={picked?.name || picked?.email} remove={() => picked && onDelete(picked)} />
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--muted)' }}>
@@ -38,7 +44,7 @@ export function AdminInquiriesTab({ inquiries, onChangeStatus, onDelete }: Admin
           </thead>
           <tbody>
             {inquiries.map((inq) => (
-              <tr key={inq.id} style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr key={inq.id} {...selectableRow(inq.id, selectedId, select)} style={{ borderBottom: '1px solid var(--border)' }}>
                 <td className="tdp-mono" style={{ padding: '9px 8px', fontSize: '0.75rem', color: 'var(--muted)' }}>
                   {inq.createdAt.slice(0, 10)}
                 </td>
@@ -84,15 +90,13 @@ export function AdminInquiriesTab({ inquiries, onChangeStatus, onDelete }: Admin
                         Mark Resolved
                       </button>
                     )}
-                    <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '4px 8px', color: 'var(--loss)' }} onClick={() => onDelete(inq)}>
-                      <Trash2 size={12} />
-                    </button>
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </>
       )}
     </div>
   );

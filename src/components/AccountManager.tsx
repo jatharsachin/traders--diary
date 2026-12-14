@@ -1,11 +1,13 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
+import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { exitDialog, slideSelection } from '../utils/motion';
 import { formatLocalYYYYMMDD } from '../utils/fyHelper';
 import React, { useState } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { 
-  Plus, Edit2, Trash, Briefcase, BarChart2, ArrowUpRight,
-  Save, Eye, EyeOff
+  Plus, Briefcase, BarChart2, ArrowUpRight,
+  Save
 } from 'lucide-react';
 import logoImg from '../assets/tradediary_logo.webp';
 import { brokerOption, BROKER_LOGOS } from '../utils/brandLogos';
@@ -27,9 +29,14 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     deleteInvestment,
     exitInvestment,
     isPnlVisible,
-    togglePnlVisibility,
     brokerAccounts
   } = useTradeStore();
+
+  const canWrite = () => {
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_investments');
+    if (!guard.allowed) toast.error(guard.reason || 'Read-Only Mode');
+    return guard.allowed;
+  };
 
   // Investment Form States
   const [isInvFormOpen, setIsInvFormOpen] = useState(false);
@@ -41,7 +48,9 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
   const [invCurrentPrice, setInvCurrentPrice] = useState('');
   const [invDate, setInvDate] = useState('');
   const [invNotes, setInvNotes] = useState('');
-  const [invBroker, setInvBroker] = useState('Other');
+  const [accountChoice, setAccountChoice] = useState('');
+  const original = investments.find(i => i.id === editInvId);
+  const originalName = brokerAccounts.find(a => a.id === original?.brokerAccountId)?.accountName || original?.broker || 'External';
 
   // Exit Asset form states
   const [isExitFormOpen, setIsExitFormOpen] = useState(false);
@@ -92,8 +101,10 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
   const activeInvestments = filteredInvestments.filter(inv => inv.status !== 'EXITED');
   const exitedInvestments = filteredInvestments.filter(inv => inv.status === 'EXITED');
 
+  const [pickedId, pick] = useState<string | null>(null);
+  const picked = (ledgerSubTab === 'active' ? activeInvestments : exitedInvestments).find(i => i.id === pickedId);
   const totalInvInvested = activeInvestments.reduce((acc, inv) => acc + (inv.buyPrice * inv.qty), 0);
-  const totalInvCurrent = activeInvestments.reduce((acc, inv) => acc + (inv.currentPrice * inv.qty), 0);
+  const totalInvCurrent = activeInvestments.reduce((acc, inv) => acc + ((inv.currentPrice ?? inv.buyPrice) * inv.qty), 0);
   const activeReturns = totalInvCurrent - totalInvInvested;
   
   const realizedInvReturns = exitedInvestments.reduce((acc, inv) => acc + (((inv.exitPrice || 0) - inv.buyPrice) * inv.qty), 0);
@@ -105,15 +116,20 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
   // Handlers: Investments form
   const handleAddOrEditInvestment = (e: React.FormEvent) => {
     e.preventDefault();
-    const qty = parseInt(invQty);
+    if (!canWrite()) return;
+    const qty = Number(invQty);
     const buyPrice = parseFloat(invBuyPrice);
-    const currentPrice = parseFloat(invCurrentPrice) || buyPrice;
+    const currentPrice = invCurrentPrice.trim() ? Number(invCurrentPrice) : buyPrice;
+    if (!Number.isFinite(currentPrice) || currentPrice < 0) {
+      toast.warning('Current price cannot be negative.');
+      return;
+    }
     
     if (!invSymbol.trim()) {
       toast.warning('Please enter an asset symbol.');
       return;
     }
-    if (isNaN(qty) || qty <= 0) {
+    if (!Number.isInteger(qty) || qty <= 0) {
       toast.warning('Quantity must be greater than zero.');
       return;
     }
@@ -122,11 +138,17 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
       return;
     }
 
-    const targetAcc = brokerAccounts.find(a => 
-      (activeAccountId && activeAccountId !== 'Combined' && activeAccountId.split(',').includes(a.id)) ||
-      (a.broker && a.broker.toLowerCase() === invBroker.toLowerCase())
-    );
-    const brokerAccId = targetAcc ? targetAcc.id : (activeAccountId && !activeAccountId.includes(',') && activeAccountId !== 'Combined' ? activeAccountId : undefined);
+    const existing = useTradeStore.getState().investments.find(inv => inv.id === editInvId);
+    const targetAcc = brokerAccounts.find(a => a.id === accountChoice);
+    if (!accountChoice || (!targetAcc && !['external', 'original'].includes(accountChoice))) {
+      toast.warning('Select a broker account or Other / External.');
+      return;
+    }
+    if (editInvId && (!existing || existing.status === 'EXITED')) {
+      toast.warning('This holding is no longer active.');
+      return;
+    }
+    const keepOriginal = accountChoice === 'original';
 
     const payload = {
       type: invType,
@@ -137,8 +159,8 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
       date: invDate || formatLocalYYYYMMDD(),
       notes: invNotes.trim(),
       status: 'ACTIVE' as const,
-      broker: invBroker as any,
-      brokerAccountId: brokerAccId
+      broker: keepOriginal ? existing?.broker : targetAcc?.broker ?? ('Other' as const),
+      brokerAccountId: keepOriginal ? existing?.brokerAccountId : targetAcc?.id
     };
 
     if (editInvId) {
@@ -157,14 +179,15 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     setInvSymbol(inv.symbol);
     setInvQty(inv.qty.toString());
     setInvBuyPrice(inv.buyPrice.toString());
-    setInvCurrentPrice(inv.currentPrice.toString());
+    setInvCurrentPrice((inv.currentPrice ?? inv.buyPrice).toString());
     setInvDate(inv.date);
     setInvNotes(inv.notes || '');
-    setInvBroker(inv.broker || 'Other');
+    setAccountChoice('original');
     setIsInvFormOpen(true);
   };
 
   const handleDeleteInvClick = (id: string) => {
+    if (!canWrite()) return;
     if (window.confirm('Are you sure you want to permanently delete this investment log?')) {
       deleteInvestment(id);
       toast.info('Record deleted.');
@@ -175,7 +198,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     setExitInvId(inv.id);
     setExitInv(inv);
     setExitQty(inv.qty.toString());
-    setExitPrice(inv.currentPrice.toString());
+    setExitPrice((inv.currentPrice ?? inv.buyPrice).toString());
     setExitDate(formatLocalYYYYMMDD());
     setExitNotes('');
     setIsExitFormOpen(true);
@@ -183,16 +206,26 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
 
   const handleExitSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canWrite()) return;
     if (!exitInvId || !exitInv) return;
 
+    const current = useTradeStore.getState().investments.find(inv => inv.id === exitInvId);
+    if (!current || current.status === 'EXITED' || current.qty !== exitInv.qty || current.date !== exitInv.date) {
+      toast.warning('Holding changed. Reopen the exit form.');
+      return;
+    }
     const parsedPrice = parseFloat(exitPrice);
-    const parsedQty = parseInt(exitQty);
+    const parsedQty = Number(exitQty);
+    if (exitDate && exitDate < exitInv.date) {
+      toast.warning('Exit date cannot be before purchase.');
+      return;
+    }
     
     if (isNaN(parsedPrice) || parsedPrice <= 0) {
       toast.warning('Please enter a valid exit price.');
       return;
     }
-    if (isNaN(parsedQty) || parsedQty <= 0 || parsedQty > exitInv.qty) {
+    if (!Number.isInteger(parsedQty) || parsedQty <= 0 || parsedQty > exitInv.qty) {
       toast.warning(`Please enter a valid quantity between 1 and ${exitInv.qty}.`);
       return;
     }
@@ -214,7 +247,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     setInvCurrentPrice('');
     setInvDate('');
     setInvNotes('');
-    setInvBroker('Other');
+    setAccountChoice('');
     setIsInvFormOpen(false);
   };
 
@@ -228,17 +261,20 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     setIsExitFormOpen(false);
   };
 
+  const signedReturn = (value: number) => isPnlVisible
+    ? value.toLocaleString('en-IN', {style:'currency', currency:'INR', signDisplay:'exceptZero'})
+    : '••••';
   const pieChartData = [
     { name: 'Trading Cash', value: Math.max(0, currentCapital), color: 'var(--profit)' },
-    { name: 'ETFs', value: activeInvestments.filter(i => i.type === 'ETF').reduce((acc, i) => acc + (i.currentPrice * i.qty), 0), color: '#007aff' },
-    { name: 'Bonds', value: activeInvestments.filter(i => i.type === 'BOND').reduce((acc, i) => acc + (i.currentPrice * i.qty), 0), color: '#8b5cf6' },
-    { name: 'Stocks', value: activeInvestments.filter(i => i.type === 'EQUITY').reduce((acc, i) => acc + (i.currentPrice * i.qty), 0), color: '#ff9500' }
+    { name: 'ETFs', value: activeInvestments.filter(i => i.type === 'ETF').reduce((acc, i) => acc + ((i.currentPrice ?? i.buyPrice) * i.qty), 0), color: '#007aff' },
+    { name: 'Bonds', value: activeInvestments.filter(i => i.type === 'BOND').reduce((acc, i) => acc + ((i.currentPrice ?? i.buyPrice) * i.qty), 0), color: '#8b5cf6' },
+    { name: 'Stocks', value: activeInvestments.filter(i => i.type === 'EQUITY').reduce((acc, i) => acc + ((i.currentPrice ?? i.buyPrice) * i.qty), 0), color: '#ff9500' }
   ].filter(item => item.value > 0);
 
   const totalAllocationWealth = pieChartData.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="animate-tab-panel grid-2col-12-2" style={{ alignItems: 'start', gap: '14px' }}>
+    <div className="animate-tab-panel grid-2col-12-2 investment-layout" style={{ alignItems: 'start', gap: '14px' }}>
       
       {/* Left Column: Wealth Metrics, Allocation Pie Chart & Calculators */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -308,7 +344,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                       <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value: any) => `₹${Number(value).toLocaleString('en-IN')}`} />
+                  {isPnlVisible && <Tooltip formatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} />}
                   <Legend iconSize={7} iconType="circle" wrapperStyle={{ fontSize: '0.7rem' }} />
                 </PieChart>
               </ResponsiveContainer>
@@ -377,10 +413,12 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" style={{ fontSize: '0.75rem' }}>Broker / Account</label>
-                  <select value={invBroker} onChange={(e) => setInvBroker(e.target.value)} className="form-input" style={{ height: '32px', padding: '0 8px' }}>
-                    <option value="Other">Other / External</option>
+                  <select required value={accountChoice} onChange={(e) => setAccountChoice(e.target.value)} className="form-input" style={{ height: '32px', padding: '0 8px' }}>
+                    <option value="" disabled>Select account</option>
+                    {editInvId && <option value="original">Keep current account · {originalName}</option>}
+                    <option value="external">Other / External</option>
                     {brokerAccounts.map((acc) => (
-                      <option key={acc.id} value={acc.broker} {...brokerOption(acc.broker)}>
+                      <option key={acc.id} value={acc.id} {...brokerOption(acc.broker)}>
                         {acc.broker} ({acc.accountName})
                       </option>
                     ))}
@@ -438,16 +476,8 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
             </h3>
             {!isInvFormOpen && (
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ padding: '6px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                  onClick={togglePnlVisibility}
-                  title={isPnlVisible ? "Hide P&L balances" : "Show P&L balances"}
-                >
-                  {isPnlVisible ? <EyeOff size={13} /> : <Eye size={13} />}
-                </button>
-                <button className="btn btn-primary" style={{ padding: '6px 10px', fontSize: '0.75rem' }} onClick={() => { setInvDate(formatLocalYYYYMMDD()); setIsInvFormOpen(true); }}>
+                <button className="btn btn-primary" style={{ padding: '6px 10px', fontSize: '0.75rem' }} onClick={() => { setAccountChoice(brokerAccounts.find(a => a.id === activeAccountId)?.id || '');
+                  setInvDate(formatLocalYYYYMMDD()); setIsInvFormOpen(true); }}>
                   <Plus size={11} />
                   <span>Log Purchase</span>
                 </button>
@@ -457,14 +487,20 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
 
           {/* Subtabs active vs closed */}
           <div style={{ display: 'flex', gap: '14px', borderBottom: '1px solid var(--border-color)', marginBottom: '16px' }}>
-            <button ref={ledgerSubTab === 'active' ? slideSelection : undefined} data-slide="line" onClick={() => setLedgerSubTab('active')} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'active' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
+            <button ref={ledgerSubTab === 'active' ? slideSelection : undefined} data-slide="line" onClick={() => {pick(null); setLedgerSubTab('active');}} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'active' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'active' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
               Active Holdings ({activeInvestments.length})
             </button>
-            <button ref={ledgerSubTab === 'exited' ? slideSelection : undefined} data-slide="line" onClick={() => setLedgerSubTab('exited')} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'exited' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'exited' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
+            <button ref={ledgerSubTab === 'exited' ? slideSelection : undefined} data-slide="line" onClick={() => {pick(null); setLedgerSubTab('exited');}} style={{ background: 'none', border: 'none', padding: '6px 2px', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', color: ledgerSubTab === 'exited' ? 'var(--primary)' : 'var(--text-dim)', borderBottom: ledgerSubTab === 'exited' ? '2px solid var(--primary)' : '2px solid transparent', outline: 'none' }}>
               Closed Portfolio ({exitedInvestments.length})
             </button>
           </div>
 
+          <SelectionActions label={picked ? [picked.symbol, picked.date, brokerAccounts.find(a => a.id === picked.brokerAccountId)?.accountName, picked.qty + ' units'].filter(Boolean).join(' · ') : undefined}
+            hint="Select a holding" edit={ledgerSubTab === 'active' ? () => picked && handleEditInvClick(picked) : undefined}
+            remove={() => picked && handleDeleteInvClick(picked.id)}>
+            {ledgerSubTab === 'active' && <button type="button" className="btn btn-secondary" disabled={!picked}
+              onClick={() => picked && handleExitInvClick(picked)}><ArrowUpRight size={14}/>Exit</button>}
+          </SelectionActions>
           {ledgerSubTab === 'active' ? (
             <>
               {/* Active metrics */}
@@ -479,8 +515,8 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                 </div>
                 <div style={{ background: 'rgba(255, 255, 255, 0.01)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '8px 12px' }}>
                   <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)' }}>Returns / ROI</div>
-                  <strong style={{ fontSize: '0.9rem', fontFamily: 'var(--font-mono)', color: activeReturns >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                    {activeReturns >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(activeReturns).toLocaleString('en-IN') : '••••'} ({totalInvReturnsPct.toFixed(1)}%)
+                  <strong style={{ fontSize: '0.9rem', fontFamily: 'var(--font-mono)', color: !isPnlVisible ? 'var(--text-dim)' : activeReturns >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                    {signedReturn(activeReturns)} {isPnlVisible && `(${totalInvReturnsPct.toFixed(1)}%)`}
                   </strong>
                 </div>
               </div>
@@ -499,12 +535,11 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                         <th style={{ padding: '6px', textAlign: 'right' }}>Buy Avg</th>
                         <th style={{ padding: '6px', textAlign: 'right' }}>LTP</th>
                         <th style={{ padding: '6px', textAlign: 'right' }}>Unrealized P&L</th>
-                        <th style={{ padding: '6px', textAlign: 'center' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {activeInvestments.map((inv) => {
-                        const displayLtp = inv.currentPrice;
+                        const displayLtp = inv.currentPrice ?? inv.buyPrice;
                         const cost = inv.buyPrice * inv.qty;
                         const currentVal = displayLtp * inv.qty;
                         const gain = currentVal - cost;
@@ -512,7 +547,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                         const acc = brokerAccounts.find(a => a.id === inv.brokerAccountId);
                         const brokerName = inv.broker || 'Other';
                         return (
-                          <tr key={inv.id} className="table-row" style={{ borderBottom: '1px solid var(--border-color)' }}>
+                          <tr key={inv.id} {...selectableRow(inv.id, pickedId, pick)} className="table-row" style={{ borderBottom: '1px solid var(--border-color)' }}>
                             <td style={{ padding: '8px 6px', fontWeight: 600, color: 'var(--text-main)' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                 <span>{inv.symbol}</span>
@@ -529,7 +564,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                                   Manual
                                 </span>
                               </div>
-                              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', fontWeight: 400 }}>{inv.date}</span>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 400 }}>{inv.date}</span>
                             </td>
                             <td style={{ padding: '8px 6px' }}>
                               <span className="badge badge-neutral" style={{ fontSize: '0.58rem', padding: '2px 4px' }}>{inv.type}</span>
@@ -549,19 +584,9 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                             <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
                               {isPnlVisible ? `₹${displayLtp.toLocaleString('en-IN')}` : '••••'}
                             </td>
-                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: gain >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                              <div>{gain >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(gain).toLocaleString('en-IN') : '••••'}</div>
-                              <span style={{ fontSize: '0.62rem' }}>({gainPct.toFixed(1)}%)</span>
-                            </td>
-                            <td style={{ padding: '8px 6px', textAlign: 'center' }}>
-                              <div style={{ display: 'flex', gap: '4px', justifyContent: 'center' }}>
-                                <button className="btn btn-secondary" style={{ padding: '3px 5px', color: 'var(--primary)', height: '24px' }} onClick={() => handleExitInvClick(inv)} title="Exit holdings">
-                                  <ArrowUpRight size={10} />
-                                  <span style={{ fontSize: '0.62rem', marginLeft: '2px' }}>Exit</span>
-                                </button>
-                                <button className="btn btn-secondary" style={{ padding: '3px 5px', height: '24px' }} onClick={() => handleEditInvClick(inv)}><Edit2 size={10} /></button>
-                                <button className="btn btn-danger" style={{ padding: '3px 5px', height: '24px' }} onClick={() => handleDeleteInvClick(inv.id)}><Trash size={10} /></button>
-                              </div>
+                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: !isPnlVisible ? 'var(--text-dim)' : gain >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                              <div>{signedReturn(gain)}</div>
+                              {isPnlVisible && <span style={{ fontSize: '0.74rem' }}>({gainPct.toFixed(1)}%)</span>}
                             </td>
                           </tr>
                         );
@@ -581,8 +606,8 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                 </div>
                 <div style={{ background: 'rgba(255, 255, 255, 0.01)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '8px 12px' }}>
                   <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)' }}>Realized Returns</div>
-                  <strong style={{ fontSize: '0.9rem', fontFamily: 'var(--font-mono)', color: realizedInvReturns >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                    {realizedInvReturns >= 0 ? '+' : ''}₹{isPnlVisible ? Math.round(realizedInvReturns).toLocaleString('en-IN') : '••••'}
+                  <strong style={{ fontSize: '0.9rem', fontFamily: 'var(--font-mono)', color: !isPnlVisible ? 'var(--text-dim)' : realizedInvReturns >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                    {signedReturn(realizedInvReturns)}
                   </strong>
                 </div>
               </div>
@@ -601,7 +626,6 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                         <th style={{ padding: '6px', textAlign: 'right' }}>Cost Avg</th>
                         <th style={{ padding: '6px', textAlign: 'right' }}>Exit Avg</th>
                         <th style={{ padding: '6px', textAlign: 'right' }}>Realized Return</th>
-                        <th style={{ padding: '6px', textAlign: 'center' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -613,10 +637,10 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                         const acc = brokerAccounts.find(a => a.id === inv.brokerAccountId);
                         const brokerName = inv.broker || 'Other';
                         return (
-                          <tr key={inv.id} className="table-row" style={{ borderBottom: '1px solid var(--border-color)' }}>
+                          <tr key={inv.id} {...selectableRow(inv.id, pickedId, pick)} className="table-row" style={{ borderBottom: '1px solid var(--border-color)' }}>
                             <td style={{ padding: '8px 6px', fontWeight: 600, color: 'var(--text-main)' }}>
                               <div>{inv.symbol}</div>
-                              <span style={{ fontSize: '0.62rem', color: 'var(--text-dim)', fontWeight: 400 }}>Exit: {inv.exitDate || inv.date}</span>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 400 }}>Exit: {inv.exitDate || inv.date}</span>
                             </td>
                             <td style={{ padding: '8px 6px' }}>
                               <span className="badge badge-neutral" style={{ fontSize: '0.58rem', padding: '2px 4px' }}>{inv.type}</span>
@@ -632,14 +656,11 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
                               </span>
                             </td>
                             <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{inv.qty}</td>
-                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>₹{inv.buyPrice.toLocaleString('en-IN')}</td>
-                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>₹{(inv.exitPrice || 0).toLocaleString('en-IN')}</td>
-                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: gain >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                              <div>{gain >= 0 ? '+' : ''}₹{Math.round(gain).toLocaleString('en-IN')}</div>
-                              <span style={{ fontSize: '0.62rem' }}>({gainPct.toFixed(1)}%)</span>
-                            </td>
-                            <td style={{ padding: '8px 6px', textAlign: 'center' }}>
-                              <button className="btn btn-danger" style={{ padding: '3px 5px', height: '24px' }} onClick={() => handleDeleteInvClick(inv.id)}><Trash size={10} /></button>
+                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{isPnlVisible ? `₹${inv.buyPrice.toLocaleString('en-IN')}` : '••••'}</td>
+                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}>{isPnlVisible ? `₹${(inv.exitPrice || 0).toLocaleString('en-IN')}` : '••••'}</td>
+                            <td style={{ padding: '8px 6px', textAlign: 'right', fontFamily: 'var(--font-mono)', color: !isPnlVisible ? 'var(--text-dim)' : gain >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
+                              <div>{signedReturn(gain)}</div>
+                              {isPnlVisible && <span style={{ fontSize: '0.74rem' }}>({gainPct.toFixed(1)}%)</span>}
                             </td>
                           </tr>
                         );

@@ -23,7 +23,7 @@ import { AccountFilterDropdown } from './components/AccountFilterDropdown';
 import { Modal } from './components/ui';
 import { 
   Plus, LayoutDashboard, Calendar, History, Compass, Receipt, Briefcase, Bell, LogOut, Percent, 
-  BookOpen, BookOpenCheck, Menu, HelpCircle, NotebookPen,
+  BookOpen, BookOpenCheck, Menu, Eye, EyeOff, HelpCircle, NotebookPen,
   BookOpenText, ListOrdered, Target, Calculator, LifeBuoy, Wallet, ChartPie, CalendarDays, X, TrendingUp, TrendingDown, FileText, ShieldCheck, Megaphone, Crown
 } from 'lucide-react';
 import { verifyServerEntitlement } from './utils/serverEntitlement';
@@ -145,7 +145,8 @@ export default function App() {
   const navigate = useNavigate();
   const normalizedPath = location.pathname.replace(/\/+$/, '') || '/dashboard';
   useEffect(installMotion, []);
-  const activeTab: Tab = PATH_TO_TAB[normalizedPath] || 'dashboard';
+  const activeTab: Tab = normalizedPath === '/daily-notes' ? 'mistakes' : PATH_TO_TAB[normalizedPath] || 'dashboard';
+  const showSegment = activeTab === 'dashboard' || activeTab === 'logs';
   const setActiveTab = (tab: Tab) => {
     const target = TAB_TO_PATH[tab] || '/dashboard';
     if (location.pathname !== target) {
@@ -1876,7 +1877,7 @@ export default function App() {
             </button>
 
             {/* Account & Financial Year Selectors */}
-            <div className="header-filters" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="header-filters" data-segment={showSegment} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               {/* Account Dropdown */}
               {/* Account Dropdown with Checkbox Ticks */}
               <AccountFilterDropdown 
@@ -1887,6 +1888,7 @@ export default function App() {
 
               {/* Financial Year Select */}
               <select
+                aria-label="Financial year"
                 value={selectedFY}
                 onChange={(e) => setSelectedFY(e.target.value)}
                 style={{
@@ -1906,8 +1908,7 @@ export default function App() {
                 {yearOptions}
               </select>
 
-              {/* Segment Filter Select */}
-              <select
+              {showSegment && <select
                 value={selectedSegment}
                 onChange={(e) => setSelectedSegment(e.target.value)}
                 aria-label="Filter by Segment"
@@ -1932,11 +1933,17 @@ export default function App() {
                 <option value="Equity">Equity</option>
                 <option value="Commodity">Commodity</option>
                 <option value="Currency">Currency</option>
-              </select>
+              </select>}
             </div>
 
             {/* Right controls: Wealth, Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
             <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              <button type="button" className="btn btn-secondary icon-action privacy-toggle"
+                aria-label={isPnlVisible ? 'Hide P&L' : 'Show P&L'}
+                title={isPnlVisible ? 'Hide P&L' : 'Show P&L'}
+                onClick={togglePnlVisibility}>
+                {isPnlVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
               <ThemeSwitch />
               {/* Capital & Total Wealth pills (visible >= 640px; also in Status popover < 1280px) */}
               {(() => {
@@ -2376,7 +2383,7 @@ export default function App() {
               if (!reminder.showReminder && !showTrialCountdown) return null;
               const bannerText = reminder.showReminder ? reminder.message : reminder.countdownLabel;
               return (
-                <div
+                <div className="renewal-strip"
                   style={{
                     marginBottom: '12px',
                     padding: '10px 14px',

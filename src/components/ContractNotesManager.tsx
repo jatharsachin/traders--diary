@@ -1,3 +1,4 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
 import { exitDialog, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -5,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Broker } from '../types';
 import { 
-  FileSpreadsheet, Edit2, Trash2, CheckCircle, 
+  FileSpreadsheet, CheckCircle,
   Receipt, Search, Plus, X, Check, CalendarDays, Landmark, Coins
 } from 'lucide-react';
 import { BrokerBadge } from './BrokerBadge';
@@ -331,7 +332,8 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
   const totalFYBrokerage = dailyBreakdownList.reduce((acc, d) => acc + d.brokerage, 0);
   const totalFYTaxes = dailyBreakdownList.reduce((acc, d) => acc + d.taxes, 0);
   const totalFYCharges = dailyBreakdownList.reduce((acc, d) => acc + d.totalCharges, 0);
-
+  const [pickedId, pick] = useState<string | null>(null);
+  const picked = filteredBreakdownList.find(item => item.id === pickedId);
   return (
     <div className="tab-pane" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       
@@ -515,7 +517,11 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
           </div>
         </div>
 
-        {/* Breakdown Table */}
+        <SelectionActions label={picked && picked.date + ' · ' + picked.accountName}
+          editText={picked && !picked.isReconciled ? 'Reconcile' : 'Edit'}
+          edit={() => picked && handleOpenEditRow(picked)}
+          deleteText="Reset charges" disableDelete={!picked?.isReconciled}
+          remove={() => picked && handleDeleteNote(picked.noteId || picked.id, picked.date, picked.accountName)} />
         <div style={{ overflowX: 'auto' }}>
           <table className="table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
             <thead>
@@ -529,13 +535,12 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
                 <th style={{ padding: '10px 12px', textAlign: 'right' }}>Total Charges</th>
                 <th style={{ padding: '10px 12px', textAlign: 'right' }}>Net Realized P&L</th>
                 <th style={{ padding: '10px 12px', textAlign: 'center' }}>Status</th>
-                <th style={{ padding: '10px 12px', textAlign: 'center' }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {filteredBreakdownList.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-dim)', fontSize: '0.82rem' }}>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-dim)', fontSize: '0.82rem' }}>
                     No trading activity or contract notes found for {selectedFY}.
                   </td>
                 </tr>
@@ -543,7 +548,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
                 filteredBreakdownList.map((item) => {
                   return (
                     <tr 
-                      key={item.id}
+                      key={item.id} {...selectableRow(item.id, pickedId, pick)}
                       style={{ 
                         borderBottom: '1px solid var(--border-color)',
                         transition: 'background 0.15s ease'
@@ -600,47 +605,6 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
                             ⚡ Pending
                           </span>
                         )}
-                      </td>
-                      <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                          <button
-                            onClick={() => handleOpenEditRow(item)}
-                            className={item.isReconciled ? "btn btn-secondary" : "btn btn-primary"}
-                            style={{ 
-                              padding: '4px 10px', 
-                              fontSize: '0.72rem', 
-                              fontWeight: 650,
-                              borderRadius: '6px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px'
-                            }}
-                            title={item.isReconciled ? "Edit Contract Note" : "Enter Contract Note"}
-                          >
-                            <Edit2 size={12} />
-                            <span>{item.isReconciled ? 'Edit' : 'Reconcile'}</span>
-                          </button>
-                          {item.isReconciled && (
-                            <button
-                              onClick={() => handleDeleteNote(item.noteId || item.id, item.date, item.accountName)}
-                              style={{ 
-                                background: 'rgba(239, 68, 68, 0.08)', 
-                                border: '1px solid rgba(239, 68, 68, 0.2)', 
-                                color: 'var(--color-loss)', 
-                                borderRadius: '6px', 
-                                padding: '4px 8px', 
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '0.72rem'
-                              }}
-                              title="Reset to default estimated charges"
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          )}
-                        </div>
                       </td>
                     </tr>
                   );

@@ -128,8 +128,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   const [subBrokerAccId, setSubBrokerAccId] = useState('');
   const [subBankAccId, setSubBankAccId] = useState('');
   const [subNotes, setSubNotes] = useState('');
-  const [selectedBankTxId, setSelectedBankTxId] = useState<string | null>(null);
-  const [selectedSubId, setSelectedSubId] = useState<string | null>(null);
+  const [bankPick, setSelectedBankTxId] = useState<string | null>(null);
+  const [subPick, setSelectedSubId] = useState<string | null>(null);
 
   type SubSortField = 'date' | 'name' | 'frequency' | 'paidSource' | 'amount' | 'notes';
   type SortDirection = 'asc' | 'desc';
@@ -530,6 +530,9 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
     bankSummary.startingBalance
   );
 
+  const selectedBankTxId = activeBankTxList.some(({tx}) => tx.id === bankPick) ? bankPick : null;
+  const selectedSubId = activeSubscriptionExpenses.some(s => s.id === subPick) ? subPick : null;
+
   // Form submit handlers
   const handleAddAdjustmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -761,7 +764,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             }}
           >
             <Layers size={14} color={activeLedgerTab === 'broker' ? '#fff' : 'var(--primary)'} />
-            <span>Broker Ledger</span>
+            <span className="ledger-full">Broker Ledger</span><span className="ledger-short">Broker</span>
           </button>
           
           <button 
@@ -780,7 +783,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             }}
           >
             <CreditCard size={14} color={activeLedgerTab === 'bank' ? '#fff' : 'var(--color-win)'} />
-            <span>Bank Ledger</span>
+            <span className="ledger-full">Bank Ledger</span><span className="ledger-short">Bank</span>
           </button>
 
           <button 
@@ -799,7 +802,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             }}
           >
             <Receipt size={14} color={activeLedgerTab === 'subscriptions' ? '#fff' : '#f59e0b'} />
-            <span>Subscriptions & Expenses</span>
+            <span className="ledger-full">Subscriptions & Expenses</span><span className="ledger-short">Expenses</span>
           </button>
         </div>
 
@@ -935,7 +938,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', background: 'var(--surface-subtle)', padding: '8px 12px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
                   <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                     {selectedRowId ? (() => {
-                      const selectedItem = detailedLedger.find(item => item.id === selectedRowId);
+                      const selectedItem = filteredLedgerItems.find(item => item.id === selectedRowId);
                       if (selectedItem?.isInvestment) {
                         return 'Selected: Investment Log entry (Read-Only in Ledger)';
                       }
@@ -946,7 +949,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                     })() : '💡 Click on any entry row in the ledger below to select it.'}
                   </span>
                   {selectedRowId && (() => {
-                    const selectedItem = detailedLedger.find(item => item.id === selectedRowId);
+                    const selectedItem = filteredLedgerItems.find(item => item.id === selectedRowId);
                     if (selectedItem?.isAdjustment && !selectedItem?.isInvestment) {
                       return (
                         <button
@@ -977,7 +980,6 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                       <th style={{ padding: '8px', textAlign: 'right' }}>Debit (₹)</th>
                       <th style={{ padding: '8px', textAlign: 'right' }}>Credit (₹)</th>
                       <th style={{ padding: '8px', textAlign: 'right' }}>Balance (₹)</th>
-                      <th style={{ padding: '8px', textAlign: 'center', width: '60px' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -990,13 +992,11 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                       <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                         {isPnlVisible ? formatCurrency(startingBalanceOfMonth) : '••••'}
                       </td>
-                      <td style={{ padding: '8px', textAlign: 'right' }}>-</td>
                     </tr>
                     {(() => {
                       let runningBal = startingBalanceOfMonth;
                       return filteredLedgerItems.map((item) => {
                         runningBal += item.netPnL;
-                        const isAdjustment = item.isAdjustment;
                         return (
                           <tr 
                             key={item.id} 
@@ -1069,33 +1069,6 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                             </td>
                             <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600, color: runningBal >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontFamily: 'var(--font-mono)' }}>
                               {isPnlVisible ? formatCurrency(runningBal) : '••••'}
-                            </td>
-                            <td style={{ padding: '8px', textAlign: 'center' }}>
-                              {isAdjustment && !item.isInvestment && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (confirm('Delete this adjustment entry? This will reverse double-entry bank balances!')) {
-                                      deleteCapitalAdjustment(item.id);
-                                    }
-                                  }}
-                                  style={{
-                                    border: 'none',
-                                    background: 'transparent',
-                                    color: 'var(--color-loss)',
-                                    cursor: 'pointer',
-                                    padding: '4px',
-                                    borderRadius: '4px',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                  }}
-                                  title="Delete Adjustment"
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              )}
                             </td>
                           </tr>
                         );

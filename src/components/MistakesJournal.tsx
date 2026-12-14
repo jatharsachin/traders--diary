@@ -1,3 +1,4 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
 import { slideSelection } from '../utils/motion';
 import { useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
@@ -5,11 +6,12 @@ import { filterTradesByFY, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { groupHedgedTrades, cleanHedgeNote, isHedgeLeg } from '../utils/tradeGrouping';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { getTradeMistakes } from '../types';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+import { ChartBar, ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import './MistakesJournal.css';
 import { 
   Calendar, Search, ArrowUpDown, X, Printer,
-  BookOpenCheck, Edit3, Trash2, Plus,
-  Eye, EyeOff, ExternalLink
+  BookOpenCheck, Plus,
+  ExternalLink
 } from 'lucide-react';
 
 interface MistakesJournalProps {
@@ -23,7 +25,6 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
     trades: allTrades, 
     selectedFY, 
     isPnlVisible, 
-    togglePnlVisibility,
     brokerAccounts,
     dailyNotes,
     deleteDailyNote
@@ -52,7 +53,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
   // V11: Mistake tag stats by count & total net loss
   const mistakeTagStats = useMemo(() => {
-    const map: Record<string, { tag: string; count: number; totalLoss: number }> = {};
+    const map: Record<string, { tag: string; count: number; totalLoss: number }> = Object.create(null);
     accountTrades.forEach((t) => {
       const mistakes = getTradeMistakes(t);
       mistakes.forEach((m) => {
@@ -66,9 +67,8 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
       });
     });
     return Object.values(map)
-      .sort((a, b) => (mistakeChartMetric === 'count' ? b.count - a.count : b.totalLoss - a.totalLoss))
-      .slice(0, 8);
-  }, [accountTrades, mistakeChartMetric]);
+      .sort((a, b) => (!isPnlVisible || mistakeChartMetric === 'count' ? b.count - a.count : b.totalLoss - a.totalLoss));
+  }, [accountTrades, mistakeChartMetric, isPnlVisible]);
 
   // Available accounts in Journal & Notes
   const availableJournalAccounts = useMemo(() => {
@@ -361,7 +361,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
   const filteredJournalDays = useMemo(() => {
     return journalDays.filter(day => {
       // Type pill filter
-      if (typeFilter === 'notes' && !day.hasDayNotes && day.strategyNotes.length === 0) return false;
+      if (typeFilter === 'notes' && !day.hasDayNotes) return false;
       if (typeFilter === 'losses' && day.dayNetPnL >= 0) return false;
 
       // Month filter
@@ -377,7 +377,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
       // Search query (date, reflections, lessons, plan, strategy, notes)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.trim().toLowerCase();
         const inDate = day.date.toLowerCase().includes(q) || day.formattedDate.toLowerCase().includes(q);
         const inDayNotes = (day.dailyNote?.notes || '').toLowerCase().includes(q) ||
                            (day.dailyNote?.lessons || '').toLowerCase().includes(q) ||
@@ -406,282 +406,72 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
   }, [journalDays, typeFilter, selectedMonth, selectedAccountFilter, searchQuery, sortOrder, selectedMistakeTag, accountTrades]);
 
   // Metric counts for filter pills
-  const notedDaysCount = useMemo(() => journalDays.filter(d => d.hasDayNotes || d.strategyNotes.length > 0).length, [journalDays]);
+  const notedDaysCount = useMemo(() => journalDays.filter(d => d.hasDayNotes).length, [journalDays]);
   const lossDaysCount = useMemo(() => journalDays.filter(d => d.dayNetPnL < 0).length, [journalDays]);
 
+  const [selectedDay, selectDay] = useState<string | null>(null);
+  const pickedDay = filteredJournalDays.find(day => day.date === selectedDay);
+  const [showMistakes, setShowMistakes] = useState(false);
+  const [folded, setFolded] = useState<Set<string>>(() => new Set());
+  const allFolded = filteredJournalDays.every(day => folded.has(day.date));
+  const byLoss = isPnlVisible && mistakeChartMetric === 'loss';
+  const peak = Math.max(1, ...mistakeTagStats.map(t => byLoss ? t.totalLoss : t.count));
+  const resetFilters = () => {
+    setSearchQuery('');
+    setTypeFilter('all');
+    setSelectedAccountFilter('All');
+    setSelectedMonth('All');
+    setSelectedMistakeTag(null);
+    selectDay(null);
+  };
+
   return (
-    <div className="glass-card animate-tab-panel" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {/* V11: Mistake Tags Horizontal Bar Chart + Click Filter */}
-      {mistakeTagStats.length > 0 && (
-        <div
-          style={{
-            padding: '12px 14px',
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--surface-subtle)',
-            border: '1px solid var(--border)',
-            marginBottom: '4px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)' }}>
-                Mistake Tags Breakdown
-              </span>
-              {selectedMistakeTag && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedMistakeTag(null)}
-                  className="tdp-badge tdp-badge--loss"
-                  style={{ cursor: 'pointer', fontSize: '0.68rem' }}
-                  title="Clear mistake tag filter"
-                >
-                  Filtered: {selectedMistakeTag} <X size={11} />
-                </button>
-              )}
-            </div>
-            <div className="tdp-tabs">
-              <button
-                type="button"
-                role="tab"
-                ref={mistakeChartMetric === 'count' ? slideSelection : undefined} data-slide="soft"
-                aria-selected={mistakeChartMetric === 'count'}
-                className="tdp-tab-btn"
-                onClick={() => setMistakeChartMetric('count')}
-              >
-                By Count
-              </button>
-              <button
-                type="button"
-                role="tab"
-                ref={mistakeChartMetric === 'loss' ? slideSelection : undefined} data-slide="soft"
-                aria-selected={mistakeChartMetric === 'loss'}
-                className="tdp-tab-btn"
-                onClick={() => setMistakeChartMetric('loss')}
-              >
-                By Net Loss
-              </button>
-            </div>
-          </div>
-
-          <div style={{ height: Math.max(120, mistakeTagStats.length * 28), width: '100%' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={mistakeTagStats}
-                layout="vertical"
-                margin={{ top: 2, right: 24, left: 8, bottom: 2 }}
-              >
-                <XAxis
-                  type="number"
-                  stroke="var(--dim)"
-                  fontSize={10}
-                  tickLine={false}
-                  tickFormatter={(v) =>
-                    mistakeChartMetric === 'loss'
-                      ? (isPnlVisible ? `₹${Math.round(v)}` : '••')
-                      : String(v)
-                  }
-                />
-                <YAxis
-                  type="category"
-                  dataKey="tag"
-                  width={120}
-                  stroke="var(--muted)"
-                  fontSize={11}
-                  tickLine={false}
-                />
-                <Tooltip
-                  formatter={(value: any) => [
-                    mistakeChartMetric === 'loss'
-                      ? (isPnlVisible ? `₹${Math.round(Number(value)).toLocaleString('en-IN')}` : '••••')
-                      : `${value} trades`,
-                    mistakeChartMetric === 'loss' ? 'Total Net Loss' : 'Occurrences',
-                  ]}
-                  contentStyle={{
-                    background: 'var(--surface-elevated)',
-                    borderColor: 'var(--border-strong)',
-                    borderRadius: '8px',
-                    color: 'var(--text)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar
-                  isAnimationActive={false}
-                  dataKey={mistakeChartMetric === 'count' ? 'count' : 'totalLoss'}
-                  radius={[0, 4, 4, 0]}
-                  cursor="pointer"
-                  onClick={(entry: any) => {
-                    const tag = entry?.tag || entry?.payload?.tag;
-                    if (tag) {
-                      setSelectedMistakeTag((prev) => (prev === tag ? null : tag));
-                    }
-                  }}
-                >
-                  {mistakeTagStats.map((entry) => (
-                    <Cell
-                      key={entry.tag}
-                      fill={selectedMistakeTag === entry.tag ? 'var(--accent)' : 'var(--loss)'}
-                      fillOpacity={selectedMistakeTag && selectedMistakeTag !== entry.tag ? 0.35 : 0.85}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-      {/* 1. Header Bar: Title, Day Count Badge, and Action Controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ 
-            width: '28px', 
-            height: '28px', 
-            borderRadius: '8px', 
-            background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%)', 
-            color: 'var(--accent-light)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: '1px solid rgba(56, 189, 248, 0.3)'
-          }}>
-            <BookOpenCheck size={16} color="#38bdf8" />
-          </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span>Journal & Notes</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-dim)', background: 'rgba(255, 255, 255, 0.05)', padding: '1px 7px', borderRadius: '9999px', border: '1px solid var(--border-color)' }}>
-                {journalDays.length} Days
-              </span>
-            </h2>
-          </div>
-        </div>
-
-        {/* Action Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button 
-            onClick={togglePnlVisibility}
-            className="btn btn-secondary"
-            style={{ padding: '4px 9px', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '5px' }}
-            title={isPnlVisible ? "Hide P&L Numbers" : "Show P&L Numbers"}
-          >
-            {isPnlVisible ? <EyeOff size={13} /> : <Eye size={13} color="var(--primary)" />}
-            <span>{isPnlVisible ? 'Hide P&L' : 'Show P&L'}</span>
-          </button>
+    <div className="journal-feed animate-tab-panel">
+      <section className="glass-card jf-tools">
+        <header>
+          <h2><BookOpenCheck size={19}/>Journal &amp; Notes <small>{filteredJournalDays.length} of {journalDays.length} days</small></h2>
+          <div className="jf-actions">
+            {mistakeTagStats.length > 0 && <button className="btn btn-secondary" aria-expanded={showMistakes}
+              onClick={() => setShowMistakes(v => !v)}><ChartBar size={14}/>Mistakes<ChevronDown size={14}/></button>}
 
           <button
             onClick={() => window.print()}
             className="btn btn-secondary"
             style={{ padding: '4px 9px', fontSize: '0.74rem', display: 'flex', alignItems: 'center', gap: '5px' }}
-            title="Print or Export Journal to PDF"
+            aria-label="Print or export journal" title="Print or Export Journal to PDF"
           >
             <Printer size={13} />
-            <span className="hide-mobile">Print / PDF</span>
+            <span className="jf-print-label">Print / PDF</span>
           </button>
-        </div>
-      </div>
-
-      {/* 2. Unified Action & Filter Toolbar */}
-      <div 
-        style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          flexWrap: 'wrap', 
-          gap: '8px',
-          padding: '6px 10px',
-          background: 'rgba(255, 255, 255, 0.02)',
-          borderRadius: '8px',
-          border: '1px solid var(--border-color)'
-        }}
-      >
-        {/* Search */}
-        <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: '300px' }}>
-          <Search 
-            size={13} 
-            color="var(--text-dim)" 
-            style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} 
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search in notes, lessons, plan, strategies..."
-            style={{
-              width: '100%',
-              background: 'var(--bg-card)',
-              color: 'var(--text-main)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '6px',
-              padding: '4px 10px 4px 28px',
-              fontSize: '0.76rem',
-              outline: 'none'
-            }}
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-            >
-              <X size={12} />
+            <button className="btn btn-primary" onClick={() => onOpenNoteModal?.(formatLocalYYYYMMDD())}>
+              <Plus size={14}/>Write day note
             </button>
-          )}
-        </div>
-
-        {/* Quick Filter Pills */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-          <button
-            ref={typeFilter === 'all' ? slideSelection : undefined}
-            onClick={() => setTypeFilter('all')}
-            className="btn"
-            style={{
-              padding: '2px 9px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              borderRadius: '9999px',
-              background: typeFilter === 'all' ? 'var(--primary)' : 'rgba(255,255,255,0.04)',
-              color: typeFilter === 'all' ? '#fff' : 'var(--text-muted)',
-              border: '1px solid ' + (typeFilter === 'all' ? 'var(--primary)' : 'var(--border-color)')
-            }}
-          >
-            All Days ({journalDays.length})
-          </button>
-
-          <button
-            ref={typeFilter === 'notes' ? slideSelection : undefined}
-            onClick={() => setTypeFilter('notes')}
-            className="btn"
-            style={{
-              padding: '2px 9px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              borderRadius: '9999px',
-              background: typeFilter === 'notes' ? 'var(--primary)' : 'rgba(255,255,255,0.04)',
-              color: typeFilter === 'notes' ? '#fff' : 'var(--text-muted)',
-              border: '1px solid ' + (typeFilter === 'notes' ? 'var(--primary)' : 'var(--border-color)')
-            }}
-          >
-            📝 Notes ({notedDaysCount})
-          </button>
-
-          <button
-            ref={typeFilter === 'losses' ? slideSelection : undefined}
-            onClick={() => setTypeFilter('losses')}
-            className="btn"
-            style={{
-              padding: '2px 9px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              borderRadius: '9999px',
-              background: typeFilter === 'losses' ? '#f87171' : 'rgba(255,255,255,0.04)',
-              color: typeFilter === 'losses' ? '#fff' : 'var(--text-muted)',
-              border: '1px solid ' + (typeFilter === 'losses' ? '#f87171' : 'var(--border-color)')
-            }}
-          >
-            🔴 Losses ({lossDaysCount})
-          </button>
-        </div>
-
-        {/* Month, Layout, Sort, and + Write Button */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          </div>
+        </header>
+        {showMistakes && mistakeTagStats.length > 0 && <div className="jf-mistakes">
+          <div className="jf-actions">
+            <strong>Mistakes · {selectedFY}</strong>
+            <button className="btn btn-secondary" aria-pressed={!byLoss} onClick={()=>setMistakeChartMetric('count')}>Count</button>
+            {isPnlVisible && <button className="btn btn-secondary" aria-pressed={byLoss} onClick={()=>setMistakeChartMetric('loss')}>Net loss</button>}
+          </div>
+          <div className="jf-bars">
+            {mistakeTagStats.map(({tag,count,totalLoss}) => (
+              <button key={tag} aria-pressed={selectedMistakeTag === tag} onClick={()=>setSelectedMistakeTag(tag === selectedMistakeTag ? null : tag)}>
+                <span>{tag}</span>
+                <strong className="font-mono">{byLoss ? '₹' + Math.round(totalLoss).toLocaleString('en-IN') : count}</strong>
+                <i style={{width: ((byLoss ? totalLoss : count) / peak * 100) + '%'}}/>
+              </button>
+            ))}
+          </div>
+        </div>}
+        <div className="jf-filters">
+          <label className="jf-search"><Search size={15}/><input type="search" value={searchQuery} aria-label="Search journal"
+            placeholder="Search notes, strategies or dates" onChange={e=>setSearchQuery(e.target.value)}/></label>
+          <div className="jf-pills">
+            {([['all','All days',journalDays.length],['notes','Day notes',notedDaysCount],['losses','Losses',lossDaysCount]] as const).map(([key,name,count]) =>
+              <button key={key} className="btn" aria-pressed={typeFilter === key} ref={typeFilter === key ? slideSelection : undefined}
+                onClick={()=>setTypeFilter(key)}>{name} · {count}</button>)}
+          </div>
           {/* Account Filter dropdown */}
           {availableJournalAccounts.length > 1 && (
             <select
@@ -700,7 +490,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
           {availableMonths.length > 1 && (
             <select
-              value={selectedMonth}
+              aria-label="Month" value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               className="form-select"
               style={{ padding: '3px 7px', fontSize: '0.72rem', height: '28px', width: 'auto', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', outline: 'none' }}
@@ -722,28 +512,21 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
             <ArrowUpDown size={11} />
             <span>{sortOrder === 'desc' ? 'Newest' : 'Oldest'}</span>
           </button>
-
-          {/* + Write Day Note button */}
-          <button
-            onClick={() => onOpenNoteModal?.(formatLocalYYYYMMDD())}
-            className="btn btn-primary"
-            style={{
-              padding: '4px 9px',
-              fontSize: '0.74rem',
-              fontWeight: 700,
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <Plus size={13} />
-            <span>Write Day Note</span>
-          </button>
         </div>
-      </div>
-
-      {/* 3. Merged Day Cards Feed (List View) */}
+        <div className="jf-controls">
+          {selectedMistakeTag && <button className="btn btn-secondary" onClick={()=>setSelectedMistakeTag(null)}>{selectedMistakeTag}<X size={12}/></button>}
+          {(searchQuery || selectedMonth !== 'All' || typeFilter !== 'all' || selectedAccountFilter !== 'All' || selectedMistakeTag) &&
+            <button className="btn btn-secondary" onClick={resetFilters}>Clear filters</button>}
+          {filteredJournalDays.length > 0 && <>
+            <button className="btn btn-secondary" onClick={()=>setFolded(new Set(allFolded ? [] : filteredJournalDays.map(day => day.date)))}>
+              {allFolded ? <ChevronsUpDown size={14}/> : <ChevronsDownUp size={14}/>}{allFolded ? 'Expand all' : 'Collapse all'}
+            </button>
+            <SelectionActions label={pickedDay?.date} hint="Select a journal day" editText={pickedDay && !pickedDay.hasDayNotes ? 'Write note' : 'Edit note'}
+              edit={() => pickedDay && onOpenNoteModal?.(pickedDay.date)} disableDelete={!pickedDay?.hasDayNotes}
+              deleteText="Delete note" remove={() => pickedDay && handleDeleteDailyNote(pickedDay.date)} />
+          </>}
+        </div>
+      </section>
       {filteredJournalDays.length === 0 ? (
         <div 
           style={{ 
@@ -756,7 +539,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
         >
           <BookOpenCheck size={40} color="var(--text-dim)" style={{ margin: '0 auto 12px', opacity: 0.5 }} />
           <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
-            {searchQuery ? 'No journal notes matched your search' : 'No Journal Notes Found'}
+            {journalDays.length ? 'No days match these filters' : 'No Journal Notes Found'}
           </h3>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: '380px', margin: '0 auto 16px' }}>
             Log trade notes or record day reflections to see them organized here.
@@ -802,96 +585,24 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
             return (
               <div
-                key={day.date}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid var(--border-color)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '4px',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.2)'
-                }}
+                key={day.date} {...selectableRow(day.date, selectedDay, selectDay)}
+                className="jf-day"
               >
-                {/* Day Card Header Bar */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Calendar size={13} color="var(--primary)" />
-                      <span>{day.formattedDate}</span>
-                    </span>
-
-                    {day.relativeLabel && (
-                      <span style={{ fontSize: '0.65rem', fontWeight: 750, padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.15)', color: 'var(--accent-light)' }}>
-                        {day.relativeLabel}
-                      </span>
-                    )}
-
-                    {/* Trade Count & Day PnL */}
-                    {day.tradesCount > 0 ? (
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <span>•</span>
-                        <span>{day.tradesCount}T</span>
-                        <span>•</span>
-                        <span style={{ 
-                          fontWeight: 700, 
-                          color: isProfit ? '#10b981' : '#f87171',
-                          fontFamily: 'var(--font-mono)'
-                        }}>
+                <header>
+                  <button type="button" aria-label={'Toggle notes for ' + day.date} aria-expanded={!folded.has(day.date)}
+                    onClick={() => setFolded(prev => {
+                      const next = new Set(prev);
+                      if (!next.delete(day.date)) next.add(day.date);
+                      return next;
+                    })}><ChevronDown size={15}/></button>
+                  <Calendar size={14}/><strong>{day.formattedDate}</strong>
+                  {day.relativeLabel && <small>{day.relativeLabel}</small>}
+                  <span>{day.tradesCount} {day.tradesCount === 1 ? 'trade' : 'trades'}</span>
+                  {day.tradesCount > 0 && <strong className="font-mono" style={{marginLeft:'auto', color:!isPnlVisible ? 'var(--text-muted)' : isProfit ? 'var(--color-win)' : 'var(--color-loss)'}}>
                           {isPnlVisible ? `${isProfit ? '+' : ''}₹${Math.round(day.dayNetPnL).toLocaleString('en-IN')}` : '••••'}
-                        </span>
-                      </span>
-                    ) : (
-                      <span style={{ fontSize: '0.68rem', color: 'var(--text-dim)' }}>
-                        • 0 trades
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Actions: Edit / Write Day Note & Delete */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <button
-                      onClick={() => onOpenNoteModal?.(day.date)}
-                      className="btn btn-secondary"
-                      style={{
-                        padding: '2px 7px',
-                        fontSize: '0.7rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                        color: 'var(--accent-light)',
-                        borderColor: 'rgba(56, 189, 248, 0.3)',
-                        background: 'rgba(56, 189, 248, 0.06)'
-                      }}
-                      title={day.hasDayNotes ? "Edit Day Note" : "Write Day Note for this date"}
-                    >
-                      <Edit3 size={11} />
-                      <span>{day.hasDayNotes ? 'Edit Note' : '+ Day Note'}</span>
-                    </button>
-
-                    {day.hasDayNotes && (
-                      <button
-                        onClick={() => handleDeleteDailyNote(day.date)}
-                        className="btn btn-secondary"
-                        style={{
-                          padding: '2px 5px',
-                          fontSize: '0.7rem',
-                          color: 'var(--loss)',
-                          borderColor: 'rgba(239, 68, 68, 0.3)',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
-                        title="Delete Day Note"
-                      >
-                        <Trash2 size={11} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Card Content: Dynamic Column Widths according to data volume */}
-                <div
+                  </strong>}
+                </header>
+                <div className="jf-body" hidden={folded.has(day.date)}
                   style={{
                     display: 'grid',
                     gridTemplateColumns: hasBothColumns ? `minmax(220px, ${leftRatio}%) minmax(0, 1fr)` : '1fr',
@@ -1018,12 +729,12 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                         {groupedAccounts.length === 1 ? (
                           <>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1px' }}>
-                              <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                 Trade Log Notes ({activeNotes.length}):
                               </span>
                               <span 
                                 style={{ 
-                                  fontSize: '0.68rem', 
+                                  fontSize: '0.74rem',
                                   fontWeight: 700, 
                                   color: 'var(--accent-light)',
                                   background: 'rgba(56, 189, 248, 0.08)', 
@@ -1036,7 +747,7 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                 }}
                               >
                                 <span>🎯 {groupedAccounts[0].displayName}</span>
-                                <span style={{ color: groupedAccounts[0].netPnL >= 0 ? '#10b981' : '#f87171' }}>
+                                <span style={{ color: groupedAccounts[0].netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
                                   ({isPnlVisible ? `${groupedAccounts[0].netPnL >= 0 ? '+' : ''}₹${Math.round(groupedAccounts[0].netPnL).toLocaleString('en-IN')}` : '••••'})
                                 </span>
                               </span>
@@ -1062,10 +773,10 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                   </span>
                                   <span
                                     style={{
-                                      fontSize: '0.67rem',
+                                      fontSize: '0.72rem',
                                       fontWeight: 700,
                                       fontFamily: 'var(--font-mono)',
-                                      color: item.tradePnL >= 0 ? '#10b981' : '#f87171',
+                                      color: item.tradePnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)',
                                       background: item.tradePnL >= 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
                                       padding: '0 4px',
                                       borderRadius: '3px',
@@ -1104,12 +815,12 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                         ) : (
                           <>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1px' }}>
-                              <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                 Trade Log Notes ({activeNotes.length}) • {groupedAccounts.length} Accounts:
                               </span>
                             </div>
 
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div className="jf-accounts">
                               {groupedAccounts.map(accGroup => (
                                 <div 
                                   key={accGroup.accountKey}
@@ -1141,10 +852,10 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                     </div>
                                     <span 
                                       style={{ 
-                                        fontSize: '0.68rem', 
+                                        fontSize: '0.74rem',
                                         fontWeight: 750, 
                                         fontFamily: 'var(--font-mono)', 
-                                        color: accGroup.netPnL >= 0 ? '#10b981' : '#f87171' 
+                                        color: accGroup.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)'
                                       }}
                                     >
                                       {isPnlVisible ? `${accGroup.netPnL >= 0 ? '+' : ''}₹${Math.round(accGroup.netPnL).toLocaleString('en-IN')}` : '••••'}
@@ -1172,10 +883,10 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
                                         </span>
                                         <span
                                           style={{
-                                            fontSize: '0.67rem',
+                                            fontSize: '0.72rem',
                                             fontWeight: 700,
                                             fontFamily: 'var(--font-mono)',
-                                            color: item.tradePnL >= 0 ? '#10b981' : '#f87171',
+                                            color: item.tradePnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)',
                                             background: item.tradePnL >= 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
                                             padding: '0 4px',
                                             borderRadius: '3px',

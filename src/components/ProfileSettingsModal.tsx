@@ -1,3 +1,4 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
 import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { canCreateBrokerAccount } from '../utils/subscriptionEntitlements';
 import { exitDialog, slideSelection } from '../utils/motion';
@@ -129,6 +130,10 @@ export function ProfileSettingsModal({
     noTradeDays
   } = useTradeStore();
 
+  const [pickedBrokerId, pickBroker] = useState<string | null>(null);
+  const [pickedBankId, pickBank] = useState<string | null>(null);
+  const pickedBroker = brokerAccounts.find(a => a.id === pickedBrokerId);
+  const pickedBank = bankAccounts.find(a => a.id === pickedBankId);
   const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
 
   // Profile forms
@@ -921,7 +926,10 @@ export function ProfileSettingsModal({
                   <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '10px' }}>
                     Configure multiple trading accounts under different brokers (e.g. Dhan-Sachin vs. Dhan-Wife).
                   </p>
-
+                    <SelectionActions label={pickedBroker?.accountName} hint="Select a broker account"
+                      disableDelete={brokerAccounts.length <= 1} remove={() => {
+                        if (pickedBroker && confirm('Delete broker account ' + pickedBroker.accountName + '?')) deleteBrokerAccount(pickedBroker.id);
+                      }} />
                   <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'var(--surface-elevated)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'left' }}>
                       <thead>
@@ -931,12 +939,11 @@ export function ProfileSettingsModal({
                           <th style={{ padding: '8px' }}>Starting Capital</th>
                           <th style={{ padding: '8px' }}>Trading Start Date</th>
                           <th style={{ padding: '8px', textAlign: 'center' }}>Active</th>
-                          <th style={{ padding: '8px', textAlign: 'center' }}>Action</th>
                         </tr>
                       </thead>
                       <tbody>
                         {brokerAccounts.map((acc) => (
-                          <tr key={acc.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                          <tr key={acc.id} {...selectableRow(acc.id, pickedBrokerId, pickBroker)} style={{ borderBottom: '1px solid var(--border-color)' }}>
                             <td style={{ padding: '8px', fontWeight: 600 }}>{acc.accountName}</td>
                             <td style={{ padding: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <BrokerLogoIcon broker={acc.broker} />
@@ -965,16 +972,6 @@ export function ProfileSettingsModal({
                                 onChange={() => editBrokerAccount(acc.id, { active: !acc.active })}
                                 style={{ accentColor: 'var(--primary)' }}
                               />
-                            </td>
-                            <td style={{ padding: '8px', textAlign: 'center' }}>
-                              <button 
-                                onClick={() => { if (confirm('Delete this broker account?')) deleteBrokerAccount(acc.id); }}
-                                className="btn btn-secondary" 
-                                style={{ padding: '2px 6px', color: 'var(--color-loss)', border: 'none' }}
-                                disabled={brokerAccounts.length <= 1}
-                              >
-                                <Trash2 size={11} />
-                              </button>
                             </td>
                           </tr>
                         ))}
@@ -1019,7 +1016,10 @@ export function ProfileSettingsModal({
                   <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '10px' }}>
                     Manage multiple bank accounts. Adjusting capital will trigger opposite transactional flows in these bank statements.
                   </p>
-
+                    <SelectionActions label={pickedBank && pickedBank.bankName + ' · ' + pickedBank.accountHolderName}
+                      hint="Select a bank account" disableDelete={bankAccounts.length <= 1} remove={() => {
+                        if (pickedBank && confirm('Delete bank account ' + pickedBank.bankName + ' for ' + pickedBank.accountHolderName + '?')) deleteBankAccount(pickedBank.id);
+                      }} />
                   <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '6px', marginBottom: '12px', background: 'var(--surface-elevated)' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', textAlign: 'left' }}>
                       <thead>
@@ -1028,12 +1028,11 @@ export function ProfileSettingsModal({
                           <th style={{ padding: '8px' }}>Holder Name</th>
                           <th style={{ padding: '8px' }}>Starting Balance</th>
                           <th style={{ padding: '8px', textAlign: 'center' }}>Active</th>
-                          <th style={{ padding: '8px', textAlign: 'center' }}>Action</th>
                         </tr>
                       </thead>
                       <tbody>
                         {bankAccounts.map((bank) => (
-                          <tr key={bank.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                          <tr key={bank.id} {...selectableRow(bank.id, pickedBankId, pickBank)} style={{ borderBottom: '1px solid var(--border-color)' }}>
                             <td style={{ padding: '8px', fontWeight: 600 }}>
                               <BankLogoBadge bankName={bank.bankName} />
                             </td>
@@ -1053,16 +1052,6 @@ export function ProfileSettingsModal({
                                 onChange={() => editBankAccount(bank.id, { active: !bank.active })}
                                 style={{ accentColor: 'var(--primary)' }}
                               />
-                            </td>
-                            <td style={{ padding: '8px', textAlign: 'center' }}>
-                              <button 
-                                onClick={() => { if (confirm('Delete this bank account?')) deleteBankAccount(bank.id); }}
-                                className="btn btn-secondary" 
-                                style={{ padding: '2px 6px', color: 'var(--color-loss)', border: 'none' }}
-                                disabled={bankAccounts.length <= 1}
-                              >
-                                <Trash2 size={11} />
-                              </button>
                             </td>
                           </tr>
                         ))}

@@ -2,7 +2,7 @@ import { canPerformAction } from '../utils/subscriptionEntitlements';
 import { brokerOption } from '../utils/brandLogos';
 import { exitMenu, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
-import { Fragment, useState, useMemo } from 'react';
+import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import type { Trade, Mistake } from '../types';
 import { getTradeMistakes, formatTradeMistakes } from '../types';
@@ -10,7 +10,7 @@ import {
   Edit2, Trash2, Search, ShieldAlert, ArrowUpDown, 
   ChevronLeft, ChevronRight, ChevronDown, Clock, ShieldCheck, Download, 
   X, SlidersHorizontal, Upload, TrendingUp, TrendingDown, Layers,
-  Copy, FileText, Receipt, Activity
+  Copy, Receipt, Activity
 } from 'lucide-react';
 import { filterTradesByFY, formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { BrokerBadge } from './BrokerBadge';
@@ -81,6 +81,19 @@ export function TradeTable({
     return DEFAULT_VISIBLE_COLS;
   });
   const visibleColumnCount = TRADE_COLS.filter(col => visibleCols[col.key]).length;
+  const exportGroup = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (event: Event) => {
+      const menu = exportGroup.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('focusin', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('focusin', close);
+    };
+  }, []);
   const [showColChooser, setShowColChooser] = useState(false);
   const toggleCol = (key: TradeColKey) => {
     setVisibleCols((prev) => {
@@ -163,10 +176,6 @@ export function TradeTable({
     });
   };
 
-  const selectedTrade = useMemo(() => {
-    if (!selectedRowId) return null;
-    return trades.find(t => t.id === selectedRowId) || null;
-  }, [trades, selectedRowId]);
 
   // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
@@ -300,7 +309,7 @@ export function TradeTable({
   const indexOfLastItem = safeCurrentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentTrades = sortedTrades.slice(indexOfFirstItem, indexOfLastItem);
-
+  const selectedTrade = currentTrades.find(t => t.id === selectedRowId);
   const paginate = (pageNumber: number) => {
     if (pageNumber >= 1 && pageNumber <= totalPages) {
       setCurrentPage(pageNumber);
@@ -590,35 +599,16 @@ export function TradeTable({
     <div className="glass-card animate-tab-panel logs-panel">
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-        <div>
+        <div className="log-heading">
           <h2>Trade logs</h2>
-        </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* Active Financial Year Badge */}
-          <div 
-            style={{ 
-              padding: '6px 14px', 
-              background: 'rgba(255,255,255,0.02)', 
-              border: '1px solid var(--border-color)', 
-              borderRadius: '9999px',
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              color: 'var(--text-dim)',
-              height: '32px',
-              display: 'flex',
-              alignItems: 'center'
-            }}
-          >
-            Active: {selectedFY}
-          </div>
-
           {/* Current Month P&L Widget */}
           {(() => {
             const today = new Date();
             const currentMonthName = today.toLocaleDateString('en-IN', { month: 'short' });
             const monthPrefix = formatLocalYYYYMMDD(today).slice(0, 7);
-            const monthPnL = allTrades
-              .filter(t => t.date.startsWith(monthPrefix))
+            const monthTrades = filteredTrades.filter(t => !('isInvestment' in t && t.isInvestment) && (t.exitDate || t.date).startsWith(monthPrefix));
+            if (!monthTrades.length) return null;
+            const monthPnL = monthTrades
               .reduce((sum, t) => sum + t.netPnL, 0);
 
             return (
@@ -654,6 +644,8 @@ export function TradeTable({
             );
           })()}
 
+        </div>
+        <div className="log-actions">
           {onOpenImport && (
             <button 
               className="btn btn-secondary" 
@@ -720,43 +712,19 @@ export function TradeTable({
               </div>
             )}
           </div>
-          <button 
-            className="btn btn-secondary pill-button"
-            style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', height: '32px' }}
-            onClick={exportToCSV}
-            title="Download visible filtered rows & columns as CSV"
-          >
-            <Download size={14} />
-            <span>Export CSV</span>
-          </button>
-          <button 
-            className="btn btn-secondary pill-button"
-            style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', height: '32px' }}
-            onClick={exportToPDF}
-            title="Generate Performance Report PDF"
-          >
-            <Download size={14} color="var(--primary)" />
-            <span>PDF</span>
-          </button>
-          <button 
-            className="btn btn-secondary pill-button"
-            style={{ 
-              padding: '6px 12px', 
-              fontSize: '0.78rem', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              height: '32px',
-              color: 'var(--profit)',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              background: 'rgba(16, 185, 129, 0.08)'
-            }}
-            onClick={handleExportMonthlyPDF}
-            title="Generate 1-Page CA & Tax Monthly PDF Statement"
-          >
-            <FileText size={14} color="#10b981" />
-            <span>1-Page Monthly PDF</span>
-          </button>
+          <details ref={exportGroup} className="log-export" onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector('summary')?.focus();
+            }
+          }}>
+            <summary className="btn btn-secondary"><Download size={14}/>Export<ChevronDown size={12}/></summary>
+            <div className="glass-card" onClick={() => { if (exportGroup.current) exportGroup.current.open = false; }}>
+              <button type="button" onClick={exportToCSV}>Filtered trades · CSV</button>
+              <button type="button" onClick={exportToPDF}>Performance report · PDF</button>
+              <button type="button" onClick={handleExportMonthlyPDF}>Monthly summary · PDF</button>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -773,7 +741,7 @@ export function TradeTable({
 
       {/* Filter and Search Ribbon */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="log-search" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           {/* Search & Quick Status Pills */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexGrow: 1, flexWrap: 'wrap' }}>
             {/* Search Input */}

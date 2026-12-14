@@ -69,3 +69,10 @@
   background: color-mix(in srgb, currentColor 9%, transparent);
   font-weight: 550;
 }
+
+.ledger-short { display: none; }
+@media (max-width: 640px) {
+  .ledger-full { display: none; }
+  .ledger-short { display: inline; }
+  .ledger-tabs .btn { padding-inline: 5px !important; gap: 4px !important; }
+}

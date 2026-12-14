@@ -576,7 +576,7 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
 
       {/* SIMPLIFIED 3-TAB NAVIGATION */}
       <div
-        className="no-print"
+        className="no-print tax-views"
         style={{
           display: 'flex',
           gap: '8px',
@@ -586,9 +586,9 @@ export function Taxation({ activeAccountId = 'Combined' }: { activeAccountId?: s
         }}
       >
         {[
-          { id: 'overview', label: '1. Overview & ITR', icon: Sparkles },
-          { id: 'slabs', label: '2. Slab & Turnover Audit', icon: Layers },
-          { id: 'accounts', label: `3. Person & Account Audit (${personSummaries.length})`, icon: Building2 },
+          { id: 'overview', label: 'Overview & ITR', icon: Sparkles },
+          { id: 'slabs', label: 'Slabs & turnover', icon: Layers },
+          { id: 'accounts', label: `Accounts (${personSummaries.length})`, icon: Building2 },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.id;

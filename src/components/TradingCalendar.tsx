@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getTradeMistakes, formatTradeMistakes } from '../types';
-import { ChevronLeft, ChevronRight, Info, Eye, EyeOff, Edit2, BookOpen, Receipt, X, Check, Copy, FileText } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Edit2, BookOpen, Receipt, X, Check, Copy, FileText } from 'lucide-react';
 import { BrokerBadge } from './BrokerBadge';
 import { filterTradesByFY, getCurrentLiveFY, formatTimeToAMPM, getFinancialYear } from '../utils/fyHelper';
 import { WeeklyJournalModal } from './WeeklyJournalModal';
@@ -106,7 +106,6 @@ export function TradingCalendar({
   const { 
     trades: allTrades, 
     isPnlVisible, 
-    togglePnlVisibility, 
     selectedFY,
     brokerAccounts,
     investments: allInvestments,
@@ -121,7 +120,6 @@ export function TradingCalendar({
     useShallow((s) => ({
       trades: s.trades,
       isPnlVisible: s.isPnlVisible,
-      togglePnlVisibility: s.togglePnlVisibility,
       selectedFY: s.selectedFY,
       brokerAccounts: s.brokerAccounts,
       investments: s.investments,
@@ -2248,24 +2246,8 @@ export function TradingCalendar({
             </button>
           </div>
 
-          {/* PnL Value display with Eye toggle */}
+          {/* PnL value */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button 
-              onClick={togglePnlVisibility}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-dim)',
-                cursor: 'pointer',
-                padding: 0,
-                display: 'flex',
-                alignItems: 'center',
-                outline: 'none'
-              }}
-              title={isPnlVisible ? "Hide P&L" : "Show P&L"}
-            >
-              {isPnlVisible ? <EyeOff size={16} /> : <Eye size={16} color="var(--primary)" />}
-            </button>
             
             <strong 
               style={{ 

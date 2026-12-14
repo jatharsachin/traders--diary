@@ -1,0 +1,63 @@
+.journal-feed { display:grid; gap:10px; grid-template-columns:minmax(0,1fr); }
+.journal-feed .jf-tools { padding:12px 14px; display:grid; gap:10px; min-width:0; }
+.jf-tools header,.jf-tools h2,.jf-actions,.jf-filters,.jf-controls,.jf-day header,.jf-search,.jf-pills {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+}
+.jf-tools header { justify-content:space-between; }
+.jf-tools h2 { font-size:1.08rem; margin:0; }
+.jf-tools h2 svg,.jf-day header > svg { color:var(--primary); }
+.jf-tools small,.jf-day header span { color:var(--text-muted); font-size:.75rem; font-weight:500; }
+.jf-tools .btn,.jf-tools .form-select { min-height:31px; font-size:.77rem; padding:4px 10px; }
+.jf-filters .form-select { width:auto; max-width:100%; }
+.jf-search { flex:1 1 230px; flex-wrap:nowrap; background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:9px; padding:0 10px; height:34px; color:var(--text-muted); }
+.jf-search:focus-within { border-color:var(--primary); }
+.jf-search input { background:transparent; border:0; outline:none; font-size:.81rem; color:var(--text-main); width:100%; min-width:0; }
+.jf-pills { gap:3px; padding:3px; border-radius:24px; background:var(--surface-subtle); }
+.jf-pills .btn { border:0; background:transparent; min-height:28px; color:var(--text-muted); }
+.jf-tools .btn[aria-pressed=true] { color:white; background:var(--primary); }
+.jf-controls:not(:empty) { border-top:1px solid var(--border-color); padding-top:8px; }
+.jf-controls .selection-actions { flex:1; margin:0; }
+.jf-controls .selection-actions > span { margin-left:auto; margin-right:5px; }
+.jf-mistakes { font-size:.82rem; min-width:0; }
+.jf-mistakes .jf-actions strong { margin-right:auto; }
+.jf-bars { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:7px; margin-top:8px; }
+.jf-bars button { cursor:pointer; background:var(--surface-subtle); border:1px solid var(--border-color); color:var(--text-main); border-radius:8px; display:flex; justify-content:space-between; align-items:center; position:relative; overflow:hidden; gap:8px; padding:8px 10px; font-size:.8rem; overflow-wrap:anywhere; }
+.jf-bars i { background:var(--loss); position:absolute; left:0; bottom:0; height:3px; }
+.jf-bars button:is(:hover,[aria-pressed=true]) { border-color:var(--primary); }
+.jf-bars [aria-pressed=true] i { background:var(--primary); }
+.jf-day { padding:7px 12px; border:1px solid var(--border-color); border-radius:10px; background:var(--surface); overflow-wrap:anywhere; }
+.jf-day header { font-size:.85rem; gap:7px; }
+.jf-day header button { display:grid; place-items:center; background:transparent; border:0; color:var(--text-muted); cursor:pointer; width:26px; height:26px; }
+.jf-day [aria-expanded=false] svg { transform:rotate(-90deg); }
+.jf-day header small { color:var(--primary); }
+.jf-body { margin-top:4px; }
+.jf-body[hidden] { display:none !important; }
+.jf-body > div { min-width:0; }
+@media(max-width:850px) {
+  .jf-body { grid-template-columns:minmax(0,1fr) !important; }
+  .jf-controls .selection-actions { flex-basis:100%; }
+  .jf-controls .selection-actions > span { flex:1; margin-left:0; }
+  .jf-filters .form-select { flex:1; min-width:90px; }
+  .jf-pills { width:100%; justify-content:space-between; }
+  .jf-pills .btn { flex:1; padding:4px; font-size:.72rem; }
+  .jf-actions { gap:5px; }
+  .jf-day { padding:7px 9px; }
+}
+@media print {
+  .jf-tools :is(.jf-actions,.jf-controls,.jf-filters), .jf-day header button { display:none; }
+  .jf-body[hidden] { display:grid !important; }
+  .jf-body > div { max-height:none !important; overflow:visible !important; }
+}
+
+.jf-accounts { display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)); }
+.jf-accounts > div { min-width:0; }
+@media(max-width:540px) {
+  .jf-print-label { display:none; }
+  .jf-tools header .btn { padding:4px 7px; gap:4px; font-size:.73rem; }
+  .jf-tools header .jf-actions { width:100%; justify-content:space-between; }
+  .jf-controls .selection-actions { flex:1 1 auto; }
+  .jf-controls .selection-actions > span:not([title]) { display:none; }
+}
+@media print {
+  .jf-body * { max-height:none !important; overflow:visible !important; }
+}

@@ -81,9 +81,18 @@ body, input, select, textarea, button, table, td, th, h1, h2, h3, h4, h5, h6, .b
   font-family: var(--font-sans);
 }
 
-/* Enforce crisp tabular numbers for metrics, P&L, dates and numeric cells while keeping prose in Plus Jakarta Sans */
-.day-pnl, .day-number, .metric-value, .font-mono, [style*="var(--font-mono)"], [style*="font-mono"] {
-  font-family: var(--font-mono) !important;
+/* Keep financial figures aligned while using the platform's UI typeface. */
+.day-pnl, .day-number, .metric-value, .font-mono, .journal-figure strong,
+.tdp-mono, .tdp-input--mono, [data-numeric="true"],
+.ledger-reconcile td:nth-child(n+3), .ledger-balance, .ledger-month strong,
+input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]),
+[style*="font-mono"] {
+  font-family: var(--font-numeric) !important;
+  /* Match visible digit height across system fonts without scaling nested labels twice. */
+  font-size-adjust: 0.58 !important;
+  font-size-adjust: cap-height 0.78 !important;
+  font-feature-settings: "tnum", "lnum";
+  font-optical-sizing: auto;
   font-variant-numeric: tabular-nums lining-nums !important;
 }
 td, th {

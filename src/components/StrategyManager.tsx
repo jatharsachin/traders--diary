@@ -1,38 +1,30 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
 import React, { useState, useMemo } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { filterTradesByFY } from '../utils/fyHelper';
-import { 
-  Plus, Trash2, Edit2, ShieldAlert, Award, Star, Compass, 
-  BarChart2 as LucideBarChart
-} from 'lucide-react';
+import { Plus, Search, X, Layers, Activity, Target, Wallet, ArrowUpDown, Star } from 'lucide-react';
+import { JournalMetric } from './ui/JournalMetric';
+import type { Setup } from '../types';
+import './StrategyManager.css';
 import { toast } from '../utils/toast';
 import { buildSetupBrokerMatrix } from '../utils/setupMatrix';
-import { formatIndianTable } from '../utils/indianCurrency';
+import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { BrokerBadge } from './BrokerBadge';
 import type { Broker } from '../types';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Cell,
-  PieChart,
-  Pie
-} from 'recharts';
-
 interface StrategyManagerProps {
   activeAccountId?: string;
 }
 
 export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManagerProps) {
-  const { setups, addSetup, editSetup, deleteSetup, trades, selectedFY, brokerAccounts } = useTradeStore();
+  const { setups, addSetup, editSetup, deleteSetup, isPnlVisible, trades, selectedFY, brokerAccounts } = useTradeStore();
   const [newSetupName, setNewSetupName] = useState('');
   const [newSetupDesc, setNewSetupDesc] = useState('');
   const [editOldName, setEditOldName] = useState<string | null>(null);
-  const [selectedStrategyName, setSelectedStrategyName] = useState<string | null>(null);
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const [selected, select] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'default' | 'net' | 'count' | 'win' | 'name'>('default');
   const [error, setError] = useState('');
 
   // Scoped trades matching selected FY and active account(s)
@@ -41,30 +33,10 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
     return fyTrades.filter(t => isMatchAccountUtil(activeAccountId, brokerAccounts, t.brokerAccountId, t.broker));
   }, [trades, selectedFY, activeAccountId, brokerAccounts]);
 
-  // Calculate statistics for each setup
-  const getSetupStats = (setupName: string) => {
-    const setupTrades = scopedTrades.filter((t) => t.strategy === setupName);
-    const count = setupTrades.length;
-
-    if (count === 0) {
-      return { count: 0, winRate: 0, netPnL: 0, avgPnL: 0 };
-    }
-
-    const wins = setupTrades.filter((t) => t.netPnL > 0).length;
-    const winRate = (wins / count) * 100;
-    const netPnL = setupTrades.reduce((acc, t) => acc + t.netPnL, 0);
-    const avgPnL = netPnL / count;
-
-    return {
-      count,
-      winRate: Math.round(winRate * 10) / 10,
-      netPnL: Math.round(netPnL * 100) / 100,
-      avgPnL: Math.round(avgPnL * 100) / 100,
-    };
-  };
-
   const handleAddSetup = (e: React.FormEvent) => {
     e.preventDefault();
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_strategies');
+    if (!guard.allowed) return setError(guard.reason || 'Read-Only Mode');
     setError('');
 
     const nameClean = newSetupName.trim();
@@ -99,417 +71,113 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
       toast.success('Strategy tag added successfully!');
     }
 
+    dialog.current?.close();
+    select(null);
+    setSearch('');
     setNewSetupName('');
     setNewSetupDesc('');
   };
 
-  const formatCurrency = (val: number) => {
-    const formatter = new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    });
-    return formatter.format(val);
+  const openEditor = (setup?: Setup) => {
+    setEditOldName(setup?.name ?? null);
+    setNewSetupName(setup?.name ?? '');
+    setNewSetupDesc(setup?.description ?? '');
+    setError('');
+    dialog.current?.showModal();
   };
 
-  // Find best performing strategy
-  const getBestStrategy = () => {
-    if (setups.length === 0) return null;
-    
-    let bestName = '';
-    let maxPnL = -Infinity;
-
-    setups.forEach((s) => {
-      const stats = getSetupStats(s.name);
-      if (stats.count > 0 && stats.netPnL > maxPnL) {
-        maxPnL = stats.netPnL;
-        bestName = s.name;
-      }
-    });
-
-    return maxPnL > 0 ? { name: bestName, pnl: maxPnL } : null;
+  const remove = (name: string) => {
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_strategies');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
+    if (window.confirm(`Delete setup "${name}"? Existing trades will keep their tags.`)) deleteSetup(name);
   };
 
-  const bestStrategy = getBestStrategy();
-
-  // Curated premium HSL colors for Pie chart slices
-  const PIE_COLORS = [
-    '#3b82f6', // blue
-    '#10b981', // emerald
-    '#ec4899', // pink
-    '#f59e0b', // amber
-    '#8b5cf6', // purple
-    '#06b6d4', // cyan
-    '#ef4444', // red
-    '#14b8a6'  // teal
-  ];
-
-  const chartData = setups.map((s) => {
-    const stats = getSetupStats(s.name);
-    return {
-      name: s.name,
-      trades: stats.count,
-      netPnL: stats.netPnL,
-      winRate: stats.winRate
-    };
-  }).filter(d => d.trades > 0);
-
-  const hasChartData = chartData.length > 0;
+  const { columns, rows } = useMemo(() => buildSetupBrokerMatrix(scopedTrades, brokerAccounts), [scopedTrades, brokerAccounts]);
+  const byName = new Map(rows.map(row => [row.setup, row.total]));
+  const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+  const formatCurrency = currency.format;
+  const amount = (v: number) => isPnlVisible ? formatCurrency(v) : '••••';
+  const tone = (v: number) => !isPnlVisible || !v ? 'neutral' : v > 0 ? 'profit' : 'loss';
+  const count = scopedTrades.length;
+  const net = rows.reduce((sum, row) => sum + row.total.netPnL, 0);
+  const wins = rows.reduce((sum, row) => sum + row.total.wins, 0);
+  const query = search.trim().toLowerCase();
+  const matches = (name: string, desc = '') => (name + ' ' + desc).toLowerCase().includes(query);
+  const list = setups.map(setup => ({ setup, stats: byName.get(setup.name.trim()) }));
+  const visible = list.filter(({setup}) => matches(setup.name, setup.description));
+  const picked = visible.find(x => x.setup.name === selected)?.setup;
+  const ranked = isPnlVisible && sort === 'net' ? 'net' : sort;
+  if (ranked !== 'default') visible.sort((a, b) => {
+    if (ranked === 'name') return a.setup.name.localeCompare(b.setup.name);
+    if (!a.stats || !b.stats) return Number(!!b.stats) - Number(!!a.stats);
+    const key = ranked === 'net' ? 'netPnL' : ranked === 'win' ? 'winRate' : 'trades';
+    return b.stats[key] - a.stats[key];
+  });
+  const best = isPnlVisible ? rows.find(row => row.total.netPnL > 0 && setups.some(s => s.name.trim() === row.setup)) : undefined;
+  const max = Math.max(1, ...list.map(({stats}) => Math.abs(stats?.netPnL ?? 0)));
 
   return (
-    <div className="animate-tab-panel grid-2col-2-1 setup-layout">
-      
-      {/* List & Stats */}
-      <div className="glass-card" style={{ padding: '18px 20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
-          <div>
-            <h2 style={{ fontSize: '1.25rem' }}>Strategies & Setups Matrix</h2>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-              Performance breakdown and Win Rate per setup tag
-            </p>
-          </div>
-          
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            {bestStrategy && (
-              <div 
-                style={{ 
-                  display: 'inline-flex', 
-                  alignItems: 'center', 
-                  gap: '6px', 
-                  backgroundColor: 'rgba(250, 204, 21, 0.1)', 
-                  border: '1px solid rgba(250, 204, 21, 0.2)',
-                  color: 'var(--warning)',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontSize: '0.75rem',
-                  fontWeight: 600
-                }}
-              >
-                <Award size={14} />
-                <span>Best: {bestStrategy.name} ({formatCurrency(bestStrategy.pnl)})</span>
-              </div>
-            )}
-
-            {/* Common Action Toolbar */}
-            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={!selectedStrategyName}
-                onClick={() => {
-                  if (selectedStrategyName) {
-                    const matched = setups.find(s => s.name === selectedStrategyName);
-                    if (matched) {
-                      setEditOldName(matched.name);
-                      setNewSetupName(matched.name);
-                      setNewSetupDesc(matched.description);
-                    }
-                  }
-                }}
-                style={{
-                  padding: '6px 12px',
-                  fontSize: '0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  opacity: selectedStrategyName ? 1 : 0.5,
-                  cursor: selectedStrategyName ? 'pointer' : 'not-allowed',
-                  height: '32px'
-                }}
-              >
-                <Edit2 size={12} />
-                <span>Edit Strategy</span>
-              </button>
-              
-              <button
-                type="button"
-                className="btn btn-danger"
-                disabled={!selectedStrategyName}
-                onClick={() => {
-                  if (selectedStrategyName) {
-                    if (window.confirm(`Are you sure you want to delete strategy "${selectedStrategyName}"?`)) {
-                      deleteSetup(selectedStrategyName);
-                      setSelectedStrategyName(null);
-                    }
-                  }
-                }}
-                style={{
-                  padding: '6px 12px',
-                  fontSize: '0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  opacity: selectedStrategyName ? 1 : 0.5,
-                  cursor: selectedStrategyName ? 'pointer' : 'not-allowed',
-                  height: '32px'
-                }}
-              >
-                <Trash2 size={12} />
-                <span>Delete Strategy</span>
-              </button>
-            </div>
-          </div>
+    <div className="animate-tab-panel setup-layout">
+      <header className="st-header">
+        <div><h2>Trading setups</h2><small>{selectedFY} · Selected accounts · Trades by exit date</small></div>
+        <button className="btn btn-primary" onClick={() => openEditor()}><Plus size={16}/>New setup</button>
+      </header>
+      <section className="summary-grid summary-four" aria-label="Performance across all trades">
+        <JournalMetric icon={Layers} label="Saved setups" value={setups.length} detail={list.filter(x => x.stats).length + ' with trades'} />
+        <JournalMetric icon={Activity} label="Total trades" value={count} detail="Includes untagged trades" />
+        <JournalMetric icon={Target} label="Win rate" value={count ? (wins * 100 / count).toFixed(1) + '%' : '—'} detail={wins + ' winning trades'}/>
+        <JournalMetric icon={Wallet} label="Net P&L" value={amount(net)} tone={tone(net)} detail="After recorded charges"/>
+      </section>
+      <section className="glass-card st-panel">
+        <div className="st-toolbar">
+          <h3>Setup performance</h3>
+          <label className="st-search"><Search size={15}/><input type="search" aria-label="Search saved setups" placeholder="Search saved setups" value={search} onChange={e => { select(null); setSearch(e.target.value); }}/></label>
+          <label className="st-order"><ArrowUpDown size={14}/><select aria-label="Order setups" value={ranked} onChange={e => setSort(e.target.value as typeof sort)}>
+            <option value="default">Saved order</option><option value="name">Name A–Z</option>
+            {isPnlVisible && <option value="net">Highest P&amp;L</option>}<option value="count">Most trades</option><option value="win">Highest win rate</option>
+          </select></label>
+        <SelectionActions label={picked?.name} hint="Select a setup to edit or delete"
+          edit={() => picked && openEditor(picked)} remove={() => picked && remove(picked.name)} />
         </div>
-
-        {!selectedStrategyName && (
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '12px', background: 'var(--surface-subtle)', padding: '6px 12px', borderRadius: '6px', border: '1px dashed var(--border-color)' }}>
-            💡 Click on any strategy row in the list below to select it, then use the toolbar to Edit or Delete.
-          </div>
-        )}
-
         <div className="table-container">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th>Strategy Name & Description</th>
-                <th style={{ textAlign: 'center' }}>Trades</th>
-                <th style={{ textAlign: 'center' }}>Win Rate</th>
-                <th>Net P&L</th>
-                <th>Avg / Trade</th>
-              </tr>
-            </thead>
+          <table className="custom-table st-table">
+            <thead><tr><th>Setup</th><th>Trades</th><th>Trade share</th><th>Win rate</th><th>Net P&amp;L</th><th>Avg / trade</th></tr></thead>
             <tbody>
-              {setups.map((setup) => {
-                const stats = getSetupStats(setup.name);
-                const isProfit = stats.netPnL >= 0;
-                const isSelected = selectedStrategyName === setup.name;
-                
-                return (
-                  <tr 
-                    key={setup.name}
-                    onClick={() => setSelectedStrategyName(isSelected ? null : setup.name)}
-                    style={{
-                      borderBottom: '1px solid var(--border-color)',
-                      background: isSelected ? 'var(--primary-glow)' : 'transparent',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <td style={{ maxWidth: '280px' }}>
-                      <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {bestStrategy?.name === setup.name && <Star size={12} fill="#facc15" color="#facc15" />}
-                        {setup.name}
-                      </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', whiteSpace: 'normal' }}>
-                        {setup.description}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-                      {stats.count}
-                    </td>
-                    <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-                      {stats.count > 0 ? `${stats.winRate}%` : '-'}
-                    </td>
-                    <td 
-                      style={{ 
-                        fontFamily: 'var(--font-mono)', 
-                        fontWeight: 700, 
-                        color: stats.count > 0 ? (isProfit ? 'var(--color-win)' : 'var(--color-loss)') : 'var(--text-dim)'
-                      }}
-                    >
-                      {stats.count > 0 ? `${isProfit ? '+' : ''}${formatCurrency(stats.netPnL)}` : 'No Trades'}
-                    </td>
-                    <td 
-                      style={{ 
-                        fontFamily: 'var(--font-mono)',
-                        color: stats.count > 0 ? (stats.avgPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)') : 'var(--text-dim)'
-                      }}
-                    >
-                      {stats.count > 0 ? formatCurrency(stats.avgPnL) : '-'}
-                    </td>
-                  </tr>
-                );
+              {visible.map(({setup, stats}) => {
+                const share = stats && count ? stats.trades / count * 100 : 0;
+                const pnl = stats?.netPnL ?? 0;
+                return <tr key={setup.name} {...selectableRow(setup.name, selected, select)}>
+                  <td><strong>{setup.name}</strong> {best?.setup === setup.name.trim() && <Star size={13} aria-label="Highest net profit" color="var(--warning)" fill="currentColor"/>}
+                    <small>{setup.description}</small></td>
+                  <td data-label="Trades" className="font-mono">{stats?.trades ?? 0}</td>
+                  <td data-label="Trade share"><div className="st-share"><span><i style={{width:share+'%'}}/></span><span className="font-mono">{share.toFixed(1)}%</span></div></td>
+                  <td data-label="Win rate" className="font-mono">{stats ? stats.winRate.toFixed(1)+'%' : '—'}</td>
+                  <td data-label="Net P&L" className="font-mono" data-tone={tone(pnl)}>
+                    <div className="st-net">{isPnlVisible && <span aria-hidden="true"><i style={{width:Math.abs(pnl)/max*50+'%',left:pnl < 0 ? 'auto':'50%',right:pnl < 0 ? '50%':'auto'}}/></span>}
+                    <strong>{stats ? amount(pnl) : '—'}</strong></div>
+                  </td>
+                  <td data-label="Avg / trade" className="font-mono">{stats ? amount(stats.expectancy) : '—'}</td>
+                </tr>;
               })}
+              {!visible.length && <tr><td colSpan={6}>{query ? 'No matching setups.' : 'Create a setup to track its performance.'}</td></tr>}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* Add New Setup Form */}
-      <div className="glass-card" style={{ padding: '18px 20px', height: 'fit-content' }}>
-        <h2 style={{ fontSize: '1.1rem', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Compass size={18} className="text-primary" style={{ color: 'var(--primary)' }} />
-          {editOldName ? 'Edit Strategy Tag' : 'Create Strategy Tag'}
-        </h2>
-
+      <dialog className="st-dialog" ref={dialog} aria-labelledby="setup-title">
         <form onSubmit={handleAddSetup}>
-          {error && (
-            <div 
-              style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '8px', 
-                backgroundColor: 'var(--color-loss-bg)', 
-                border: '1px solid var(--color-loss-border)', 
-                color: 'var(--color-loss)',
-                padding: '10px',
-                borderRadius: '6px',
-                marginBottom: '12px',
-                fontSize: '0.8rem'
-              }}
-            >
-              <ShieldAlert size={14} />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="form-group">
-            <label className="form-label">Strategy Name</label>
-            <input
-              type="text"
-              placeholder="e.g. CPR Reversal"
-              value={newSetupName}
-              onChange={(e) => setNewSetupName(e.target.value)}
-              className="form-input"
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Setup Description</label>
-            <textarea
-              placeholder="Describe trigger conditions, timeframe, indicators..."
-              value={newSetupDesc}
-              onChange={(e) => setNewSetupDesc(e.target.value)}
-              className="form-textarea"
-              rows={4}
-            />
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-            {editOldName && (
-              <button 
-                type="button" 
-                className="btn btn-secondary" 
-                onClick={() => {
-                  setEditOldName(null);
-                  setNewSetupName('');
-                  setNewSetupDesc('');
-                }}
-                style={{ flex: 1 }}
-              >
-                Cancel
-              </button>
-            )}
-            <button type="submit" className="btn btn-primary" style={{ flex: 2 }}>
-              <Plus size={16} />
-              {editOldName ? 'Save Changes' : 'Add Strategy Tag'}
-            </button>
-          </div>
+          <div className="st-header"><h3 id="setup-title">{editOldName ? 'Edit setup' : 'New setup'}</h3>
+            <button type="button" className="st-action" aria-label="Close" onClick={() => dialog.current?.close()}><X size={17}/></button></div>
+          <label>Setup name<input className="form-input" required value={newSetupName} onChange={e=>setNewSetupName(e.target.value)} placeholder="e.g. Opening range breakout"/></label>
+          <label>Description<textarea className="form-input" rows={4} value={newSetupDesc} onChange={e=>setNewSetupDesc(e.target.value)} placeholder="Entry conditions, timeframe and exit rules"/></label>
+          {error && <span role="alert">{error}</span>}
+          <footer><button className="btn btn-secondary" type="button" onClick={()=>dialog.current?.close()}>Cancel</button>
+          <button className="btn btn-primary" type="submit">{editOldName ? 'Save changes' : 'Create setup'}</button></footer>
         </form>
-      </div>
-
-      {/* Visual Analytics Charts Section */}
-      <div className="glass-card" style={{ gridColumn: '1 / -1', padding: '18px 20px', marginTop: '16px' }}>
-        <h3 style={{ fontSize: '1.05rem', color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <LucideBarChart size={18} color="var(--primary)" />
-          Strategy Performance & Distribution Visualizer
-        </h3>
-        
-        {!hasChartData ? (
-          <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)', border: '1px dashed var(--border-color)', borderRadius: '10px' }}>
-            💡 No trade data recorded for your strategies yet. Add strategy tags when logging your trades in Log Trade or Logs tabs to view visual performance analytics.
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
-            
-            {/* Chart 1: Net P&L per Strategy */}
-            <div style={{ background: 'var(--surface-subtle)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
-              <h4 style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '16px', fontWeight: 600 }}>
-                Net P&L comparison per Strategy
-              </h4>
-              <div style={{ width: '100%', height: '260px' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
-                    <XAxis 
-                      dataKey="name" 
-                      stroke="var(--text-dim)" 
-                      fontSize={10} 
-                      tickLine={false}
-                    />
-                    <YAxis 
-                      stroke="var(--text-dim)" 
-                      fontSize={10} 
-                      tickLine={false} 
-                      tickFormatter={(value) => {
-                        const absVal = Math.abs(value);
-                        if (absVal >= 100000) return `${(value / 100000).toFixed(1)}L`;
-                        if (absVal >= 1000) return `${(value / 1000).toFixed(0)}k`;
-                        return value;
-                      }}
-                    />
-                    <Tooltip
-                      cursor={{ fill: 'var(--surface-subtle)' }}
-                      contentStyle={{ background: 'var(--bg-tooltip-opaque)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '0.78rem' }}
-                      labelStyle={{ color: 'var(--text-main)', fontWeight: 'bold' }}
-                      formatter={(value) => [formatCurrency(Number(value)), 'Net P&L']}
-                    />
-                    <Bar isAnimationActive={false} dataKey="netPnL">
-                      {chartData.map((entry, index) => (
-                        <Cell 
-                          key={`cell-${index}`} 
-                          fill={entry.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)'} 
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 2: Trade Distribution */}
-            <div style={{ background: 'var(--surface-subtle)', padding: '16px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
-              <h4 style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '16px', fontWeight: 600 }}>
-                Trade Volume Share per Setup
-              </h4>
-              <div style={{ width: '100%', height: '260px' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      isAnimationActive={false}
-                      data={chartData}
-                      dataKey="trades"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      labelLine={false}
-                      label={({ name, percent }: any) => (percent !== undefined && percent > 0.05) ? `${name} (${(percent * 100).toFixed(0)}%)` : ''}
-                      style={{ fontSize: '0.62rem', fill: 'var(--text-main)', fontWeight: 600 }}
-                    >
-                      {chartData.map((_, index) => (
-                        <Cell 
-                          key={`cell-pie-${index}`} 
-                          fill={PIE_COLORS[index % PIE_COLORS.length]} 
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{ background: 'var(--bg-tooltip-opaque)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '0.78rem' }}
-                      formatter={(value, name) => [`${value} trades`, name]}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-          </div>
-        )}
-      </div>
-
-      {/* Setup × Broker/Account Matrix */}
-      {(() => {
-        const { columns, rows } = buildSetupBrokerMatrix(scopedTrades, brokerAccounts);
-        if (rows.length === 0) return null;
-        return (
-          <div className="glass-card" style={{ padding: '20px', marginTop: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-              <h3 style={{ fontSize: '0.96rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
-                Setup × Broker / Account Matrix ({selectedFY})
-              </h3>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                Trades • Net P&amp;L • Win % • Charges • Expectancy
-              </span>
-            </div>
+      </dialog>
+      {isPnlVisible && rows.length > 0 && <section className="glass-card st-panel">
+        <div className="st-toolbar"><h3>Performance by account</h3><small>All trades · Net P&amp;L, win rate, average and charges</small></div>
             <div className="table-scroll-box">
               <table className="custom-table" style={{ width: '100%', fontSize: '0.76rem' }}>
                 <thead>
@@ -523,7 +191,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                         </span>
                       </th>
                     ))}
-                    <th style={{ textAlign: 'right' }}>Total Scope</th>
+                    <th style={{ textAlign: 'right' }}>All accounts</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -542,20 +210,20 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                         return (
                           <td key={col.key} style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
                             <div style={{ fontWeight: 700, color: cell.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                              {formatIndianTable(cell.netPnL)}
+                              {formatCurrency(cell.netPnL)}
                             </div>
-                            <div style={{ fontSize: '0.64rem', color: 'var(--text-dim)' }}>
-                              {cell.trades}T • {cell.winRate.toFixed(0)}% • Exp {formatIndianTable(cell.expectancy)} • Chg {formatIndianTable(cell.charges)}
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>
+                              {cell.trades} trades · {cell.winRate.toFixed(0)}% · Avg {formatCurrency(cell.expectancy)} · Fees {formatCurrency(cell.charges)}
                             </div>
                           </td>
                         );
                       })}
                       <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
                         <div style={{ fontWeight: 800, color: row.total.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                          {formatIndianTable(row.total.netPnL)}
+                          {formatCurrency(row.total.netPnL)}
                         </div>
-                        <div style={{ fontSize: '0.64rem', color: 'var(--text-dim)' }}>
-                          {row.total.trades}T • {row.total.winRate.toFixed(0)}% • Exp {formatIndianTable(row.total.expectancy)}
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>
+                          {row.total.trades} trades · {row.total.winRate.toFixed(0)}% · Avg {formatCurrency(row.total.expectancy)}
                         </div>
                       </td>
                     </tr>
@@ -563,10 +231,7 @@ export function StrategyManager({ activeAccountId = 'Combined' }: StrategyManage
                 </tbody>
               </table>
             </div>
-          </div>
-        );
-      })()}
-
+      </section>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { getTradeMistakes, type BrokerAccount } from '../types';
 import { 
   Percent, Clock, ShieldCheck, Flame, CalendarRange, Scale, 
   ToggleLeft, ToggleRight, Briefcase, TrendingUp, AlertTriangle, Sparkles,
-  Eye, EyeOff, Save, Award, BookOpen, Calendar
+  Save, Award, BookOpen, Calendar
 } from 'lucide-react';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell, Legend, PieChart, Pie } from 'recharts';
 import { filterTradesByFY, formatLocalYYYYMMDD } from '../utils/fyHelper';
@@ -67,7 +67,6 @@ export function Dashboard({
     trades: allTrades,
     investments: allInvestments,
     isPnlVisible,
-    togglePnlVisibility,
     weeklyRetrospectives,
     saveWeeklyRetrospective,
     selectedFY,
@@ -84,7 +83,6 @@ export function Dashboard({
       trades: s.trades,
       investments: s.investments,
       isPnlVisible: s.isPnlVisible,
-      togglePnlVisibility: s.togglePnlVisibility,
       weeklyRetrospectives: s.weeklyRetrospectives,
       saveWeeklyRetrospective: s.saveWeeklyRetrospective,
       selectedFY: s.selectedFY,
@@ -1645,15 +1643,6 @@ export function Dashboard({
         })()}
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={togglePnlVisibility}
-            className="btn btn-secondary icon-action"
-            style={{ width: '32px', height: '30px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            title={isPnlVisible ? 'Hide P&L Numbers' : 'Show P&L Numbers'}
-          >
-            {isPnlVisible ? <EyeOff size={15} /> : <Eye size={15} color="var(--primary)" />}
-          </button>
 
           <button
             type="button"

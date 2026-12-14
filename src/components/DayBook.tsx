@@ -1,3 +1,4 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
 import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
@@ -6,7 +7,7 @@ import { formatTimeToAMPM, getFinancialYear, formatLocalYYYYMMDD } from '../util
 import { groupHedgedTrades } from '../utils/tradeGrouping';
 import { useTradeStore } from '../store/useTradeStore';
 import { 
-  CalendarRange, Printer, Eye, EyeOff, Edit2, ArrowUpDown, BookOpen,
+  CalendarRange, Printer, ArrowUpDown, BookOpen,
   Coins, TrendingUp, TrendingDown, Target, TriangleAlert, ArrowDownUp, Receipt, Wallet
 } from 'lucide-react';
 import { toast } from '../utils/toast';
@@ -32,7 +33,6 @@ export function DayBook({
     capitalAdjustments: allAdjustments, 
     brokerAccounts, 
     isPnlVisible,
-    togglePnlVisibility,
     selectedFY,
     investments: allInvestments
   } = useTradeStore();
@@ -323,6 +323,7 @@ export function DayBook({
   });
 
   // Grouped by Date structure
+  const pickedNote = timelineItemsWithBal.find(item => item.id === selectedRowId && !item.isInvestment);
   const groupedTimeline = (() => {
     const groups: Record<string, {
       date: string;
@@ -637,16 +638,6 @@ export function DayBook({
           />
 
           {/* Visibility toggle */}
-          <button
-            type="button"
-            onClick={togglePnlVisibility}
-            className="btn btn-secondary icon-action"
-            style={{ width: '32px', minHeight: '32px',
-              maxWidth: '100%',padding: 0, borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            title={isPnlVisible ? "Hide P&L" : "Show P&L"}
-          >
-            {isPnlVisible ? <EyeOff size={14} /> : <Eye size={14} color="var(--primary)" />}
-          </button>
 
           {/* Sort Order */}
           <button
@@ -834,7 +825,10 @@ export function DayBook({
         </div>
       )}
 
-      {/* Timeline Statement table */}
+      <SelectionActions label={pickedNote && pickedNote.date + ' · ' + pickedNote.time}
+        hint="Select a trade or capital entry to edit notes" editText="Edit notes" edit={() => {
+          if (pickedNote) { setEditingId(pickedNote.id); setEditNotesText(pickedNote.rawNotes || ''); }
+        }} />
       <div className="table-container daybook-scroll" tabIndex={0} role="region" aria-label="Day Book timeline">
         <table className="custom-table journal-table daybook-table">
           <thead className="sticky-table-header">
@@ -875,7 +869,7 @@ export function DayBook({
                   return (
                     <tr 
                       key={item.id}
-                      onClick={() => setSelectedRowId(selectedRowId === item.id ? null : item.id)}
+                      {...selectableRow(item.id, selectedRowId, setSelectedRowId)}
                       style={{ 
                         borderBottom: '1px solid var(--border-color)', 
                         background: selectedRowId === item.id ? 'var(--primary-glow)' : 'var(--bg-card)',
@@ -890,7 +884,7 @@ export function DayBook({
                         {formatTimeToAMPM(item.entryTime || item.time)}
                         {item.type === 'TRADE' && item.exitTime && <span>{formatTimeToAMPM(item.exitTime)}</span>}
                       </td>
-                      <td className="posting-info" onClick={(e) => e.stopPropagation()}>
+                      <td className="posting-info">
                         {editingId === item.id ? (
                           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                             <input
@@ -977,30 +971,6 @@ export function DayBook({
                               )}
                             </div>
 
-                            {!item.isInvestment && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditingId(item.id);
-                                  setEditNotesText(item.rawNotes || '');
-                                }}
-                                className="btn btn-secondary"
-                                style={{ 
-                                  padding: '4px', 
-                                  border: 'none', 
-                                  background: 'transparent', 
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  alignSelf: 'flex-start',
-                                  opacity: 0.5
-                                }}
-                                title="Edit Notes (Manual Feed)"
-                              >
-                                <Edit2 size={12} color="var(--primary)" />
-                              </button>
-                            )}
                           </div>
                         )}
                       </td>

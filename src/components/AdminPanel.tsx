@@ -1,3 +1,4 @@
+import { selectableRow, SelectionActions } from './ui/SelectionActions';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabaseClient } from '../utils/supabaseClient';
 import {
@@ -11,7 +12,6 @@ import {
   ShieldBan,
   CheckCircle2,
   Plus,
-  Trash2,
   Sliders,
   Receipt,
   Search,
@@ -117,6 +117,10 @@ function AdminWorkspace({ state, change, busy, refresh }: {
   busy: boolean;
   refresh: () => void;
 }) {
+  const [couponId, pickCoupon] = useState<string | null>(null);
+  const [announcementId, pickAnnouncement] = useState<string | null>(null);
+  const pickedCoupon = state.coupons.find(item => item.id === couponId);
+  const pickedAnnouncement = state.announcements.find(item => item.id === announcementId);
   const [section, setSection] = useState<AdminSection>('customers');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'trialing' | 'expired' | 'blocked'>('all');
@@ -565,9 +569,22 @@ function AdminWorkspace({ state, change, busy, refresh }: {
             </button>
           </div>
 
+          <SelectionActions label={pickedCoupon?.code} remove={() => {
+            if (!pickedCoupon) return;
+                      setConfirmRequest({
+                        title: 'Delete Coupon',
+                        severity: 'destructive',
+                        targetLabel: pickedCoupon.code,
+                        impactSummary: 'Coupon will be permanently deleted from active coupons.',
+                        confirmLabel: 'Delete Coupon',
+                        onConfirm: ({ reasonNote }) => {
+                          void change('Coupon', {id: pickedCoupon.id}, reasonNote, 'archive');
+                        },
+                      });
+          }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {state.coupons.map((cpn) => (
-              <div key={cpn.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+              <div key={cpn.id} {...selectableRow(cpn.id, couponId, pickCoupon)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
                 <div>
                   <span className="tdp-mono" style={{ fontWeight: 800, letterSpacing: '0.04em' }}>{cpn.code}</span>
                   <span style={{ marginLeft: '10px', fontSize: '0.8rem', color: 'var(--muted)' }}>
@@ -593,25 +610,6 @@ function AdminWorkspace({ state, change, busy, refresh }: {
                     }
                   >
                     {cpn.isActive ? 'Active (Pause)' : 'Paused (Activate)'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.74rem', color: 'var(--loss)' }}
-                    onClick={() =>
-                      setConfirmRequest({
-                        title: 'Delete Coupon',
-                        severity: 'destructive',
-                        targetLabel: cpn.code,
-                        impactSummary: 'Coupon will be permanently deleted from active coupons.',
-                        confirmLabel: 'Delete Coupon',
-                        onConfirm: ({ reasonNote }) => {
-                          void change('Coupon', {id: cpn.id}, reasonNote, 'archive');
-                        },
-                      })
-                    }
-                  >
-                    <Trash2 size={13} />
                   </button>
                 </div>
               </div>
@@ -726,8 +724,21 @@ function AdminWorkspace({ state, change, busy, refresh }: {
             </button>
           </div>
 
+          <SelectionActions label={pickedAnnouncement?.title} remove={() => {
+            if (!pickedAnnouncement) return;
+                    setConfirmRequest({
+                      title: 'Delete Announcement',
+                      severity: 'destructive',
+                      targetLabel: pickedAnnouncement.title,
+                      impactSummary: 'Announcement will be permanently deleted.',
+                      confirmLabel: 'Delete Announcement',
+                      onConfirm: ({ reasonNote }) => {
+                        void change('Announcement', {id:pickedAnnouncement.id}, reasonNote, 'archive');
+                      },
+                    });
+          }} />
           {state.announcements.map((a) => (
-            <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
+            <div key={a.id} {...selectableRow(a.id, announcementId, pickAnnouncement)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--surface-elevated)' }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>{a.title}</div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{a.message}</div>
@@ -751,25 +762,6 @@ function AdminWorkspace({ state, change, busy, refresh }: {
                   }
                 >
                   {a.isActive ? 'Hide' : 'Show'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ fontSize: '0.72rem', color: 'var(--loss)' }}
-                  onClick={() =>
-                    setConfirmRequest({
-                      title: 'Delete Announcement',
-                      severity: 'destructive',
-                      targetLabel: a.title,
-                      impactSummary: 'Announcement will be permanently deleted.',
-                      confirmLabel: 'Delete Announcement',
-                      onConfirm: ({ reasonNote }) => {
-                        void change('Announcement', {id:a.id}, reasonNote, 'archive');
-                      },
-                    })
-                  }
-                >
-                  <Trash2 size={13} />
                 </button>
               </div>
             </div>
