@@ -1,0 +1,71 @@
+.ledger-page { min-width: 0; }
+.ledger-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-subtle);
+  border-radius: 12px;
+}
+.ledger-tabs .btn-secondary {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ledger-context {
+  color: var(--text-muted);
+  font-size: .76rem;
+  line-height: 1.4;
+}
+.ledger-page .custom-table { font-variant-numeric: tabular-nums; }
+.ledger-page .ledger-reconcile { width: 100%; font-size: .8rem; }
+.ledger-reconcile :is(th,td) {
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.ledger-reconcile :is(th,td):nth-child(n+3), .ledger-page .ledger-balance { text-align: right; }
+.ledger-reconcile td:nth-child(n+3), .ledger-balance { font-family: var(--font-mono); }
+.ledger-page .ledger-balance {
+  font-weight: 650;
+  padding: 8px;
+  white-space: nowrap;
+  background: var(--surface-subtle);
+}
+@media (max-width: 640px) {
+  .ledger-tabs { width: 100%; }
+  .ledger-tabs .btn { flex: 1 1 auto; justify-content: center; }
+  .ledger-page .form-select { max-width: 100%; }
+  .ledger-page .glass-card { min-width: 0; }
+}
+
+.ledger-caption, .ledger-activity, .ledger-month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ledger-month {
+  padding: 6px 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.ledger-month strong { font: 600 .86rem var(--font-mono); }
+.ledger-caption {
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: .75rem;
+  margin-bottom: 10px;
+}
+.ledger-caption strong { color: var(--text-main); font-size: .82rem; }
+.ledger-reconcile :is(th,td):nth-child(-n+2) { text-align: left; }
+.ledger-reconcile :is(th,td):first-child { width: 12%; }
+.ledger-reconcile :is(th,td):nth-child(n+3) { width: 15%; }
+.ledger-activity { font-size: .74rem; min-width: 145px; }
+.ledger-flow {
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-weight: 550;
+}

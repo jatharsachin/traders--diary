@@ -1,3 +1,6 @@
+import './Ledger.css';
+import { bankStatement, chronological, postingTime, summarizeLedger } from '../utils/ledgerSummary';
+import { assertWriteAllowed } from '../utils/subscriptionEntitlements';
 import { exitDialog, slideSelection } from '../utils/motion';
 import { JournalMetric } from './ui/JournalMetric';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -6,7 +9,7 @@ import { useTradeStore } from '../store/useTradeStore';
 import { useShallow } from 'zustand/react/shallow';
 import { 
   Receipt, Plus, Trash2, X, Save, CreditCard, Layers, Edit2, Download, ArrowUpDown, ArrowLeftRight,
-  Coins, TrendingUp, TrendingDown, Wallet, Scale, Landmark, ArrowDownLeft, ArrowUpRight
+  Coins, TrendingUp, TrendingDown, Wallet, Scale, ArrowDownLeft, ArrowUpRight
 } from 'lucide-react';
 import { filterTradesByFY, formatTimeToAMPM, formatLocalYYYYMMDD } from '../utils/fyHelper';
 import { brokerOption, getBankLogoSvg } from '../utils/brandLogos';
@@ -166,19 +169,19 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   };
 
   const exportBrokerLedgerCSV = () => {
-    const headers = ['Date', 'Particulars', 'Debit/Charges', 'Credit/Inflow', 'Running Balance'];
+    const headers = ['Date', 'Particulars', 'Debit', 'Credit/Inflow', 'Running Balance'];
     let runningBal = startingBalanceOfMonth;
     const rows = filteredLedgerItems.map(item => {
       runningBal += item.netPnL;
       return [
         item.date + ' ' + item.time,
         item.particulars,
-        item.netPnL < 0 ? Math.abs(item.netPnL).toString() : '-',
-        item.netPnL >= 0 ? item.netPnL.toString() : '-',
-        runningBal.toString()
+        item.netPnL < 0 ? Math.abs(item.netPnL).toFixed(2) : '-',
+        item.netPnL >= 0 ? item.netPnL.toFixed(2) : '-',
+        runningBal.toFixed(2)
       ];
     });
-    rows.unshift(['-', 'Opening Balance Carry Forward', '-', '-', startingBalanceOfMonth.toString()]);
+    rows.unshift(['-', 'Opening Balance Carry Forward', '-', '-', startingBalanceOfMonth.toFixed(2)]);
     downloadCSV(`Broker_Ledger_${selectedMonthStr}.csv`, headers, rows);
   };
 
@@ -251,7 +254,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   const capitalAdjustments = useMemo(() => {
     const fyFiltered = filterTradesByFY(allCapitalAdjustments, selectedFY);
     if (activeAccountId !== 'Combined') {
-      return fyFiltered.filter((a) => isMatchAccount(a.brokerAccountId));
+      return fyFiltered.filter((a) => isMatchAccount(a.brokerAccountId, a.broker));
     }
     if (selectedBrokerFilter !== 'All') {
       return fyFiltered.filter((a) => a.broker === selectedBrokerFilter);
@@ -259,21 +262,12 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
     return fyFiltered;
   }, [allCapitalAdjustments, selectedFY, activeAccountId, selectedBrokerFilter, isMatchAccount]);
 
-  // Group detailed ledger month-by-month pagination
-  const sortedTrades = [...trades].sort((a, b) => {
-    const dateA = new Date(`${a.date}T${a.entryTime}`);
-    const dateB = new Date(`${b.date}T${b.entryTime}`);
-    return dateA.getTime() - dateB.getTime();
-  });
-
   const getDetailedLedger = () => {
     const invPurchases = investments
       .filter((i) => {
         const matchesAccount = activeAccountId !== 'Combined' 
-          ? (isMatchAccount(i.brokerAccountId) || (() => {
-              const matchedAccs = brokerAccounts.filter(a => isMatchAccount(a.id));
-              return matchedAccs.some(a => i.broker === a.broker);
-            })())
+          ? isMatchAccount(i.brokerAccountId, i.broker)
+
           : (selectedBrokerFilter === 'All' ? true : i.broker === selectedBrokerFilter);
         const matchesFY = (!startLimit || i.date >= startLimit) && (!endLimit || i.date <= endLimit);
         return matchesAccount && matchesFY;
@@ -299,10 +293,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
       .filter((i) => {
         if (i.status !== 'EXITED' || !i.exitDate || !i.exitPrice) return false;
         const matchesAccount = activeAccountId !== 'Combined' 
-          ? (isMatchAccount(i.brokerAccountId) || (() => {
-              const matchedAccs = brokerAccounts.filter(a => isMatchAccount(a.id));
-              return matchedAccs.some(a => i.broker === a.broker);
-            })())
+          ? isMatchAccount(i.brokerAccountId, i.broker)
+
           : (selectedBrokerFilter === 'All' ? true : i.broker === selectedBrokerFilter);
         const matchesFY = (!startLimit || i.exitDate >= startLimit) && (!endLimit || i.exitDate <= endLimit);
         return matchesAccount && matchesFY;
@@ -325,10 +317,10 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
       }));
 
     const combined = [
-      ...sortedTrades.map((t) => ({
+      ...trades.map((t) => ({
         id: t.id,
-        date: t.date,
-        time: t.entryTime,
+        ...postingTime(t),
+
         particulars: `${t.action} ${t.qty} qty of ${t.symbol} (${t.segment})`,
         type: t.netPnL >= 0 ? ('CREDIT' as const) : ('DEBIT' as const),
         grossPnL: t.grossPnL,
@@ -363,11 +355,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
       ...invExits,
     ];
 
-    return combined.sort((a, b) => {
-      const dateA = new Date(`${a.date}T${a.time}`);
-      const dateB = new Date(`${b.date}T${b.time}`);
-      return dateA.getTime() - dateB.getTime();
-    });
+    return combined.sort(chronological);
+
   };
 
   const detailedLedger = getDetailedLedger();
@@ -536,13 +525,16 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
   };
 
   const bankSummary = getBankSummary(selectedBankFilter);
-  const activeBankTxList = activeFYBankTransactions
-    .filter(tx => selectedBankFilter === 'All' ? true : tx.bankAccountId === selectedBankFilter)
-    .sort((a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime());
+  const activeBankTxList = bankStatement(
+    activeFYBankTransactions.filter(tx => selectedBankFilter === 'All' || tx.bankAccountId === selectedBankFilter),
+    bankSummary.startingBalance
+  );
 
   // Form submit handlers
   const handleAddAdjustmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_ledger');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
     setBrokerError('');
     if (adjAmount <= 0) {
       setBrokerError('Please enter a valid amount.');
@@ -574,6 +566,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   const handleAddBankTxSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_ledger');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
     if (bankTxAmount <= 0 || !bankTxAccId) {
       toast.warning('Please select bank and enter a valid amount.');
       return;
@@ -614,6 +608,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   const handleEditBankTxSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_ledger');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
     if (!editBankTxId || editBankTxAmount <= 0 || !editBankTxAccId) {
       toast.warning('Please fill in all fields correctly.');
       return;
@@ -639,6 +635,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   const handleBankTransferSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_ledger');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
     setTrError('');
     if (!trFromBankId || !trToBankId) {
       setTrError('Please select both source and destination bank accounts.');
@@ -671,6 +669,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   const handleAddSubSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const guard = assertWriteAllowed(useTradeStore.getState().access, 'modify_ledger');
+    if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
     if (!subName.trim() || subAmount <= 0) {
       toast.warning('Please enter subscription details.');
       return;
@@ -719,8 +719,17 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
     }).format(val);
   };
 
+  const money = (amount: number) => isPnlVisible ? formatCurrency(amount) : '••••';
+  const signed = (amount: number) => (isPnlVisible && amount > 0 ? '+' : '') + money(amount);
+  const { total, days } = summarizeLedger(filteredLedgerItems, startingBalanceOfMonth);
+  const gross = total.net + total.charges;
+  const tone = (value: number) => !isPnlVisible || !value ? 'var(--text-muted)' : value > 0 ? 'var(--color-win)' : 'var(--color-loss)';
+  const flowBadge = (label: string, amount: number) => amount !== 0 && (
+    <span className="ledger-flow" style={{color: tone(amount)}}>{label} {signed(amount)}</span>
+  );
+
   return (
-    <div className="animate-tab-panel" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div className="animate-tab-panel ledger-page" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       
       {/* 1. Main Navigation Tab Bar */}
       <div 
@@ -735,7 +744,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           borderRadius: '10px'
         }}
       >
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="ledger-tabs">
           <button 
             ref={activeLedgerTab === 'broker' ? slideSelection : undefined}
             onClick={() => setActiveLedgerTab('broker')} 
@@ -794,102 +803,17 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           </button>
         </div>
 
-        {/* Dynamic Context Header Badge */}
-        {activeLedgerTab === 'broker' && (() => {
-          const today = new Date();
-          const currentMonthName = today.toLocaleDateString('en-IN', { month: 'short' });
-          const monthPrefix = formatLocalYYYYMMDD(today).slice(0, 7);
-          const filteredTrades = activeAccountId === 'Combined' 
-            ? allTrades
-            : allTrades.filter(t => isMatchAccount(t.brokerAccountId, t.broker));
-          const monthPnL = filteredTrades
-            .filter(t => t.date.startsWith(monthPrefix))
-            .reduce((sum, t) => sum + t.netPnL, 0);
-
-          return (
-            <div 
-              style={{ 
-                padding: '5px 12px', 
-                border: '1px solid var(--border-color)', 
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                background: 'var(--surface-subtle)'
-              }}
-            >
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                {currentMonthName} P&L:
-              </span>
-              <strong 
-                style={{ 
-                  fontSize: '0.86rem', 
-                  fontFamily: 'var(--font-mono)',
-                  color: !isPnlVisible ? 'var(--text-dim)' : monthPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)' 
-                }}
-              >
-                {isPnlVisible 
-                  ? `${monthPnL >= 0 ? '+' : ''}${formatCurrency(monthPnL)}` 
-                  : '••••'
-                }
-              </strong>
-            </div>
-          );
-        })()}
-
-        {activeLedgerTab === 'bank' && (
-          <div 
-            style={{ 
-              padding: '5px 12px', 
-              border: '1px solid var(--border-color)', 
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: 'var(--surface-subtle)'
-            }}
-          >
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              Combined Bank Balance:
-            </span>
-            <strong 
-              style={{ 
-                fontSize: '0.86rem', 
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--color-win)' 
-              }}
-            >
-              {isPnlVisible ? formatCurrency(bankAccounts.filter(b => b.active).reduce((sum, b) => sum + getBankSummary(b.id).currentBalance, 0)) : '••••'}
-            </strong>
-          </div>
+        {activeLedgerTab === 'broker' ? (
+          <span className="ledger-context ledger-month">
+            {new Date(selectedMonthStr + '-01T00:00:00').toLocaleDateString('en-IN', {month:'short', year:'numeric'})} · Net P&amp;L
+            <strong style={{color:tone(total.net)}}>{signed(total.net)}</strong>
+          </span>
+        ) : (
+          <span className="ledger-context">{activeLedgerTab === 'bank'
+            ? 'Bank balances include transfers and expenses.'
+            : 'Each row is a payment, including repeat purchases.'}</span>
         )}
 
-        {activeLedgerTab === 'subscriptions' && (
-          <div 
-            style={{ 
-              padding: '5px 12px', 
-              border: '1px solid var(--border-color)', 
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              background: 'var(--surface-subtle)'
-            }}
-          >
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              Total Expenses ({selectedFY}):
-            </span>
-            <strong 
-              style={{ 
-                fontSize: '0.86rem', 
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--color-loss)' 
-              }}
-            >
-              {isPnlVisible ? formatCurrency(totalSubscriptionPaid) : '••••'}
-            </strong>
-          </div>
-        )}
       </div>
 
       {/* --- TAB CONTENT 1: BROKER LEDGER --- */}
@@ -979,14 +903,6 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
           {/* Monthly Performance KPI Cards Grid */}
           {(() => {
-            const monthlyItems = detailedLedger.filter(item => item.date.substring(0, 7) === selectedMonthStr);
-
-            const monthlyCharges = monthlyItems.reduce((sum, item) => !item.isAdjustment && !item.isInvestment ? sum + item.charges : sum, 0);
-            const monthlyNetTrades = monthlyItems.reduce((sum, item) => !item.isAdjustment && !item.isInvestment ? sum + item.netPnL : sum, 0);
-            const monthlyGrossPnL = monthlyNetTrades + monthlyCharges;
-
-            const monthlyNetImpact = monthlyItems.reduce((sum, item) => sum + item.netPnL, 0);
-            const closingBalanceOfMonth = startingBalanceOfMonth + monthlyNetImpact;
 
             const ledgerMonthLabel = (() => {
               const parts = selectedMonthStr.split('-');
@@ -998,16 +914,16 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               <section className="summary-grid summary-five" aria-label="Broker ledger summary">
                 <JournalMetric icon={Coins} label="Opening balance"
                   value={isPnlVisible ? formatCurrency(startingBalanceOfMonth) : '••••'} detail={`Entering ${ledgerMonthLabel}`} />
-                <JournalMetric icon={!isPnlVisible || monthlyGrossPnL >= 0 ? TrendingUp : TrendingDown} label="Realized gross P&L"
-                  tone={!isPnlVisible ? 'neutral' : monthlyGrossPnL >= 0 ? 'profit' : 'loss'}
-                  value={isPnlVisible ? (monthlyGrossPnL >= 0 ? '+' : '') + formatCurrency(monthlyGrossPnL) : '••••'} detail="Before charges" />
+                <JournalMetric icon={!isPnlVisible || gross >= 0 ? TrendingUp : TrendingDown} label="Realized gross P&L"
+                  tone={!isPnlVisible ? 'neutral' : gross >= 0 ? 'profit' : 'loss'}
+                  value={isPnlVisible ? (gross >= 0 ? '+' : '') + formatCurrency(gross) : '••••'} detail="Before charges" />
                 <JournalMetric icon={Receipt} label="Brokerage & taxes" tone="warning"
-                  value={isPnlVisible ? '−' + formatCurrency(monthlyCharges) : '••••'} detail="Includes statutory fees" />
+                  value={isPnlVisible ? '−' + formatCurrency(total.charges) : '••••'} detail="Deducted from gross P&L" />
                 <JournalMetric icon={Scale} label="Net month impact"
-                  tone={!isPnlVisible ? 'neutral' : monthlyNetImpact >= 0 ? 'profit' : 'loss'}
-                  value={isPnlVisible ? (monthlyNetImpact >= 0 ? '+' : '') + formatCurrency(monthlyNetImpact) : '••••'} detail="Net P&L + inflows − outflows" />
+                  tone={!isPnlVisible ? 'neutral' : total.change >= 0 ? 'profit' : 'loss'}
+                  value={isPnlVisible ? (total.change >= 0 ? '+' : '') + formatCurrency(total.change) : '••••'} detail="Net P&L + cash flows" />
                 <JournalMetric icon={Wallet} label="Closing balance" tone="accent"
-                  value={isPnlVisible ? formatCurrency(closingBalanceOfMonth) : '••••'} detail={`End of ${ledgerMonthLabel}`} />
+                  value={isPnlVisible ? formatCurrency(total.closing) : '••••'} detail={`End of ${ledgerMonthLabel}`} />
               </section>
             );
           })()}
@@ -1094,8 +1010,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                             <td style={{ padding: '8px' }}>
                               {item.date}{' '}
                               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'block', marginTop: '2px' }}>
-                                {formatTimeToAMPM(item.entryTime || item.time)}
-                                {!item.isAdjustment && item.exitTime && ` - ${formatTimeToAMPM(item.exitTime)}`}
+                                {formatTimeToAMPM(item.time)}
+
                               </span>
                             </td>
                             <td style={{ padding: '8px' }}>
@@ -1189,124 +1105,34 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                 </table>
               </>
             ) : (
-              /* Daily Summaries */
-              <div className="ledger-daily" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Daily trading and capital flows</span>
-                   <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontStyle: 'italic', fontWeight: 500 }}>
-                     Use Detailed Ledger to edit or delete capital adjustments.
-                   </span>
-                 </div>
-                <table className="custom-table" style={{ width: '100%', fontSize: '0.78rem' }}>
-                  <thead className="sticky-table-header">
-                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>
-                      <th style={{ padding: '8px' }}>Date</th>
-                      <th style={{ padding: '8px' }}>Activity / Particulars</th>
-                      <th style={{ padding: '8px', textAlign: 'right' }}>Realized P&L</th>
-                      <th style={{ padding: '8px', textAlign: 'right' }}>Charges</th>
-                      <th style={{ padding: '8px', textAlign: 'right' }}>Net Impact</th>
-                    </tr>
-                  </thead>
+              <div className="ledger-daily">
+                <div className="ledger-caption">
+                  <strong>Daily activity</strong>
+                  <span>Trades by exit date · Manage pay-ins and pay-outs in Detailed Ledger</span>
+                </div>
+                <table className="custom-table ledger-reconcile">
+                  <thead><tr>
+                    <th>Date</th><th>Activity / Particulars</th><th>Gross P&amp;L</th><th>Charges</th><th>Net impact</th>
+                  </tr></thead>
                   <tbody>
-                    {(() => {
-                      const daysMap: Record<string, { count: number; charges: number; tradingNet: number; deposits: number; withdrawals: number; investmentPurchases: number; investmentSales: number }> = {};
-                      
-                      const monthlyItems = detailedLedger.filter(item => item.date.substring(0, 7) === selectedMonthStr);
-
-                      monthlyItems.forEach(item => {
-                        if (!daysMap[item.date]) {
-                          daysMap[item.date] = { count: 0, charges: 0, tradingNet: 0, deposits: 0, withdrawals: 0, investmentPurchases: 0, investmentSales: 0 };
-                        }
-                        if (item.isInvestment) {
-                          if (item.type === 'DEBIT') {
-                            daysMap[item.date].investmentPurchases += Math.abs(item.netPnL);
-                          } else {
-                            daysMap[item.date].investmentSales += item.netPnL;
-                          }
-                        } else if (item.isAdjustment) {
-                          if (item.type === 'CREDIT') {
-                            daysMap[item.date].deposits += item.netPnL;
-                          } else {
-                            daysMap[item.date].withdrawals += Math.abs(item.netPnL);
-                          }
-                        } else {
-                          // Trade log
-                          daysMap[item.date].count += 1;
-                          daysMap[item.date].charges += item.charges;
-                          daysMap[item.date].tradingNet += item.netPnL;
-                        }
-                      });
-                      
-                      const entries = Object.entries(daysMap).sort((a, b) => b[0].localeCompare(a[0]));
-
-                      if (entries.length === 0) {
-                        return (
-                          <tr>
-                            <td colSpan={5} style={{ padding: '24px', textTransform: 'none', color: 'var(--text-dim)', textAlign: 'center' }}>
-                              No activity (trades or capital flows) recorded in this month.
-                            </td>
-                          </tr>
-                        );
-                      }
-
-                      return entries.map(([day, stats]) => {
-                        const netImpact = stats.tradingNet + stats.deposits - stats.withdrawals - stats.investmentPurchases + stats.investmentSales;
-                        const grossPnL = stats.tradingNet + stats.charges;
-                        const particulars = [];
-                        if (stats.count > 0) particulars.push(`${stats.count} Trades`);
-                        if (stats.deposits > 0) particulars.push(`Deposit +${formatCurrency(stats.deposits)}`);
-                        if (stats.withdrawals > 0) particulars.push(`Withdrawal -${formatCurrency(stats.withdrawals)}`);
-                        if (stats.investmentPurchases > 0) particulars.push(`Invested -${formatCurrency(stats.investmentPurchases)}`);
-                        if (stats.investmentSales > 0) particulars.push(`Invested Exited +${formatCurrency(stats.investmentSales)}`);
-
-                        return (
-                          <tr key={day} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                            <td style={{ padding: '8px', fontWeight: 600 }}>{day}</td>
-                            <td style={{ padding: '8px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                {stats.count > 0 && (
-                                  <span className="badge badge-primary-subtle" style={{ fontSize: '0.65rem', padding: '1px 6px' }}>
-                                    {stats.count} Trade{stats.count > 1 ? 's' : ''}
-                                  </span>
-                                )}
-                                {stats.deposits > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.12)', color: 'var(--profit)', fontWeight: 650 }}>
-                                    📥 Inflow +{formatCurrency(stats.deposits)}
-                                  </span>
-                                )}
-                                {stats.withdrawals > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--loss)', fontWeight: 650 }}>
-                                    📤 Outflow -{formatCurrency(stats.withdrawals)}
-                                  </span>
-                                )}
-                                {stats.investmentPurchases > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', color: 'var(--accent-light)', fontWeight: 650 }}>
-                                    💼 Invested -{formatCurrency(stats.investmentPurchases)}
-                                  </span>
-                                )}
-                                {stats.investmentSales > 0 && (
-                                  <span style={{ fontSize: '0.65rem', padding: '1px 6px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.12)', color: 'var(--accent-light)', fontWeight: 650 }}>
-                                    💼 Exit +{formatCurrency(stats.investmentSales)}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600, color: stats.count > 0 ? (grossPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)') : 'var(--text-muted)' }}>
-                               {stats.count > 0 ? (isPnlVisible ? `${grossPnL >= 0 ? '+' : ''}${formatCurrency(grossPnL)}` : '••••') : '-'}
-                             </td>
-                            <td style={{ padding: '8px', textAlign: 'right', color: 'var(--text-muted)' }}>
-                              {stats.count > 0 ? (isPnlVisible ? formatCurrency(stats.charges) : '••••') : '-'}
-                            </td>
-                            <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700, color: netImpact >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>
-                              {netImpact >= 0 ? '+' : ''}{isPnlVisible ? formatCurrency(netImpact) : '••••'}
-                            </td>
-                          </tr>
-                        );
-                      });
-                    })()}
+                    {days.map(([date, day]) => (
+                      <tr key={date}>
+                        <td>{date}</td>
+                        <td><div className="ledger-activity">
+                          {day.trades > 0 && <span>{day.trades} {day.trades === 1 ? 'trade' : 'trades'}</span>}
+                          {flowBadge('Pay-in',day.payIn)}{flowBadge('Pay-out',day.payOut)}
+                          {flowBadge('Purchase',day.purchases)}{flowBadge('Sale',day.sales)}
+                        </div></td>
+                        <td style={{color:tone(day.net + day.charges)}}>{day.trades ? signed(day.net + day.charges) : '—'}</td>
+                        <td>{day.trades ? money(day.charges) : '—'}</td>
+                        <td style={{color:tone(day.change)}}><strong>{signed(day.change)}</strong></td>
+                      </tr>
+                    ))}
+                    {!days.length && <tr><td colSpan={5}>No activity for this period.</td></tr>}
                   </tbody>
                 </table>
               </div>
+
             )}
           </div>
         </div>
@@ -1337,8 +1163,9 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                 style={{ padding: '0 10px', fontSize: '0.75rem', height: '32px', width: 'auto', minWidth: '180px' }}
               >
                 <option value="All">All Bank Accounts Combined</option>
-                {bankAccounts.filter(b => b.active).map(b => (
-                  <option key={b.id} value={b.id}>{b.bankName} - {b.accountHolderName}</option>
+                {bankAccounts.map(b => (
+                  <option key={b.id} value={b.id}>{b.bankName} · {b.accountHolderName}{b.active ? '' : ' (inactive)'}</option>
+
                 ))}
               </select>
             </div>
@@ -1387,18 +1214,15 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
             </div>
           </div>
 
-          {/* Bank balances 5-cards grid */}
-          <section className="summary-grid summary-five" aria-label="Bank ledger summary">
-            <JournalMetric icon={Landmark} label="All banks"
-              value={isPnlVisible ? formatCurrency(bankAccounts.filter(b => b.active).reduce((sum, b) => sum + getBankSummary(b.id).currentBalance, 0)) : '••••'}
-              detail={`Active accounts · ${bankAccounts.filter(b => b.active).length}`} />
+          <section className="summary-grid summary-four" aria-label="Bank ledger summary">
+
             <JournalMetric icon={Coins} label={selectedBankFilter === 'All' ? 'Combined opening' : 'Account opening'}
               value={isPnlVisible ? formatCurrency(bankSummary.startingBalance) : '••••'} detail={`Start of ${selectedFY}`} />
             <JournalMetric icon={ArrowDownLeft} label="Total inflows" tone="profit"
               value={isPnlVisible ? '+' + formatCurrency(bankSummary.totalInflows) : '••••'} detail="Deposits, transfers & payouts" />
             <JournalMetric icon={ArrowUpRight} label="Total outflows" tone="loss"
               value={isPnlVisible ? '−' + formatCurrency(bankSummary.totalOutflows) : '••••'} detail="Pay-ins, expenses & transfers" />
-            <JournalMetric icon={Wallet} label={selectedBankFilter === 'All' ? 'Combined balance' : 'Current balance'} tone="accent"
+            <JournalMetric icon={Wallet} label={selectedBankFilter === 'All' ? 'Combined closing' : 'Closing balance'} tone="accent"
               value={isPnlVisible ? formatCurrency(bankSummary.currentBalance) : '••••'} detail="Opening + inflows − outflows" />
           </section>
 
@@ -1462,11 +1286,12 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                   <th style={{ padding: '8px' }}>Category</th>
                   <th style={{ padding: '8px' }}>Inflow / Outflow</th>
                   <th style={{ padding: '8px', textAlign: 'right' }}>Amount (₹)</th>
+                  <th style={{textAlign:'right'}}>Balance (₹)</th>
                   <th style={{ padding: '8px' }}>Notes</th>
                 </tr>
               </thead>
               <tbody>
-                {activeBankTxList.map((tx) => {
+                {activeBankTxList.map(({ tx, balance }) => {
                   const bank = bankAccounts.find(b => b.id === tx.bankAccountId);
                   const isInflow = tx.type === 'DEPOSIT';
                   const isSelected = selectedBankTxId === tx.id;
@@ -1525,13 +1350,14 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                       <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                         {isPnlVisible ? formatCurrency(tx.amount) : '••••'}
                       </td>
+                      <td className="ledger-balance">{money(balance)}</td>
                       <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{tx.notes}</td>
                     </tr>
                   );
                 })}
                 {activeBankTxList.length === 0 && (
                   <tr>
-                    <td colSpan={6} style={{ padding: '24px', textTransform: 'none', color: 'var(--text-dim)', textAlign: 'center' }}>
+                    <td colSpan={7} style={{ padding: '24px', textTransform: 'none', color: 'var(--text-dim)', textAlign: 'center' }}>
                       No transactions recorded for this bank account.
                     </td>
                   </tr>
@@ -1602,8 +1428,9 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
           <section className="summary-grid summary-pair" aria-label="Subscription summary">
             <JournalMetric icon={Receipt} label="Subscription charges" tone="warning"
               value={isPnlVisible ? formatCurrency(totalSubscriptionPaid) : '••••'} detail={`Licenses, data & software · ${selectedFY}`} />
-            <JournalMetric icon={Layers} label="Active subscriptions" value={activeSubscriptionExpenses.length}
-              detail="Services tracked this financial year" />
+            <JournalMetric icon={Layers} label="Payments recorded" value={activeSubscriptionExpenses.length}
+              detail="Includes one-time expenses" />
+
           </section>
 
           <div className="glass-card" style={{ padding: '20px', overflowX: 'auto' }}>

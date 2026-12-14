@@ -161,7 +161,7 @@ export function DayBook({
   
   const adjustments = activeAccountId === 'Combined' 
     ? allAdjustments 
-    : allAdjustments.filter(a => isMatchAccount(a.brokerAccountId));
+    : allAdjustments.filter(a => isMatchAccount(a.brokerAccountId, a.broker));
 
   const investments = activeAccountId === 'Combined' 
     ? allInvestments 

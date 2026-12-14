@@ -65,7 +65,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     : trades;
 
   const filteredAdjustments = activeAccountId && activeAccountId !== 'Combined'
-    ? capitalAdjustments.filter((a) => !a.brokerAccountId || isMatchAccount(a.brokerAccountId))
+    ? capitalAdjustments.filter((a) => isMatchAccount(a.brokerAccountId, a.broker))
     : capitalAdjustments;
 
   const filteredBaseCapital = activeAccountId && activeAccountId !== 'Combined'

@@ -459,7 +459,7 @@ export function Dashboard({
 
   // Monthly stats for dropdown select
   const availableMonths = Array.from(new Set(sortedTrades.map(t => (t.exitDate || t.date).substring(0, 7)))).sort().reverse();
-  const activeChartMonth = selectedChartMonth || (availableMonths[0] || formatLocalYYYYMMDD().slice(0, 7));
+  const activeChartMonth = availableMonths.includes(selectedChartMonth) ? selectedChartMonth : (availableMonths[0] || formatLocalYYYYMMDD().slice(0, 7));
   const selectedMonthTrades = sortedTrades.filter(t => (t.exitDate || t.date).startsWith(activeChartMonth));
   const selectedMonthPnL = selectedMonthTrades.reduce((sum, t) => sum + t.netPnL, 0);
 
@@ -882,29 +882,15 @@ export function Dashboard({
   const getEquityCurveData = () => {
     const allFyTrades = [...sortedTrades];
     
-    // Calculate actual current capital exactly like App.tsx
-    const filteredBaseCapital = activeAccountId === 'Combined'
-      ? brokerAccounts.filter(a => a.active).reduce((sum, a) => sum + a.startingCapital, 0)
-      : brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + a.startingCapital, 0);
-
-    const filteredAdjustments = activeAccountId === 'Combined'
-      ? capitalAdjustments
-      : capitalAdjustments.filter((a) => isMatchAccount(a.brokerAccountId, a.broker));
-
-    const totalDeposits = filteredAdjustments.filter((a) => a.type === 'DEPOSIT').reduce((acc, a) => acc + a.amount, 0);
-    const totalWithdrawals = filteredAdjustments.filter((a) => a.type === 'WITHDRAWAL').reduce((acc, a) => acc + a.amount, 0);
-    
-    const totalNetPnLFy = allFyTrades.reduce((acc, t) => acc + t.netPnL, 0);
-    const actualCurrentCapital = filteredBaseCapital + totalNetPnLFy + totalDeposits - totalWithdrawals;
-    const startingCapital = actualCurrentCapital - totalNetPnLFy;
-
+    // Use the same FY capital as the returns panel, excluding flows outside the selected year.
+    const startingCapital = periodCapital;
     let cumulative = startingCapital;
 
     const curvePoints = allFyTrades.map((t, index) => {
       cumulative += t.netPnL;
       return {
         tradeIndex: index + 1,
-        date: t.date,
+        date: t.exitDate || t.date,
         symbol: t.symbol,
         netPnL: t.netPnL,
         tradingPnL: Math.round(cumulative * 100) / 100
@@ -925,7 +911,7 @@ export function Dashboard({
       return [
         {
           tradeIndex: 0,
-          date: allFyTrades[0]?.date || formatLocalYYYYMMDD(),
+          date: allFyTrades[0]?.exitDate || allFyTrades[0]?.date || formatLocalYYYYMMDD(),
           symbol: 'Initial Capital',
           netPnL: 0,
           tradingPnL: Math.round(startingCapital * 100) / 100
@@ -1033,6 +1019,8 @@ export function Dashboard({
     if (anchor.getMonth() < 3) {
       currentYear -= 1;
     }
+    const selectedYear = selectedFY.match(/FY (\d{4})/);
+    if (selectedYear) currentYear = Number(selectedYear[1]);
     const fyStart = new Date(currentYear, 3, 1); // April 1st
     
     const weeksMap: Record<string, { weekId: string; weekNum: number; startDate: Date; endDate: Date; trades: any[] }> = {};
@@ -1042,7 +1030,9 @@ export function Dashboard({
     for (let w = 1; w <= 52; w++) {
       const start = new Date(ptr);
       const end = new Date(ptr);
-      end.setDate(ptr.getDate() + 6);
+      // Retain the 52 existing journal keys and include March 30/31.
+      if (w === 52) end.setFullYear(currentYear + 1, 2, 31);
+      else end.setDate(ptr.getDate() + 6);
       end.setHours(23, 59, 59, 999);
       
       const weekId = `${currentYear}-W${w.toString().padStart(2, '0')}`;
@@ -1058,7 +1048,7 @@ export function Dashboard({
     
     // Populate trades
     trades.forEach((t) => {
-      const tDate = parseLocalDate(t.date);
+      const tDate = parseLocalDate(t.exitDate || t.date);
       for (const w of Object.values(weeksMap)) {
         if (tDate >= w.startDate && tDate <= w.endDate) {
           w.trades.push(t);
@@ -1121,7 +1111,7 @@ export function Dashboard({
   };
 
   const buttonStats = useMemo(() => getFilterButtonStats(), [sortedTrades, capitalAdjustments, activeAccountId, brokerAccounts, activeTrades, anchorDate, displayNetPnL, allTimePct]);
-  const equityData = useMemo(() => getEquityCurveData(), [sortedTrades, activeAccountId, brokerAccounts, capitalAdjustments, timeRange]);
+  const equityData = useMemo(() => getEquityCurveData(), [sortedTrades, periodCapital, timeRange]);
   const mistakeData = useMemo(() => getMistakeData(), [trades]);
   const emotionStatsData = useMemo(() => getEmotionStatsData(), [trades]);
   const emotionalTradesPnL = useMemo(
@@ -1174,7 +1164,7 @@ export function Dashboard({
   const [selectedRetroWeekId, setSelectedRetroWeekId] = useState<string>('');
   const [retroNotes, setRetroNotes] = useState<string>('');
   
-  const weeklySummaries = useMemo(() => getWeeklySummaryList(), [trades, anchorDate]);
+  const weeklySummaries = useMemo(() => getWeeklySummaryList(), [trades, anchorDate, selectedFY]);
   const activeRetroWeek = weeklySummaries.find(w => w.weekId === selectedRetroWeekId);
 
   // Sync retro notes state with store when selected week changes or when store updates
@@ -1186,14 +1176,14 @@ export function Dashboard({
 
   // Set default retro week
   useEffect(() => {
-    if (weeklySummaries.length > 0 && !selectedRetroWeekId) {
+    if (weeklySummaries.length > 0 && !activeRetroWeek) {
       const today = new Date();
       const currentWeek = weeklySummaries.find(w => today >= w.startDate && today <= w.endDate) || weeklySummaries[weeklySummaries.length - 1];
       if (currentWeek) {
         setSelectedRetroWeekId(currentWeek.weekId);
       }
     }
-  }, [trades, weeklySummaries, selectedRetroWeekId]);
+  }, [weeklySummaries, activeRetroWeek]);
 
   const handleSaveRetro = () => {
     if (!selectedRetroWeekId) return;
