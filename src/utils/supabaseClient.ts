@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { resolveActiveStorageUserId } from './userScopedStorage';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Trade } from '../types';
 
 export function getSupabaseConfig() {
@@ -15,7 +16,7 @@ export function isSupabaseConfigured() {
          !key.includes('your-supabase');
 }
 
-let supabaseClientInstance: any = null;
+let supabaseClientInstance: SupabaseClient | null = null;
 
 export function getSupabaseClient() {
   if (!isSupabaseConfigured()) return null;
@@ -34,7 +35,7 @@ export function clearSupabaseClientInstance() {
   supabaseClientInstance = null;
 }
 
-export function prepareTradeForCloud(trade: any, userId: string) {
+export function prepareTradeForCloud(trade: Trade, userId: string) {
   const metadata = {
     broker: trade.broker,
     brokerAccountId: trade.brokerAccountId,
@@ -92,9 +93,20 @@ export function prepareTradeForCloud(trade: any, userId: string) {
   };
 }
 
-export function parseTradeFromCloud(dbRow: any): Trade {
+type CloudTrade = Partial<Omit<ReturnType<typeof prepareTradeForCloud>, 'segment' | 'product' | 'action'>> & {
+  segment?: string;
+  product?: string;
+  action?: string;
+  exitdate?: string;
+  strikeprice?: number;
+  strikePrice?: number;
+  optiontype?: Trade['optionType'];
+  optionType?: Trade['optionType'];
+};
+
+export function parseTradeFromCloud(dbRow: CloudTrade): Trade {
   let notes = dbRow.notes || '';
-  let metadata: any = {};
+  let metadata: Partial<Trade> = {};
 
   if (notes.includes('---METADATA---')) {
     const parts = notes.split('---METADATA---');
@@ -129,15 +141,15 @@ export function parseTradeFromCloud(dbRow: any): Trade {
   }
 
   return {
-    id: dbRow.id,
-    date: dbRow.date,
+    id: dbRow.id!,
+    date: dbRow.date!,
     entryTime: dbRow.entrytime || '',
     exitTime: dbRow.exittime || '',
     exitDate: metadata.exitDate || dbRow.exitdate || undefined,
-    segment: dbRow.segment,
-    product: dbRow.product,
-    action: dbRow.action,
-    symbol: dbRow.symbol,
+    segment: dbRow.segment as Trade['segment'],
+    product: dbRow.product as Trade['product'],
+    action: dbRow.action as Trade['action'],
+    symbol: dbRow.symbol!,
     qty: Number(dbRow.qty),
     entryPrice: Number(dbRow.entryprice),
     exitPrice: Number(dbRow.exitprice),
@@ -180,7 +192,7 @@ export interface CloudSyncSnapshot {
   lastSyncAt: string | null;
 }
 
-let syncSnapshot: CloudSyncSnapshot = { state: 'synced', lastSyncAt: null };
+let syncSnapshot: CloudSyncSnapshot = { state: 'pending', lastSyncAt: null };
 const syncListeners = new Set<(snap: CloudSyncSnapshot) => void>();
 
 function emitSyncStatus(state: CloudSyncState, updateTime = false) {
@@ -206,77 +218,105 @@ export function isCloudWriteAllowed(): boolean {
   return true;
 }
 
-function getLocalTradesCountForUser(userId?: string): number {
-  try {
-    const keys = userId
-      ? [`traders_diary_trades_${userId}`, 'traders_diary_trades']
-      : ['traders_diary_trades'];
-    for (const k of keys) {
-      const raw = localStorage.getItem(k);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed.length;
-      }
-    }
-  } catch {
-    // ignore
+type Client = NonNullable<ReturnType<typeof getSupabaseClient>>;
+let activity = { userId: '', pending: 0, failed: false };
+
+function beginSync(userId: string) {
+  if (activity.userId !== userId) {
+    activity = { userId, pending: 0, failed: false };
+    syncSnapshot = { state: 'pending', lastSyncAt: null };
   }
-  return 0;
+  const group = activity;
+  if (group.pending === 0) group.failed = false;
+  group.pending++;
+  emitSyncStatus('pending');
+  return (success: boolean) => {
+    if (group !== activity) return;
+    if (!success) group.failed = true;
+    group.pending--;
+    emitSyncStatus(group.pending ? 'pending' : group.failed ? 'error' : 'synced', !group.pending && !group.failed);
+  };
 }
 
-export async function syncTradeToCloud(action: 'insert' | 'update' | 'delete', trade: any) {
+export function beginCloudPull(userId: string) {
+  if (activity.userId === userId && activity.pending) return null;
+  return beginSync(userId);
+}
+
+async function writeCloud(
+  userId: string,
+  work: (client: Client) => Promise<void>
+) {
   if (!isCloudWriteAllowed()) {
-    console.info(`[DEV WRITE GUARD] Skipped Supabase ${action} on trades`, trade?.id || '');
+    console.info('[DEV WRITE GUARD] Skipped cloud write');
     return;
   }
-
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  const table = 'trades';
-  emitSyncStatus('pending');
+  const finish = beginSync(userId);
+  let success = false;
   try {
-    const { data: { user } } = await client.auth.getUser();
-    if (!user) {
-      emitSyncStatus('synced');
+    const client = getSupabaseClient();
+    if (!client) throw new Error('Cloud unavailable');
+    const { data: { user }, error } = await client.auth.getUser();
+    if (error || !user || user.id !== userId) throw new Error('Session changed');
+    await work(client);
+    success = true;
+    return true;
+  } catch (error) {
+    console.error('Cloud sync failed:', error);
+    return false;
+  } finally {
+    finish(success);
+  }
+}
+
+type TradeChange = ['insert' | 'update', Trade] | ['delete', Pick<Trade, 'id'>, string?];
+
+export function syncTradeToCloud(...[action, trade, confirmedOwner]: TradeChange) {
+  const userId = confirmedOwner || resolveActiveStorageUserId();
+  return writeCloud(userId, async client => {
+    if (action === 'delete') {
+      if (!confirmedOwner || !trade.id) throw new Error('Missing explicit trade deletion');
+      const { error, count } = await client.from('trades').delete({ count: 'exact' })
+        .eq('user_id', userId).eq('id', trade.id);
+      if (error || count !== 1) throw error || new Error('Delete was not confirmed');
       return;
     }
+    const row = prepareTradeForCloud(trade, userId);
+    const table = client.from('trades');
+    const { error, count } = await (action === 'insert'
+      ? table.insert([row], { count: 'exact' })
+      : table.update(row, { count: 'exact' }).eq('id', trade.id).eq('user_id', userId));
+    if (error || count !== 1) throw error || new Error('Trade write was not confirmed');
+  });
+}
 
-    if (action === 'insert') {
-      const dbRow = prepareTradeForCloud(trade, user.id);
-      const { error } = await client.from(table).insert([dbRow]);
-      if (error) {
-        console.error('Supabase Cloud Sync Insert Error:', error);
-        emitSyncStatus('error');
-        return;
+export async function syncTradeBatch(
+  userId: string, trades: Trade[], mode: 'append' | 'overwrite' | 'push',
+  metadata: Record<string, unknown> = {}
+) {
+  const ok = await writeCloud(userId, async client => {
+    const rows = trades.map(trade => prepareTradeForCloud(trade, userId));
+    if (mode === 'push') {
+      const entries = Object.entries(metadata).map(([key, value]) => ({ user_id: userId, key, value }));
+      if (entries.length) {
+        const { count, error } = await client.from('traders_diary_meta').upsert(entries, { count: 'exact' });
+        if (error || count !== entries.length) throw error || new Error('Incomplete metadata sync');
       }
-      emitSyncStatus('synced', true);
-    } else if (action === 'update') {
-      const dbRow = prepareTradeForCloud(trade, user.id);
-      const { error } = await client.from(table).update(dbRow).eq('id', trade.id).eq('user_id', user.id);
-      if (error) console.error('Supabase Cloud Sync Update Error:', error);
-    } else if (action === 'delete') {
-      const localCount = getLocalTradesCountForUser(user.id);
-      if (localCount === 0) {
-        console.warn('[CLOUD DELETE GUARD] Skipped delete because local trade storage is empty.');
-        return;
-      }
-      const { count: cloudCount, error: countErr } = await client
-        .from(table)
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id);
-      if (!countErr && typeof cloudCount === 'number' && cloudCount > 0 && localCount < cloudCount * 0.5) {
-        console.warn(
-          `[CLOUD DELETE GUARD] Skipped delete: local trades (${localCount}) < 50% of cloud trades (${cloudCount}).`
-        );
-        return;
-      }
-      const { error } = await client.from(table).delete().eq('id', trade.id).eq('user_id', user.id);
-      if (error) console.error('Supabase Cloud Sync Delete Error:', error);
     }
-  } catch (e) {
-    console.error('Network error during Supabase sync:', e);
-  }
+    if (mode === 'overwrite') {
+      const { data, error } = await client.rpc('restore_diary_trades', {
+        owner_id: userId, rows_json: rows, metadata_json: metadata
+      });
+      if (error || data !== rows.length) throw error || new Error('Restore was not confirmed');
+    } else if (rows.length) {
+      const table = client.from('trades');
+      const { count, error } = await (mode === 'append'
+        ? table.insert(rows, { count: 'exact' })
+        : table.upsert(rows, { count: 'exact' }));
+      if (error || count !== rows.length) throw error || new Error('Incomplete batch');
+    }
+  });
+  if (!ok) throw new Error('Cloud save was not confirmed. Check sync before retrying.');
 }
 
 export async function fetchTradesFromCloud(expectedUserId?: string): Promise<Trade[] | null> {
@@ -288,7 +328,7 @@ export async function fetchTradesFromCloud(expectedUserId?: string): Promise<Tra
     if (expectedUserId && user?.id !== expectedUserId) return null;
     if (!user) return null;
 
-    let allData: any[] = [];
+    let allData: CloudTrade[] = [];
     let hasMore = true;
     let page = 0;
     const pageSize = 1000;
@@ -300,6 +340,7 @@ export async function fetchTradesFromCloud(expectedUserId?: string): Promise<Tra
         .from('trades')
         .select('*')
         .eq('user_id', user.id)
+        .order('id')
         .range(from, to);
 
       if (error) {
@@ -326,39 +367,15 @@ export async function fetchTradesFromCloud(expectedUserId?: string): Promise<Tra
   }
 }
 
-export async function syncMetaToCloud(key: string, value: any, expectedUserId?: string) {
-  if (!isCloudWriteAllowed()) {
-    console.info(`[DEV WRITE GUARD] Skipped Supabase upsert on traders_diary_meta (${key})`);
-    return;
-  }
-
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  const table = 'traders_diary_meta';
-  emitSyncStatus('pending');
-  try {
-    const { data: { user } } = await client.auth.getUser();
-    if (expectedUserId && user?.id !== expectedUserId) return null;
-    if (!user) {
-      emitSyncStatus('synced');
-      return;
-    }
-
-    const { error } = await client.from(table).upsert({ user_id: user.id, key, value });
-    if (error) {
-      console.error(`Supabase Sync Meta Error (${key}):`, error);
-      emitSyncStatus('error');
-    } else {
-      emitSyncStatus('synced', true);
-    }
-  } catch (e) {
-    console.error(`Network error during Supabase sync of ${key}:`, e);
-    emitSyncStatus('error');
-  }
+export function syncMetaToCloud(key: string, value: unknown, userId = resolveActiveStorageUserId()) {
+  return writeCloud(userId, async client => {
+    const { error, count } = await client.from('traders_diary_meta')
+      .upsert({ user_id: userId, key, value }, { count: 'exact' });
+    if (error || count !== 1) throw error || new Error('Metadata write was not confirmed');
+  });
 }
 
-export async function fetchMetaBatchFromCloud(expectedUserId?: string): Promise<Record<string, any> | null> {
+export async function fetchMetaBatchFromCloud(expectedUserId?: string): Promise<Record<string, unknown> | null> {
   const client = getSupabaseClient();
   if (!client) return null;
 
@@ -377,9 +394,9 @@ export async function fetchMetaBatchFromCloud(expectedUserId?: string): Promise<
       return null;
     }
 
-    const batch: Record<string, any> = {};
+    const batch: Record<string, unknown> = {};
     if (data) {
-      data.forEach((row: any) => {
+      data.forEach((row) => {
         batch[row.key] = row.value;
       });
     }
@@ -391,7 +408,7 @@ export async function fetchMetaBatchFromCloud(expectedUserId?: string): Promise<
 }
 
 
-export async function fetchMetaFromCloud(key: string): Promise<any | null> {
+export async function fetchMetaFromCloud(key: string): Promise<unknown> {
   const client = getSupabaseClient();
   if (!client) return null;
 
@@ -444,7 +461,7 @@ export async function submitContactQuery(category: string, message: string) {
       return { error };
     }
     return { error: null };
-  } catch (e: any) {
+  } catch (e) {
     console.error('Network error during support query submission:', e);
     return { error: e };
   }

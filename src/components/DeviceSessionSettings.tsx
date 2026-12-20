@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { MonitorSmartphone, LogOut, ShieldCheck } from 'lucide-react';
 import { getDeviceLabel, getOrCreateDeviceId, MAX_ACTIVE_DEVICES, signOutOtherDevices } from '../utils/deviceSessionGuard';
-import { useTradeStore } from '../store/useTradeStore';
 import { toast } from '../utils/toast';
 
 export function DeviceSessionSettings() {
-  const sessionUser = useTradeStore((s) => s.sessionUser);
   const [busy, setBusy] = useState(false);
   const deviceId = getOrCreateDeviceId();
   const deviceLabel = getDeviceLabel();
 
   const handleSignOutOthers = async () => {
     setBusy(true);
-    const res = await signOutOtherDevices(sessionUser?.id);
+    const res = await signOutOtherDevices();
     setBusy(false);
     if (res.ok) {
       toast.success('Signed out of all other devices!');

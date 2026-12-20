@@ -3,6 +3,7 @@ import {
   createStartupSafetySnapshot,
   listSafetySnapshots,
   restoreFromSafetySnapshot,
+  writeLocalBatch,
 } from '../safetySnapshot';
 import { parseTradeFromCloud, syncTradeToCloud } from '../supabaseClient';
 import { useTradeStore } from '../../store/useTradeStore';
@@ -158,4 +159,53 @@ describe('Phase 1 Safety Layer', () => {
     // Loading never writes to storage
     expect(setItemSpy).not.toHaveBeenCalled();
   });
+});
+
+it('keeps the last working backup when quota is exhausted', () => {
+  const old = 'tdp_safety_snapshot_2020-01-01';
+  const storage = createMemoryStorage({ [old]: 'intact', traders_diary_trades: '[]' });
+  vi.spyOn(storage, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError'); });
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(createStartupSafetySnapshot(storage)).toBeNull();
+  expect(storage.getItem(old)).toBe('intact');
+  log.mockRestore();
+});
+
+it('isolates both new snapshots and old multi-account backups', () => {
+  const legacy = 'tdp_safety_snapshot_2020-01-01';
+  const data = {
+    traders_diary_trades_a: '[1]', traders_diary_trades_b: '[2,3]',
+    traders_diary_tax_expenses_a_FY_ALL: '150', traders_diary_tax_expenses_b_FY_ALL: '600'
+  };
+  const storage = createMemoryStorage({ ...data, [legacy]: JSON.stringify({ data, date: '2020-01-01' }) });
+  const a = createStartupSafetySnapshot(storage, 'a')!;
+  const b = createStartupSafetySnapshot(storage, 'b')!;
+  expect(storage.getItem(a.key)).not.toContain('trades_b');
+  expect(storage.getItem(a.key)).toContain('tax_expenses_a_FY_ALL');
+  expect(storage.getItem(a.key)).not.toContain('tax_expenses_b_FY_ALL');
+  expect(listSafetySnapshots(storage, 'a').map(s => s.counts.trades)).toEqual([1, 1]);
+  const confirm = { confirmPhrase: 'DELETE MY DATA' };
+  expect(() => restoreFromSafetySnapshot(b.key, confirm, storage, 'a')).toThrow();
+  storage.setItem('traders_diary_trades_b', '[]');
+  restoreFromSafetySnapshot(legacy, confirm, storage, 'a');
+  expect(storage.getItem('traders_diary_trades_b')).toBe('[]');
+});
+
+it('reverts earlier local writes when a later field cannot fit', () => {
+  const storage = createMemoryStorage({ trades: 'old' });
+  const write = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key === 'bank') throw new Error('quota');
+    write(key, value);
+  };
+  expect(() => writeLocalBatch({ trades: 'new', account: 'new', bank: 'new' }, storage)).toThrow('quota');
+  expect(storage.getItem('trades')).toBe('old');
+  expect(storage.getItem('account')).toBeNull();
+});
+
+it('keeps the original daily recovery point on a second startup', () => {
+  const storage = createMemoryStorage({ traders_diary_trades_a: '[1]' });
+  const first = createStartupSafetySnapshot(storage, 'a')!;
+  storage.setItem('traders_diary_trades_a', '[]');
+  expect(createStartupSafetySnapshot(storage, 'a')).toEqual(first);
 });

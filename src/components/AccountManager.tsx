@@ -55,7 +55,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
   // Exit Asset form states
   const [isExitFormOpen, setIsExitFormOpen] = useState(false);
   const [exitInvId, setExitInvId] = useState<string | null>(null);
-  const [exitInv, setExitInv] = useState<any | null>(null);
+  const [exitInv, setExitInv] = useState<import('../types').Investment | null>(null);
   const [exitQty, setExitQty] = useState('');
   const [exitPrice, setExitPrice] = useState('');
   const [exitDate, setExitDate] = useState('');
@@ -173,7 +173,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     resetInvForm();
   };
 
-  const handleEditInvClick = (inv: any) => {
+  const handleEditInvClick = (inv: import('../types').Investment) => {
     setEditInvId(inv.id);
     setInvType(inv.type);
     setInvSymbol(inv.symbol);
@@ -194,7 +194,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
     }
   };
 
-  const handleExitInvClick = (inv: any) => {
+  const handleExitInvClick = (inv: import('../types').Investment) => {
     setExitInvId(inv.id);
     setExitInv(inv);
     setExitQty(inv.qty.toString());
@@ -405,7 +405,7 @@ export function AccountManager({ activeAccountId }: AccountManagerProps) {
               <div className="grid-3col-equal-small">
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" style={{ fontSize: '0.75rem' }}>Asset Class Type</label>
-                  <select value={invType} onChange={(e) => setInvType(e.target.value as any)} className="form-input" style={{ height: '32px', padding: '0 8px' }}>
+                  <select value={invType} onChange={(e) => setInvType(e.target.value as typeof invType)} className="form-input" style={{ height: '32px', padding: '0 8px' }}>
                     <option value="EQUITY">Equity (Stocks / Shares)</option>
                     <option value="ETF">ETF (Exchange Traded Fund)</option>
                     <option value="BOND">Government Bond / Debt</option>

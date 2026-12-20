@@ -49,7 +49,7 @@ export function isSuspiciousQuoteDeviation(ltp: number, buyPrice: number): boole
   return Math.abs(ltp - buyPrice) / buyPrice > 0.40;
 }
 
-export type QuoteFetcher = (url: string) => Promise<{ ok: boolean; json: () => Promise<any> }>;
+export type QuoteFetcher = (url: string) => Promise<{ ok: boolean; json: () => Promise<{ quoteResponse?: { result?: { symbol?: string; regularMarketPrice?: number }[] }; chart?: { result?: { meta?: { regularMarketPrice?: number } }[] } }> }>;
 
 const defaultFetcher: QuoteFetcher = (url) => fetch(url);
 
@@ -103,7 +103,7 @@ export async function syncQuotesToCache(
         const res = await fetcher(`/api/yahoo-proxy?url=${encodeURIComponent(target)}`);
         if (res.ok) {
           const json = await res.json();
-          const results: any[] = json?.quoteResponse?.result || [];
+          const results = json?.quoteResponse?.result || [];
           const priceByTicker = new Map<string, number>();
           for (const r of results) {
             if (r?.symbol && typeof r?.regularMarketPrice === 'number' && r.regularMarketPrice > 0) {

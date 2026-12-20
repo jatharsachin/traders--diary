@@ -218,3 +218,31 @@ describe('Local PostgreSQL SQL Migration & Read-Only Trigger Suite (PGlite)', ()
     ).rejects.toThrow(/Read-Only Mode/);
   });
 });
+
+it('restores only the signed-in diary and rolls back failed replacements', async () => {
+  const db = await bootstrapDisposablePostgres();
+  const owner = '10000000-0000-0000-0000-000000000001';
+  const other = '10000000-0000-0000-0000-000000000002';
+  await db.exec(`
+    update public._test_ctx set uid = '${owner}';
+    alter table public.trades
+      add entrytime text, add exittime text, add segment text, add product text, add action text,
+      add qty numeric, add entryprice numeric, add exitprice numeric, add slippagepoints numeric,
+      add stoploss numeric, add target numeric, add strategy text, add rulesfollowed jsonb,
+      add emotion text, add mistake text, add notes text, add isexpiryday boolean,
+      add durationminutes integer, add grosspnl numeric, add brokerage numeric, add taxes numeric,
+      add netpnl numeric, add roi numeric, add actualrr numeric, add tags jsonb;
+    insert into public.trades(user_id,date,symbol) values ('${owner}','2026-01-01','old'), ('${other}','2026-01-01','other');
+  `);
+  await db.exec(readMigration('20261220_atomic_restore.sql'));
+  const row = { user_id: owner, id: owner, date: '2026-01-02', symbol: 'new' };
+  const restore = (rows: unknown[]) => db.query('select public.restore_diary_trades($1,$2,$3)',
+    [owner, JSON.stringify(rows), JSON.stringify({ broker_accounts: [] })]);
+  await expect(restore([{ ...row, user_id: other }])).rejects.toThrow(/Wrong account/);
+  await expect(restore([row, row])).rejects.toThrow(/duplicate key/);
+  const symbols = async () => (await db.query('select symbol from public.trades order by symbol')).rows;
+  expect(await symbols()).toEqual([{symbol:'old'}, {symbol:'other'}]);
+  await restore([row]);
+  expect(await symbols()).toEqual([{symbol:'new'}, {symbol:'other'}]);
+  expect((await db.query('select key from public.traders_diary_meta')).rows).toEqual([{key:'broker_accounts'}]);
+}, 30000);

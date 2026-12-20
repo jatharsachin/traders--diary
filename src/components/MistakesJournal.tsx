@@ -141,14 +141,14 @@ export function MistakesJournal({ activeAccountId = 'Combined', onEditTrade, onO
 
     const isBlankTemplateItem = (s: string) => {
       const plain = s.replace(/<[^>]*>/g, '').trim();
-      return /^[•\-\*]\s*[^:]+:\s*$/.test(plain);
+      return /^[•\-*]\s*[^:]+:\s*$/.test(plain);
     };
 
     // If text contains HTML tags from WYSIWYG editor, render directly with tight compact line-height!
     if (text.includes('<') && (text.includes('<b>') || text.includes('<strong>') || text.includes('<i>') || text.includes('<u>') || text.includes('<span') || text.includes('<div>') || text.includes('<ul>') || text.includes('<ol>') || text.includes('<br'))) {
       let cleanedHtml = text;
       // Strip empty template tags like <div>• Market Trend:</div> to save vertical space
-      cleanedHtml = cleanedHtml.replace(/<(div|p|li)>[•\-\*]\s*[^:<]+:\s*<\/\1>/gi, '');
+      cleanedHtml = cleanedHtml.replace(/<(div|p|li)>[•\-*]\s*[^:<]+:\s*<\/\1>/gi, '');
 
       return (
         <div 

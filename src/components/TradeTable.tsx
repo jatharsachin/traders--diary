@@ -77,7 +77,7 @@ export function TradeTable({
     try {
       const saved = localStorage.getItem('tdp_ui_cols_trades');
       if (saved) return { ...DEFAULT_VISIBLE_COLS, ...JSON.parse(saved) };
-    } catch {}
+    } catch { /* Column preferences are optional. */ }
     return DEFAULT_VISIBLE_COLS;
   });
   const visibleColumnCount = TRADE_COLS.filter(col => visibleCols[col.key]).length;
@@ -100,7 +100,7 @@ export function TradeTable({
       const activeCount = Object.values(prev).filter(Boolean).length;
       if (prev[key] && activeCount <= 1) return prev;
       const next = { ...prev, [key]: !prev[key] };
-      try { localStorage.setItem('tdp_ui_cols_trades', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('tdp_ui_cols_trades', JSON.stringify(next)); } catch { /* Column preferences are optional. */ }
       return next;
     });
   };
@@ -232,7 +232,7 @@ export function TradeTable({
         (outcomeFilter === 'WIN' && trade.netPnL > 0) || 
         (outcomeFilter === 'LOSS' && trade.netPnL < 0);
 
-      const matchesSegment = selectedSegment === 'All' || trade.segment === selectedSegment || (trade as any).rawType === selectedSegment;
+      const matchesSegment = selectedSegment === 'All' || trade.segment === selectedSegment || (trade as Trade & { rawType?: string }).rawType === selectedSegment;
       const matchesAction = selectedAction === 'All' || trade.action === selectedAction;
       const matchesStrategy = selectedStrategy === 'All' || trade.strategy === selectedStrategy;
       const matchesMistake = selectedMistake === 'All' || getTradeMistakes(trade).includes(selectedMistake as Mistake);
@@ -248,8 +248,8 @@ export function TradeTable({
   // Sort trades
   const sortedTrades = useMemo(() => {
     return [...filteredTrades].sort((a, b) => {
-      let valueA = (a as any)[sortField];
-      let valueB = (b as any)[sortField];
+      const valueA = (a as Partial<Trade>)[sortField];
+      const valueB = (b as Partial<Trade>)[sortField];
 
       if (sortField === 'date' || sortField === 'entryTime') {
         const keyA = `${a.exitDate || a.date || ''} ${(a.entryTime || '').padStart(5, '0')}`;
@@ -361,7 +361,7 @@ export function TradeTable({
   const handleEdit = (id: string) => {
     const tr = trades.find(t => t.id === id);
     if (!tr) return;
-    if ((tr as any).isInvestment) {
+    if ((tr as Trade & { isInvestment?: boolean }).isInvestment) {
       toast.info('Please view and edit this investment in the Investments tab');
       return;
     }
@@ -371,7 +371,7 @@ export function TradeTable({
   const handleDeleteTrade = (id: string) => {
     const tr = trades.find(t => t.id === id);
     if (!tr) return;
-    if ((tr as any).isInvestment) {
+    if ((tr as Trade & { isInvestment?: boolean }).isInvestment) {
       toast.error('Investment holdings must be deleted in the Investments tab');
       return;
     }
@@ -395,7 +395,7 @@ export function TradeTable({
       if (!proceed) return;
     }
 
-    const exportCols: { visible: boolean; header: string; value: (t: any) => any }[] = [
+    const exportCols: { visible: boolean; header: string; value: (t: typeof sortedTrades[number]) => unknown }[] = [
       { visible: visibleCols.date, header: 'Date', value: (t) => t.date },
       { visible: visibleCols.date, header: 'Entry Time', value: (t) => t.entryTime },
       { visible: visibleCols.date, header: 'Exit Time', value: (t) => t.exitTime },
@@ -419,7 +419,7 @@ export function TradeTable({
     const activeExportCols = exportCols.filter((c) => c.visible);
     const headers = activeExportCols.map((c) => c.header);
     
-    const sanitizeCsvCell = (val: any) => {
+    const sanitizeCsvCell = (val: unknown) => {
       let str = String(val ?? '');
       if (/^[=+\-@\t\r]/.test(str)) {
         str = `'${str}`;
@@ -458,7 +458,7 @@ export function TradeTable({
       return;
     }
 
-    const escapeHtml = (str: any) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m] || m);
+    const escapeHtml = (str: unknown) => String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m] || m);
     
     const tableRows = sortedTrades.map(t => `
       <tr>
@@ -770,7 +770,7 @@ export function TradeTable({
                 <button
                   key={tab.key}
                   ref={outcomeFilter === tab.key ? slideSelection : undefined}
-                  onClick={() => { setOutcomeFilter(tab.key as any); setCurrentPage(1); }}
+                  onClick={() => { setOutcomeFilter(tab.key as typeof outcomeFilter); setCurrentPage(1); }}
                   style={{
                     border: 'none',
                     borderRadius: '9999px',
@@ -1142,7 +1142,7 @@ export function TradeTable({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {!(selectedTrade as any).isInvestment ? (
+            {!(selectedTrade as Trade & { isInvestment?: boolean }).isInvestment ? (
               <>
                 <button
                   onClick={() => handleEdit(selectedTrade.id)}

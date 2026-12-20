@@ -26,7 +26,7 @@ interface RecentTradingDaysStripProps {
   recentDaysTotal: RecentDaysTotal;
   isPnlVisible: boolean;
   onSelectDateFilter?: (date: string) => void;
-  onNavigateToTab?: (tab: any) => void;
+  onNavigateToTab?: (tab: import('../../App').Tab) => void;
 }
 
 export const RecentTradingDaysStrip: React.FC<RecentTradingDaysStripProps> = ({

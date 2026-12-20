@@ -1,3 +1,4 @@
+import { createStartupSafetySnapshot, writeLocalBatch } from '../utils/safetySnapshot';
 import type { ExtendedSubscriptionSnapshot } from '../utils/subscriptionFlow';
 import { tradeAllowance, canCreateBrokerAccount, canPerformAction, assertWriteAllowed, type SubscriptionAction } from '../utils/subscriptionEntitlements';
 import { setStorageUser } from '../utils/userScopedStorage';
@@ -7,7 +8,7 @@ import type {
   SubscriptionExpense, BankTransaction, BrokerChargesConfig, DailyContractNote, DailyNote 
 } from '../types';
 import { 
-  syncTradeToCloud, fetchTradesFromCloud, syncMetaToCloud, 
+  beginCloudPull, syncTradeBatch, isCloudWriteAllowed, syncTradeToCloud, fetchTradesFromCloud, syncMetaToCloud,
   getSupabaseClient, fetchMetaBatchFromCloud
 } from '../utils/supabaseClient';
 import { getFinancialYear } from '../utils/fyHelper';
@@ -46,7 +47,7 @@ interface TradeStore {
   theme: 'dark';
   setBaseCapital: (capital: number) => void;
   toggleTheme?: () => void;
-  setTheme?: (theme?: any) => void;
+  setTheme?: (theme?: string) => void;
   addTrade: (tradeData: Omit<Trade, 'id' | 'grossPnL' | 'brokerage' | 'taxes' | 'netPnL' | 'roi' | 'actualRR' | 'isExpiryDay' | 'durationMinutes'>) => void;
   editTrade: (id: string, tradeData: Partial<Trade>) => void;
   deleteTrade: (id: string) => void;
@@ -76,14 +77,14 @@ interface TradeStore {
   // Supabase SaaS Auth Settings
   access: ExtendedSubscriptionSnapshot | null;
   setAccess: (value: ExtendedSubscriptionSnapshot | null) => void;
-  sessionUser: any;
-  setSessionUser: (user: any) => void;
-  signUpUser: (email: string, pass: string, metadata?: { first_name?: string; last_name?: string; mobile?: string }) => Promise<{ error: any }>;
-  signInUser: (email: string, pass: string) => Promise<{ error: any }>;
-  signInWithGoogle: () => Promise<{ error: any }>;
-  signOutUser: () => Promise<{ error: any }>;
-  sendPasswordResetEmail: (email: string) => Promise<{ error: any }>;
-  updatePassword: (password: string) => Promise<{ error: any }>;
+  sessionUser: (Partial<import('@supabase/supabase-js').User> & { id: string }) | null;
+  setSessionUser: (user: (Partial<import('@supabase/supabase-js').User> & { id: string }) | null) => void;
+  signUpUser: (email: string, pass: string, metadata?: { first_name?: string; last_name?: string; mobile?: string }) => Promise<{ error: Error | null }>;
+  signInUser: (email: string, pass: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: () => Promise<{ error: Error | null }>;
+  signOutUser: () => Promise<{ error: Error | null }>;
+  sendPasswordResetEmail: (email: string) => Promise<{ error: Error | null }>;
+  updatePassword: (password: string) => Promise<{ error: Error | null }>;
   loadUserData: (userId: string) => void;
 
   // Privacy Settings
@@ -111,8 +112,8 @@ interface TradeStore {
   bulkImportTrades: (
     imported: Omit<Trade, 'id' | 'grossPnL' | 'brokerage' | 'taxes' | 'netPnL' | 'roi' | 'actualRR' | 'isExpiryDay' | 'durationMinutes'>[],
     overwrite: boolean,
-    confirmation?: { confirmPhrase?: string }
-  ) => void;
+    confirmation?: { confirmPhrase?: string; metadata?: Record<string, unknown> }
+  ) => Promise<void>;
 
   // Profile and Broker settings
   userName: string;
@@ -206,8 +207,7 @@ const computeTradeCalculations = (
     broker?: Broker;
     brokerage?: number;
     taxes?: number;
-  },
-  _chargesConfig?: BrokerChargesConfig
+  }
 ) => {
   const { date, entryTime, exitTime, exitDate, action, qty, entryPrice, exitPrice, stopLoss } = trade;
 
@@ -215,7 +215,7 @@ const computeTradeCalculations = (
   const isExpiryDay = getExpiryKind(trade.symbol, date) !== 'none';
 
   // 2. Holding Duration Calculation in Minutes
-  let durationMinutes = 0;
+  let durationMinutes: number;
   const actualExitDate = exitDate || date;
   
   const getCleanTime = (t: string) => {
@@ -269,7 +269,7 @@ const computeTradeCalculations = (
       
       durationMinutes = (dayDiff * 24 * 60) + exitMins - entryMins;
       if (durationMinutes < 0) durationMinutes = 0;
-    } catch (e) {
+    } catch {
       durationMinutes = 0;
     }
   } 
@@ -293,9 +293,9 @@ const computeTradeCalculations = (
 
   // Taxes & Brokerage: NEVER auto-calculate!
   // Brokerage and taxes are only recorded when manually entered or updated by the user (e.g. via Contract Notes / Calendar).
-  let brokerage = 0;
-  let taxes = 0;
-  let totalCharges = 0;
+  let brokerage: number;
+  let taxes: number;
+  let totalCharges: number;
 
   if (trade.useManualCharges) {
     brokerage = Number(trade.manualBrokerage) || 0;
@@ -344,6 +344,7 @@ const updateBaseCapital = (accounts: BrokerAccount[]) => {
   return accounts.filter(a => a.active).reduce((sum, a) => sum + a.startingCapital, 0);
 };
 
+const importing = new Set<string>();
 let pendingPull: { userId: string; token: symbol; promise: Promise<boolean> } | undefined;
 
 function blockIfReadOnly(access: TradeStore["access"], action: SubscriptionAction): boolean {
@@ -366,7 +367,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       const state = typeof get === 'function' ? get() : null;
       const userId = state?.sessionUser?.id;
       return userId ? `${baseKey}_${userId}` : baseKey;
-    } catch (e) {
+    } catch {
       return baseKey;
     }
   };
@@ -451,7 +452,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     return [];
   };
 
-  const loadTrades = (_accountsList: BrokerAccount[]): Trade[] => {
+  const loadTrades = (): Trade[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_trades'));
     if (saved) {
       try {
@@ -479,7 +480,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     return saved || getCurrentLiveFY();
   };
 
-  const loadAdjustments = (_accountsList: BrokerAccount[], _banksList: BankAccount[]): CapitalAdjustment[] => {
+  const loadAdjustments = (): CapitalAdjustment[] => {
     const saved = localStorage.getItem(getScopedKey('traders_diary_adjustments'));
     if (saved) {
       try {
@@ -662,10 +663,10 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     subscriptionExpenses: initialExpenses,
     bankTransactions: initialBankTx,
 
-    trades: loadTrades(initialAccounts),
+    trades: loadTrades(),
     setups: DEFAULT_SETUPS,
     baseCapital: loadBaseCapital(initialAccounts),
-    capitalAdjustments: loadAdjustments(initialAccounts, initialBanks),
+    capitalAdjustments: loadAdjustments(),
     theme: loadTheme(),
     investments: loadInvestments(),
     contractNotes: loadContractNotes(),
@@ -684,6 +685,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     defaultBroker: loadDefaultBroker(),
 
     setSessionUser: (user) => set((state) => {
+      if (user?.id && state.sessionUser?.id !== user.id) createStartupSafetySnapshot(localStorage, user.id);
       setStorageUser(user?.id || null);
       const shouldResetFY = !state.sessionUser && user;
       return {
@@ -740,7 +742,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       // Async delete trades from cloud
       const deletedTrades = state.trades.filter(t => t.date >= startStr && t.date <= endStr);
       deletedTrades.forEach(t => {
-        syncTradeToCloud('delete', { id: t.id });
+        syncTradeToCloud('delete', { id: t.id }, state.sessionUser?.id);
       });
 
       return { 
@@ -776,8 +778,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       if (!checkFYAndConfirm(tradeFY, 'Add Trade')) {
         return {};
       }
-      const chargesConfig = state.brokerCharges.find((c) => c.broker === tradeData.broker);
-      const calculated = computeTradeCalculations(tradeData, chargesConfig);
+      const calculated = computeTradeCalculations(tradeData);
       const newTrade: Trade = {
         ...tradeData,
         id: `trade-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -830,7 +831,6 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         if (t.id === id) {
           const merged = { ...t, ...tradeData };
           targetFY = getFinancialYear(merged.date);
-          const chargesConfig = state.brokerCharges.find((c) => c.broker === merged.broker);
           const calculated = computeTradeCalculations({
             date: merged.date,
             entryTime: merged.entryTime,
@@ -863,7 +863,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
             brokerage: merged.brokerage,
             taxes: merged.taxes,
             partialExits: merged.partialExits,
-          }, chargesConfig);
+          });
           const updatedTrade = { ...merged, ...calculated };
           
           // Async Cloud Sync
@@ -900,7 +900,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         localStorage.setItem(getScopedKey('traders_diary_trades'), JSON.stringify(updatedTrades));
         
         // Async Cloud Sync
-        syncTradeToCloud('delete', { id });
+        syncTradeToCloud('delete', { id }, state.sessionUser?.id);
 
         notifyFYSave(oldFY);
         return { trades: updatedTrades };
@@ -1115,6 +1115,9 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       const userId = get().sessionUser?.id;
       if (!userId) return false;
       if (pendingPull && pendingPull.userId === userId) return pendingPull.promise;
+      const finish = beginCloudPull(userId);
+      if (!finish) return false;
+      const initialTrades = get().trades;
       const token = Symbol();
       const isCurrent = () => pendingPull?.token === token && get().sessionUser?.id === userId;
 
@@ -1123,6 +1126,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         canPerformAction(get().access, 'import_or_restore').allowed;
 
       const runPull = async (): Promise<boolean> => {
+        let success = false;
+        let cacheFailed = false;
         try {
           // 1. Fetch from cloud
           const cloudTrades = await fetchTradesFromCloud(userId);
@@ -1139,27 +1144,28 @@ export const useTradeStore = create<TradeStore>((set, get) => {
             return false;
           }
 
+          if (get().trades !== initialTrades) return false;
           // Sync Trades: Cloud-first priority (Cloud updates local database)
           set({ trades: cloudTrades });
           try {
             if (mayPersist()) localStorage.setItem(`traders_diary_trades_${userId}`, JSON.stringify(cloudTrades));
-          } catch {}
+          } catch { cacheFailed = true; }
 
           // Helper function for metadata keys using cloud-first priority
-          const processMetaKey = async (key: string, storeSetter: (val: any) => void, localKey: string, defaultValue: any) => {
+          const processMetaKey = async <T>(key: string, storeSetter: (val: T) => void, localKey: string, defaultValue: T) => {
             if (!isCurrent()) return;
             const cloudVal = cloudMeta[key];
             
             if (cloudVal !== undefined && cloudVal !== null) {
               // Cloud has data: use it to overwrite local data (priority)
-              storeSetter(cloudVal);
+              storeSetter(cloudVal as T);
               try {
                 if (mayPersist()) localStorage.setItem(localKey, typeof cloudVal === 'string' ? cloudVal : JSON.stringify(cloudVal));
-              } catch {}
+              } catch { cacheFailed = true; }
             } else {
               // Cloud is empty/new: push local data to cloud if it has custom values
               const localValStr = localStorage.getItem(localKey);
-              let localVal: any = null;
+              let localVal: unknown = null;
               if (localValStr) {
                 try {
                   localVal = JSON.parse(localValStr);
@@ -1174,14 +1180,14 @@ export const useTradeStore = create<TradeStore>((set, get) => {
                 (typeof localVal === 'object' && Object.keys(localVal).length === 0);
 
               if (localVal && !isLocalDefaultOrEmpty) {
-                if (mayPersist()) await syncMetaToCloud(key, localVal, userId);
+                if (mayPersist() && await syncMetaToCloud(key, localVal, userId) === false) cacheFailed = true;
                 if (!isCurrent()) return;
-                storeSetter(localVal);
+                storeSetter(localVal as T);
               } else {
                 storeSetter(defaultValue);
                 try {
                   if (mayPersist()) localStorage.setItem(localKey, JSON.stringify(defaultValue));
-                } catch {}
+                } catch { cacheFailed = true; }
               }
             }
           };
@@ -1240,10 +1246,12 @@ export const useTradeStore = create<TradeStore>((set, get) => {
           // Mark the sync initialization as completed
           try {
             if (mayPersist()) localStorage.setItem(`traders_diary_cloud_synced_${userId}`, 'true');
-          } catch {}
+          } catch { cacheFailed = true; }
 
-          return true;
+          success = !cacheFailed;
+          return success;
         } finally {
+          finish(success);
           if (pendingPull?.token === token) pendingPull = undefined;
         }
       };
@@ -1384,7 +1392,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
                 if (!response.ok) continue;
                 const json = await response.json();
                 
-                let data: any;
+                let data;
                 if (json && json.contents) {
                   data = JSON.parse(json.contents);
                 } else {
@@ -1438,7 +1446,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
     },
 
     loadUserData: (userId) => {
-      const readScoped = (baseKey: string, defaultVal: any) => {
+      const readScoped = (baseKey: string, defaultVal: unknown) => {
         const scopedKey = `${baseKey}_${userId}`;
         const savedScoped = localStorage.getItem(scopedKey);
         if (savedScoped) {
@@ -1458,10 +1466,10 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       const subscriptionExpenses = readScoped('traders_diary_subscription_expenses', []);
       const bankTransactions = readScoped('traders_diary_bank_transactions', []);
 
-      const trades = loadTrades(brokerAccounts);
+      const trades = loadTrades();
       const setups = readScoped('traders_diary_setups', DEFAULT_SETUPS);
       const baseCapital = updateBaseCapital(brokerAccounts);
-      const capitalAdjustments = loadAdjustments(brokerAccounts, bankAccounts);
+      const capitalAdjustments = loadAdjustments();
       const investments = readScoped('traders_diary_investments', []);
       const dailyNotes = readScoped('traders_diary_daily_notes', {});
       const weeklyRetrospectives = readScoped('traders_diary_weekly_retrospectives', {});
@@ -1481,7 +1489,7 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         const legacyPnl = localStorage.getItem('traders_diary_pnl_visibility');
         if (scopedPnl !== null) isPnlVisible = JSON.parse(scopedPnl);
         else if (legacyPnl !== null) isPnlVisible = JSON.parse(legacyPnl);
-      } catch {}
+      } catch { /* Local cache may be unavailable. */ }
       const noTradeDays = readScoped('traders_diary_notradedays', []);
 
       set({
@@ -1508,6 +1516,12 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         noTradeDays
       });
 
+      // A local restore must survive the reload without silently overwriting cloud records.
+      const restoreKey = 'tdp_local_restore_' + userId;
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(restoreKey)) {
+        sessionStorage.removeItem(restoreKey);
+        return;
+      }
       get().pullTradesFromCloud();
     },
 
@@ -1551,14 +1565,13 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       if (overwrite && confirmation?.confirmPhrase !== 'DELETE MY DATA') {
         throw new Error('Overwriting bulkImportTrades requires confirmation phrase "DELETE MY DATA".');
       }
-      set((state) => {
+      const state = get();
       const guard = assertWriteAllowed(state.access, 'import_or_restore');
       if (!guard.allowed) throw new Error(guard.reason);
       const denied = tradeAllowance(state.access, overwrite ? [] : state.trades, imported);
       if (denied) throw new Error(denied);
       const parsedTrades = imported.map((t, idx) => {
-        const chargesConfig = state.brokerCharges.find((c) => c.broker === t.broker);
-        const calculated = computeTradeCalculations(t, chargesConfig);
+        const calculated = computeTradeCalculations(t);
         const matchedAcc = state.brokerAccounts.find(a => a.broker === t.broker);
         const brokerAccountId = t.brokerAccountId || (matchedAcc ? matchedAcc.id : (state.brokerAccounts[0]?.id || 'acc-1'));
         return {
@@ -1570,17 +1583,30 @@ export const useTradeStore = create<TradeStore>((set, get) => {
       });
 
       const updatedTrades = overwrite ? parsedTrades : [...state.trades, ...parsedTrades];
-      localStorage.setItem(getScopedKey('traders_diary_trades'), JSON.stringify(updatedTrades));
-      
-      // Batch sync
-      if (overwrite) {
-        syncMetaToCloud('trades_overwrite_sync', updatedTrades); 
-      } else {
-        parsedTrades.forEach(t => syncTradeToCloud('insert', t));
+      const userId = state.sessionUser?.id;
+      const metadata = confirmation?.metadata ?? {};
+      const data: Record<string, string> = { [getScopedKey('traders_diary_trades')]: JSON.stringify(updatedTrades) };
+      for (const [key, value] of Object.entries(metadata)) {
+        const field = key === 'capital_adjustments' ? 'adjustments' : key;
+        data[getScopedKey('traders_diary_' + field)] = typeof value === 'string' ? value : JSON.stringify(value);
       }
-
-      return { trades: updatedTrades };
-      });
+      const commit = () => {
+        if (get().sessionUser?.id !== userId || get().trades !== state.trades) {
+          throw new Error('Account or trades changed during import. Refresh before retrying.');
+        }
+        writeLocalBatch(data);
+        set({ trades: updatedTrades });
+      };
+      if (userId && isCloudWriteAllowed()) {
+        if (importing.has(userId) || pendingPull?.userId === userId) {
+          throw new Error('Wait for the current sync to finish before importing.');
+        }
+        importing.add(userId);
+        return syncTradeBatch(userId, parsedTrades, overwrite ? 'overwrite' : 'append', metadata)
+          .then(commit).finally(() => importing.delete(userId));
+      }
+      commit();
+      return Promise.resolve();
     },
 
     setProfile: (name, avatar) => {
@@ -2194,8 +2220,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         });
         if (error) return { error };
         return { error: null };
-      } catch (e: any) {
-        return { error: e };
+      } catch (e) {
+        return { error: e instanceof Error ? e : new Error(String(e)) };
       }
     },
 
@@ -2206,8 +2232,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         const { error } = await client.auth.signInWithPassword({ email, password: pass });
         if (error) return { error };
         return { error: null };
-      } catch (e: any) {
-        return { error: e };
+      } catch (e) {
+        return { error: e instanceof Error ? e : new Error(String(e)) };
       }
     },
 
@@ -2223,8 +2249,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         });
         if (error) return { error };
         return { error: null };
-      } catch (e: any) {
-        return { error: e };
+      } catch (e) {
+        return { error: e instanceof Error ? e : new Error(String(e)) };
       }
     },
 
@@ -2256,8 +2282,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
           isPnlVisible: true
         });
         return { error: null };
-      } catch (e: any) {
-        return { error: e };
+      } catch (e) {
+        return { error: e instanceof Error ? e : new Error(String(e)) };
       }
     },
 
@@ -2270,8 +2296,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         });
         if (error) return { error };
         return { error: null };
-      } catch (e: any) {
-        return { error: e };
+      } catch (e) {
+        return { error: e instanceof Error ? e : new Error(String(e)) };
       }
     },
 
@@ -2282,8 +2308,8 @@ export const useTradeStore = create<TradeStore>((set, get) => {
         const { error } = await client.auth.updateUser({ password });
         if (error) return { error };
         return { error: null };
-      } catch (e: any) {
-        return { error: e };
+      } catch (e) {
+        return { error: e instanceof Error ? e : new Error(String(e)) };
       }
     },
 

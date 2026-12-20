@@ -3,6 +3,7 @@ import { useTradeStore } from './useTradeStore';
 import { fetchTradesFromCloud, syncMetaToCloud } from '../utils/supabaseClient';
 
 vi.mock('../utils/supabaseClient', () => ({
+  beginCloudPull: () => vi.fn(),
   fetchTradesFromCloud: vi.fn(async () => []),
   fetchMetaBatchFromCloud: vi.fn(async () => ({})),
   syncMetaToCloud: vi.fn(),

@@ -101,7 +101,7 @@ export function generateMonthlyPDFReport({
     return (val < 0 ? '-₹' : '₹') + Math.abs(Math.round(val)).toLocaleString('en-IN');
   };
 
-  const escapeHtml = (str: any) =>
+  const escapeHtml = (str: unknown) =>
     String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m] || m);
 
   const html = `<!DOCTYPE html>

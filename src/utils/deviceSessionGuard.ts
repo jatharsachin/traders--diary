@@ -53,7 +53,7 @@ export async function registerActiveDeviceSession() {
   return data;
 }
 
-export async function signOutOtherDevices(_userId?: string): Promise<{ ok: boolean; error?: string }> {
+export async function signOutOtherDevices(): Promise<{ ok: boolean; error?: string }> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, error: 'Supabase client not configured' };
 

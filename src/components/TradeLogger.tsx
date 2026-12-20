@@ -970,7 +970,7 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
       return;
     }
 
-    let parsedVal: any = value;
+    let parsedVal: string | number | boolean = value;
     if (name === 'symbol') {
       parsedVal = value.toUpperCase();
     } else if (type === 'checkbox') {

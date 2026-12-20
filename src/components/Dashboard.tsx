@@ -56,7 +56,7 @@ export function Dashboard({
   selectedSegment: controlledSegment
 }: { 
   activeAccountId?: string; 
-  onNavigateToTab?: (tab: any) => void;
+  onNavigateToTab?: (tab: import('../App').Tab) => void;
   onSelectDateFilter?: (date: string) => void;
   onSelectDayBookDate?: (date: string) => void;
   onEditTrade?: (id: string) => void;
@@ -98,30 +98,26 @@ export function Dashboard({
     }))
   );
 
-  const isMatchAccount = (accId?: string | null, brokerName?: string | null) => {
-    return isMatchAccountUtil(activeAccountId, brokerAccounts, accId, brokerName);
-  };
-
   const activeAccountIds = useMemo(() => brokerAccounts.filter(a => a.active).map(a => a.id), [brokerAccounts]);
 
   const activeTrades = useMemo(() => {
     return allTrades.filter(t => {
       if (t.brokerAccountId && !activeAccountIds.includes(t.brokerAccountId)) return false;
-      return isMatchAccount(t.brokerAccountId, t.broker);
+      return isMatchAccountUtil(activeAccountId, brokerAccounts, t.brokerAccountId, t.broker);
     });
   }, [allTrades, activeAccountIds, activeAccountId, brokerAccounts]);
 
   const capitalAdjustments = useMemo(() => {
     return allAdjustments.filter(a => {
       if (a.brokerAccountId && !activeAccountIds.includes(a.brokerAccountId)) return false;
-      return isMatchAccount(a.brokerAccountId, a.broker);
+      return isMatchAccountUtil(activeAccountId, brokerAccounts, a.brokerAccountId, a.broker);
     });
   }, [allAdjustments, activeAccountIds, activeAccountId, brokerAccounts]);
 
   const investments = useMemo(() => {
     return allInvestments.filter(i => {
       if (i.brokerAccountId && !activeAccountIds.includes(i.brokerAccountId)) return false;
-      return isMatchAccount(i.brokerAccountId, i.broker);
+      return isMatchAccountUtil(activeAccountId, brokerAccounts, i.brokerAccountId, i.broker);
     });
   }, [allInvestments, activeAccountIds, activeAccountId, brokerAccounts]);
   
@@ -138,7 +134,7 @@ export function Dashboard({
 
   // Calculate effective trading start date for active scope so accounts don't get nagged for dates before inception
   const effectiveTradingStartDate = useMemo(() => {
-    let inScopeAccounts: BrokerAccount[] = [];
+    let inScopeAccounts: BrokerAccount[];
     if (activeAccountId && activeAccountId !== 'Combined') {
       const targetIds = activeAccountId.split(',').filter(Boolean);
       inScopeAccounts = brokerAccounts.filter(a => targetIds.includes(a.id));
@@ -190,7 +186,7 @@ export function Dashboard({
     const dates: string[] = [];
     const now = new Date();
     // Create a local midnight Date object
-    let checkDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const checkDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     // Start checking from yesterday
     checkDate.setDate(checkDate.getDate() - 1);
     
@@ -240,9 +236,9 @@ export function Dashboard({
   const [isCoachExpanded, setIsCoachExpanded] = useState(false);
 
   const getStartingCapitalForActiveFY = () => {
-    let startCap = 0;
+    let startCap: number;
     if (activeAccountId !== 'Combined') {
-      startCap = brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
+      startCap = brokerAccounts.filter(a => isMatchAccountUtil(activeAccountId, brokerAccounts, a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     } else {
       startCap = brokerAccounts.filter(a => a.active).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     }
@@ -337,7 +333,7 @@ export function Dashboard({
         }
       }
       if (activeAccountId !== 'Combined') {
-        if (sub.paymentSource === 'Broker' && !isMatchAccount(sub.brokerAccountId)) {
+        if (sub.paymentSource === 'Broker' && !isMatchAccountUtil(activeAccountId, brokerAccounts, sub.brokerAccountId)) {
           return false;
         }
       }
@@ -364,7 +360,7 @@ export function Dashboard({
 
   // Get deposits and withdrawals during the selected FY period
   const currentPeriodAdjustments = capitalAdjustments.filter((a) => {
-    const matchesAccount = isMatchAccount(a.brokerAccountId, a.broker);
+    const matchesAccount = isMatchAccountUtil(activeAccountId, brokerAccounts, a.brokerAccountId, a.broker);
     if (!matchesAccount) return false;
     if (selectedFY === 'All') return true;
     const match = selectedFY.match(/FY (\d{4})/);
@@ -487,19 +483,19 @@ export function Dashboard({
     const periodTrades = sortedTrades.filter((t) => (t.exitDate || t.date) >= cutoffStr);
     const pnl = periodTrades.reduce((acc, t) => acc + t.netPnL, 0);
 
-    let startCap = 0;
+    let startCap: number;
     if (activeAccountId !== 'Combined') {
-      startCap = brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
+      startCap = brokerAccounts.filter(a => isMatchAccountUtil(activeAccountId, brokerAccounts, a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     } else {
       startCap = brokerAccounts.filter(a => a.active).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     }
 
     const priorTradesPnL = activeTrades
-      .filter((t) => (t.exitDate || t.date) < cutoffStr && isMatchAccount(t.brokerAccountId, t.broker))
+      .filter((t) => (t.exitDate || t.date) < cutoffStr && isMatchAccountUtil(activeAccountId, brokerAccounts, t.brokerAccountId, t.broker))
       .reduce((acc, t) => acc + t.netPnL, 0);
 
     const priorAdjustments = capitalAdjustments
-      .filter((a) => a.date < cutoffStr && isMatchAccount(a.brokerAccountId, a.broker))
+      .filter((a) => a.date < cutoffStr && isMatchAccountUtil(activeAccountId, brokerAccounts, a.brokerAccountId, a.broker))
       .reduce((acc, a) => {
         if (a.type === 'DEPOSIT') return acc + a.amount;
         return acc - a.amount;
@@ -508,7 +504,7 @@ export function Dashboard({
     const beginningCapital = startCap + priorTradesPnL + priorAdjustments;
 
     const periodAdjustments = capitalAdjustments.filter((a) => {
-      const matchesAccount = isMatchAccount(a.brokerAccountId, a.broker);
+      const matchesAccount = isMatchAccountUtil(activeAccountId, brokerAccounts, a.brokerAccountId, a.broker);
       return matchesAccount && a.date >= cutoffStr && a.date <= formatLocalYYYYMMDD(anchorDate);
     });
 
@@ -543,15 +539,15 @@ export function Dashboard({
     
     const totalDays = Math.max(1, Math.ceil((anchorDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)));
 
-    let startCap = 0;
+    let startCap: number;
     if (activeAccountId !== 'Combined') {
-      startCap = brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
+      startCap = brokerAccounts.filter(a => isMatchAccountUtil(activeAccountId, brokerAccounts, a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     } else {
       startCap = brokerAccounts.filter(a => a.active).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     }
 
     const periodAdjustments = capitalAdjustments.filter((a) => {
-      return isMatchAccount(a.brokerAccountId, a.broker);
+      return isMatchAccountUtil(activeAccountId, brokerAccounts, a.brokerAccountId, a.broker);
     });
 
     let weightedCashFlows = 0;
@@ -809,7 +805,7 @@ export function Dashboard({
 
     const sortedDays = Object.entries(dailyPnL).sort((a, b) => a[0].localeCompare(b[0]));
 
-    sortedDays.forEach(([_, dayPnL]) => {
+    sortedDays.forEach(([, dayPnL]) => {
       if (dayPnL > 0) {
         currentWins++;
         currentLosses = 0;
@@ -1021,10 +1017,10 @@ export function Dashboard({
     if (selectedYear) currentYear = Number(selectedYear[1]);
     const fyStart = new Date(currentYear, 3, 1); // April 1st
     
-    const weeksMap: Record<string, { weekId: string; weekNum: number; startDate: Date; endDate: Date; trades: any[] }> = {};
+    const weeksMap: Record<string, { weekId: string; weekNum: number; startDate: Date; endDate: Date; trades: import('../types').Trade[] }> = {};
     
     // Generate all 52 weeks
-    let ptr = new Date(fyStart);
+    const ptr = new Date(fyStart);
     for (let w = 1; w <= 52; w++) {
       const start = new Date(ptr);
       const end = new Date(ptr);
@@ -1217,7 +1213,7 @@ export function Dashboard({
   };
   const disciplineInfo = getDisciplineGrade(disciplineScore);
 
-  const CustomMistakeTooltip = ({ active, payload }: any) => {
+  const CustomMistakeTooltip = ({ active, payload }: { active?: boolean; payload?: { payload: { name: string; count: number; loss: number } }[] }) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
@@ -2402,7 +2398,7 @@ export function Dashboard({
                   <XAxis type="number" stroke="var(--text-dim)" fontSize={10} tickLine={false} tickFormatter={(v) => isPnlVisible ? `₹${Math.round(v)}` : '••••'} />
                   <YAxis dataKey="name" type="category" stroke="var(--text-dim)" fontSize={11} tickLine={false} />
                   <Tooltip 
-                    formatter={(value: any) => [isPnlVisible ? `₹${value.toLocaleString('en-IN')}` : '••••', 'Net P&L']}
+                    formatter={(value) => [isPnlVisible ? `₹${value!.toLocaleString('en-IN')}` : '••••', 'Net P&L']}
                     contentStyle={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
                   />
                   <Bar isAnimationActive={false} dataKey="netPnL" radius={[0, 4, 4, 0]}>
@@ -2492,7 +2488,7 @@ export function Dashboard({
                         })}
                       </Pie>
                       <Tooltip
-                        formatter={(value: any) => isPnlVisible ? `₹${value.toLocaleString('en-IN')}` : '••••'}
+                        formatter={(value) => isPnlVisible ? `₹${value!.toLocaleString('en-IN')}` : '••••'}
                         contentStyle={{ background: 'var(--bg-card)', borderColor: 'var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
                       />
                       <Legend verticalAlign="bottom" height={36} iconSize={8} iconType="circle" wrapperStyle={{ fontSize: '0.72rem' }} />

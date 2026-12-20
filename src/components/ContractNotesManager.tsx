@@ -147,7 +147,7 @@ export function ContractNotesManager({ activeAccountId = 'Combined', initialDate
     setIsModalOpen(true);
   };
 
-  const handleOpenEditRow = (item: any) => {
+  const handleOpenEditRow = (item: { date: string; brokerAccountId?: string; brokerage: number; taxes: number; notes?: string; noteId?: string }) => {
     setSelectedDate(item.date);
     if (item.brokerAccountId) {
       setSelectedAccount(item.brokerAccountId);

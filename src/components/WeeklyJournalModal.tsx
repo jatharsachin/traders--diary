@@ -111,7 +111,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
           setGoalsText(parsed.goals || '');
           return;
         }
-      } catch (e) {
+      } catch {
         setWinsText(raw);
         setMistakesText('');
         setGoalsText('');
@@ -653,7 +653,7 @@ export function WeeklyJournalModal({ isOpen, onClose, initialWeekId, onEditTrade
                                 {pos.entryTime && <span>({formatTimeToAMPM(pos.entryTime)})</span>}
                               </span>
 
-                              {pos.broker && <BrokerBadge broker={pos.broker as any} />}
+                              {pos.broker && <BrokerBadge broker={pos.broker as import('../types').Broker} />}
                             </div>
 
                             {/* P&L Badge */}

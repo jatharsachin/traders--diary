@@ -342,7 +342,7 @@ export function TradingCalendar({
         .then((data) => {
           if (Array.isArray(data)) {
             const fetched: Record<string, string> = {};
-            data.forEach((item: any) => {
+            data.forEach((item: { date: string; localName?: string; name: string }) => {
               fetched[item.date] = item.localName || item.name;
             });
             setOnlineHolidays((prev) => ({ ...prev, ...fetched }));
@@ -364,7 +364,7 @@ export function TradingCalendar({
   // Get first day of the month (0 = Sunday, ..., 6 = Saturday)
   // Adjust to Mon-Sun (0 = Monday, ..., 6 = Sunday)
   const getFirstDayOfMonth = () => {
-    let day = new Date(year, month, 1).getDay();
+    const day = new Date(year, month, 1).getDay();
     return day === 0 ? 6 : day - 1; // Adjust Sunday from 0 to 6
   };
 
@@ -818,7 +818,7 @@ export function TradingCalendar({
                   {summary.brokerSummaries && Object.keys(summary.brokerSummaries).length > 1 && (
                      <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed var(--border-color)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                        <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', fontWeight: 600 }}>Broker-wise P&L / Activity:</span>
-                       {Object.entries(summary.brokerSummaries).map(([brokerName, bSum]: any) => (
+                       {Object.entries(summary.brokerSummaries).map(([brokerName, bSum]) => (
                          <div key={brokerName} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem' }}>
                            <span style={{ color: 'var(--text-muted)' }}>{brokerName}:</span>
                            <span style={{ color: bSum.netPnL >= 0 ? 'var(--color-win)' : 'var(--color-loss)', fontWeight: 550 }}>
@@ -1011,7 +1011,7 @@ export function TradingCalendar({
 
   // Calculate calendar-aligned weeks of the financial year (Monday to Sunday)
   const getFYWeeks = () => {
-    const weeksList: any[] = [];
+    const weeksList = [];
     let currentPtr = new Date(fyStartYear, 3, 1); // April 1st
     const endPtr = new Date(fyStartYear + 1, 2, 31); // March 31st of next year
     
@@ -1061,7 +1061,7 @@ export function TradingCalendar({
       const startDay = wStart.toLocaleDateString('en-IN', { day: '2-digit' });
       const endDay = wEnd.toLocaleDateString('en-IN', { day: '2-digit' });
       
-      let formattedRange = '';
+      let formattedRange: string;
       if (startMonth === endMonth) {
         formattedRange = `${startMonth} ${startDay} - ${endDay}`;
       } else {
@@ -1100,7 +1100,7 @@ export function TradingCalendar({
 
   // Calculate 12 months of the financial year
   const getFYMonths = () => {
-    const monthsList: any[] = [];
+    const monthsList = [];
     for (let m = 0; m < 12; m++) {
       const mMonthIndex = (3 + m) % 12;
       const mYear = mMonthIndex < 3 ? fyStartYear + 1 : fyStartYear;
@@ -1327,9 +1327,9 @@ export function TradingCalendar({
 
   // Selections & trade logs setup for selected week, month, or day
   const getSelectedTrades = () => {
-    let dayTradesList: any[] = [];
-    let periodInvPurchases: any[] = [];
-    let periodInvExits: any[] = [];
+    let dayTradesList: typeof trades = [];
+    let periodInvPurchases: typeof investments = [];
+    let periodInvExits: typeof investments = [];
 
     if (activePnlTab === 'weekly' && selectedWeekNum !== null) {
       const w = fyWeeks.find(week => week.weekNum === selectedWeekNum);
@@ -1798,7 +1798,7 @@ export function TradingCalendar({
   });
 
   const renderRowViewTable = () => {
-    let rows: any[] = [];
+    const rows = [];
 
     if (activePnlTab === 'monthly') {
       // Days of the month
@@ -2543,7 +2543,7 @@ export function TradingCalendar({
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {onEditTrade && !(selectedCalendarTrade as any).isInvestment && (
+                {onEditTrade && !(selectedCalendarTrade as { isInvestment?: boolean }).isInvestment && (
                   <button
                     onClick={() => onEditTrade(selectedCalendarTrade.id)}
                     className="btn btn-primary"
@@ -2554,7 +2554,7 @@ export function TradingCalendar({
                   </button>
                 )}
 
-                {onDuplicateTrade && !(selectedCalendarTrade as any).isInvestment && (
+                {onDuplicateTrade && !(selectedCalendarTrade as { isInvestment?: boolean }).isInvestment && (
                   <button
                     onClick={() => onDuplicateTrade(selectedCalendarTrade.id)}
                     className="btn btn-secondary btn-accent-gold"
@@ -2609,7 +2609,7 @@ export function TradingCalendar({
                     >
                       <td style={{ fontWeight: 550, fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
                         <div>{formatTimeToAMPM(t.entryTime)} - {formatTimeToAMPM(t.exitTime)}</div>
-                        {t.exitDate && t.exitDate !== t.date && (
+                        {'exitDate' in t && t.exitDate && t.exitDate !== t.date && (
                           <div style={{ fontSize: '0.62rem', color: 'var(--accent-light)', fontWeight: 600 }}>Entry: {t.date}</div>
                         )}
                       </td>
@@ -2627,7 +2627,7 @@ export function TradingCalendar({
                         )}
                       </td>
                       <td style={{ textAlign: 'center' }}>
-                        <BrokerBadge broker={t.broker} />
+                        <BrokerBadge broker={t.broker as import('../types').Broker} />
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         <span 
@@ -2716,8 +2716,8 @@ export function TradingCalendar({
                                 {t.emotion === 'Calm' ? 'Calm' : (t.emotion === 'Fearful' ? 'Fear' : t.emotion)}
                               </span>
                             )}
-                            {getTradeMistakes(t as any).length > 0 && (
-                              <span className="badge badge-loss" style={{ padding: '1px 5px', fontSize: '0.58rem' }}>{formatTradeMistakes(t as any)}</span>
+                            {getTradeMistakes(t).length > 0 && (
+                              <span className="badge badge-loss" style={{ padding: '1px 5px', fontSize: '0.58rem' }}>{formatTradeMistakes(t)}</span>
                             )}
                           </div>
                         </div>

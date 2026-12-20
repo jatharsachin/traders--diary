@@ -40,7 +40,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { useNiftyTicker, isMarketOpen } from './hooks/useNiftyTicker';
 import { useNotifications } from './hooks/useNotifications';
 
-type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help' | 'admin';
+export type Tab = 'dashboard' | 'daybook' | 'dailyNotes' | 'calendar' | 'logs' | 'mistakes' | 'strategies' | 'ledger' | 'account' | 'taxation' | 'contractNotes' | 'help' | 'admin';
 
 const TAB_TO_PATH: Record<Tab, string> = {
   dashboard: '/dashboard',
@@ -100,7 +100,7 @@ const LiveClock = memo(function LiveClock() {
 });
 
 
-const safeLazy = (importFn: () => Promise<any>) =>
+const safeLazy = (importFn: Parameters<typeof lazy>[0]) =>
   lazy(() =>
     importFn().catch(() => {
       return new Promise((resolve) => setTimeout(resolve, 500))
@@ -420,7 +420,7 @@ export default function App() {
   const currentCapital = filteredBaseCapital + totalNetPnL + totalDeposits - totalWithdrawals - totalInvPurchasedCost + totalInvExitedCredit;
 
   const totalInvCurrent = filteredInvestments
-    .filter(i => i.status === 'ACTIVE' || !(i as any).status)
+    .filter(i => i.status === 'ACTIVE' || !i.status)
     .reduce((sum, i) => sum + (i.qty * (i.currentPrice || i.buyPrice)), 0);
   const combinedWealth = currentCapital + totalInvCurrent;
 
@@ -448,7 +448,7 @@ export default function App() {
     let version = 0;
     let active = true;
     let timer = 0;
-    async function authenticate() {
+    const authenticate = async () => {
       const attempt = ++version;
       const current = () => active && version === attempt;
       try {
@@ -566,7 +566,7 @@ export default function App() {
   // Centralized Investments Price Sync on Startup
   useEffect(() => {
     if (hasAutoSyncedInvestments.current) return;
-    if (allInvestments.some(inv => inv.status === 'ACTIVE' || !(inv as any).status)) {
+    if (allInvestments.some(inv => inv.status === 'ACTIVE' || !inv.status)) {
       hasAutoSyncedInvestments.current = true;
       const triggerPriceSync = async () => {
         try {

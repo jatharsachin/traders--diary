@@ -41,7 +41,7 @@ const formatDateTooltip = (dateStr: string) => {
 
 interface CustomTooltipProps {
   active?: boolean;
-  payload?: any[];
+  payload?: { payload: EquityCurveChartProps['equityData'][number] & { dailyDelta?: number } }[];
   chartMode: 'area' | 'bar';
   isPnlVisible: boolean;
   formatCurrency: (val: number) => string;

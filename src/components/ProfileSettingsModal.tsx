@@ -7,7 +7,7 @@ import { useTradeStore } from '../store/useTradeStore';
 import type { Broker, BrokerChargesConfig } from '../types';
 import { filterTradesByFY } from '../utils/fyHelper';
 import { brokerOption, BROKER_LOGOS, getBankLogoSvg } from '../utils/brandLogos';
-import { syncMetaToCloud, syncTradeToCloud } from '../utils/supabaseClient';
+import { syncTradeBatch } from '../utils/supabaseClient';
 import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, parseDhanTradebook } from '../utils/statementParser';
 import {
   X, User, ShieldAlert, Save, Download, Upload,
@@ -180,13 +180,13 @@ export function ProfileSettingsModal({
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importFormat, setImportFormat] = useState<'KotakNeo' | 'Zerodha' | 'Dhan'>('Zerodha');
   const [importPastedText, setImportPastedText] = useState('');
-  const [parsedImportTrades, setParsedImportTrades] = useState<any[]>([]);
+  const [parsedImportTrades, setParsedImportTrades] = useState<ReturnType<typeof matchExecutionsIntoTrades>>([]);
   const [isReviewingImport, setIsReviewingImport] = useState(false);
 
   // Danger Zone confirmation
   const [resetConfirmInput, setResetConfirmInput] = useState('');
   const [yeSelectedFY, setYeSelectedFY] = useState('FY 2026-27');
-  const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshotSummary[]>(() => listSafetySnapshots());
+  const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshotSummary[]>(() => listSafetySnapshots(localStorage, sessionUser?.id));
 
   // Sync inputs on open only (avoid resetting tab while editing charges/profile)
   useEffect(() => {
@@ -199,7 +199,7 @@ export function ProfileSettingsModal({
       setProfileNameInput(userName);
       setProfileAvatarInput(userAvatar);
       setResetConfirmInput('');
-      setSafetySnapshots(listSafetySnapshots());
+      setSafetySnapshots(listSafetySnapshots(localStorage, sessionUser?.id));
 
       const firstActive = brokerCharges.find(c => c.broker === selectedChargesBroker) || brokerCharges[0];
       if (firstActive) {
@@ -395,7 +395,7 @@ export function ProfileSettingsModal({
       link.setAttribute('download', filename);
       link.click();
       toast.success('Backup snapshot downloaded successfully!');
-    } catch (e) {
+    } catch {
       toast.error('Failed to generate backup JSON file.');
     }
   };
@@ -449,59 +449,35 @@ export function ProfileSettingsModal({
               const guard = assertWriteAllowed(useTradeStore.getState().access, 'import_or_restore');
               if (!guard.allowed) return void toast.error(guard.reason || 'Read-Only Mode');
               const userId = sessionUser?.id;
-              const suffix = userId ? `_${userId}` : '';
-
-              if (parsed.brokerAccounts) {
-                localStorage.setItem(`traders_diary_broker_accounts${suffix}`, JSON.stringify(parsed.brokerAccounts));
-                if (userId) syncMetaToCloud('broker_accounts', parsed.brokerAccounts);
+              if (userId !== useTradeStore.getState().sessionUser?.id) throw new Error('Account changed.');
+              if (parsed.trades.some((trade: Record<string, unknown>) =>
+                !trade || typeof trade.symbol !== 'string' || !trade.symbol.trim() ||
+                typeof trade.date !== 'string' || !trade.date || !Number.isFinite(Number(trade.qty)) ||
+                !Number.isFinite(Number(trade.entryPrice)))) {
+                throw new Error('Invalid trade in backup. Nothing was restored.');
               }
-              if (parsed.bankAccounts) {
-                localStorage.setItem(`traders_diary_bank_accounts${suffix}`, JSON.stringify(parsed.bankAccounts));
-                if (userId) syncMetaToCloud('bank_accounts', parsed.bankAccounts);
-              }
-              if (parsed.brokerCharges) {
-                localStorage.setItem(`traders_diary_broker_charges${suffix}`, JSON.stringify(parsed.brokerCharges));
-                if (userId) syncMetaToCloud('broker_charges', parsed.brokerCharges);
-              }
-              if (parsed.userName) {
-                localStorage.setItem(`traders_diary_user_name${suffix}`, parsed.userName);
-                if (userId) syncMetaToCloud('user_name', parsed.userName);
-              }
-              if (parsed.userAvatar) {
-                localStorage.setItem(`traders_diary_user_avatar${suffix}`, parsed.userAvatar);
-                if (userId) syncMetaToCloud('user_avatar', parsed.userAvatar);
-              }
-              if (parsed.capitalAdjustments) {
-                localStorage.setItem(`traders_diary_adjustments${suffix}`, JSON.stringify(parsed.capitalAdjustments));
-                if (userId) syncMetaToCloud('capital_adjustments', parsed.capitalAdjustments);
-              }
-              if (parsed.investments) {
-                localStorage.setItem(`traders_diary_investments${suffix}`, JSON.stringify(parsed.investments));
-                if (userId) syncMetaToCloud('investments', parsed.investments);
-              }
-              if (parsed.weeklyRetrospectives) {
-                localStorage.setItem(`traders_diary_weekly_retrospectives${suffix}`, JSON.stringify(parsed.weeklyRetrospectives));
-                if (userId) syncMetaToCloud('weekly_retrospectives', parsed.weeklyRetrospectives);
-              }
-              if (parsed.bankTransactions) {
-                localStorage.setItem(`traders_diary_bank_transactions${suffix}`, JSON.stringify(parsed.bankTransactions));
-                if (userId) syncMetaToCloud('bank_transactions', parsed.bankTransactions);
-              }
-              if (parsed.subscriptionExpenses) {
-                localStorage.setItem(`traders_diary_subscription_expenses${suffix}`, JSON.stringify(parsed.subscriptionExpenses));
-                if (userId) syncMetaToCloud('subscription_expenses', parsed.subscriptionExpenses);
-              }
-              if (parsed.noTradeDays) {
-                localStorage.setItem(`traders_diary_notradedays${suffix}`, JSON.stringify(parsed.noTradeDays));
-                if (userId) syncMetaToCloud('notradedays', parsed.noTradeDays);
-              }
-
               const phrase = window.prompt('Type DELETE MY DATA to overwrite existing trades with this JSON backup:');
               if (phrase !== 'DELETE MY DATA') {
                 toast.warning('Restore cancelled. Confirmation phrase did not match.');
                 return;
               }
-              bulkImportTrades(parsed.trades, true, { confirmPhrase: phrase });
+              const fields = {
+                brokerAccounts: 'broker_accounts', bankAccounts: 'bank_accounts', brokerCharges: 'broker_charges',
+                userName: 'user_name', userAvatar: 'user_avatar', capitalAdjustments: 'capital_adjustments',
+                investments: 'investments', weeklyRetrospectives: 'weekly_retrospectives',
+                bankTransactions: 'bank_transactions', subscriptionExpenses: 'subscription_expenses', noTradeDays: 'notradedays'
+              };
+              const metadata: Record<string, unknown> = {};
+              for (const [field, key] of Object.entries(fields)) {
+                const value = parsed[field];
+                if (value == null || value === '') continue;
+                const valid = field === 'userName' || field === 'userAvatar' ? typeof value === 'string'
+                  : field === 'weeklyRetrospectives' ? typeof value === 'object' && !Array.isArray(value)
+                  : Array.isArray(value);
+                if (!valid) throw new Error('Invalid backup field: ' + field);
+                metadata[key] = value;
+              }
+              await bulkImportTrades(parsed.trades, true, { confirmPhrase: phrase, metadata });
               toast.success("System database successfully restored!");
               window.location.reload();
             }
@@ -509,7 +485,7 @@ export function ProfileSettingsModal({
             toast.error("Invalid backup JSON format.");
           }
         } catch (error) {
-          toast.error("Failed to parse snapshot file.");
+          toast.error(error instanceof Error ? error.message : 'Failed to restore snapshot file.');
         }
       };
     }
@@ -522,7 +498,7 @@ export function ProfileSettingsModal({
     }
 
     try {
-      let executions: any[] = [];
+      let executions: ReturnType<typeof parseKotakNeoText> = [];
       let brokerName: Broker = 'Kotak Neo';
       if (importFormat === 'KotakNeo') {
         executions = parseKotakNeoText(importPastedText);
@@ -542,23 +518,28 @@ export function ProfileSettingsModal({
       const matched = matchExecutionsIntoTrades(executions, brokerName);
       setParsedImportTrades(matched);
       setIsReviewingImport(true);
-    } catch (e: any) {
-      toast.error("Parsing error: " + e.message);
+    } catch (e) {
+      toast.error("Parsing error: " + (e instanceof Error ? e.message : String(e)));
     }
   };
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     if (parsedImportTrades.length === 0) return;
     const overwrite = csvImportMode === 'overwrite';
-    if (overwrite) {
-      const phrase = window.prompt('Overwrite mode replaces all existing trades. Type DELETE MY DATA to confirm:');
-      if (phrase !== 'DELETE MY DATA') {
-        toast.warning('Overwrite import cancelled.');
-        return;
+    try {
+      if (overwrite) {
+        const phrase = window.prompt('Overwrite mode replaces all existing trades. Type DELETE MY DATA to confirm:');
+        if (phrase !== 'DELETE MY DATA') {
+          toast.warning('Overwrite import cancelled.');
+          return;
+        }
+        await bulkImportTrades(parsedImportTrades, true, { confirmPhrase: phrase });
+      } else {
+        await bulkImportTrades(parsedImportTrades, false);
       }
-      bulkImportTrades(parsedImportTrades, true, { confirmPhrase: phrase });
-    } else {
-      bulkImportTrades(parsedImportTrades, false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Import failed.');
+      return;
     }
     toast.success(`Successfully imported ${parsedImportTrades.length} trades into your diary!`);
     setIsImportModalOpen(false);
@@ -1307,22 +1288,17 @@ export function ProfileSettingsModal({
                         if (window.confirm("Are you sure you want to push all local data to the cloud? This will overwrite the online database with your current local data.")) {
                           const state = useTradeStore.getState();
                           try {
-                            await syncMetaToCloud('investments', state.investments);
-                            await syncMetaToCloud('capital_adjustments', state.capitalAdjustments);
-                            await syncMetaToCloud('setups', state.setups);
-                            await syncMetaToCloud('weekly_retrospectives', state.weeklyRetrospectives);
-                            await syncMetaToCloud('broker_accounts', state.brokerAccounts);
-                            await syncMetaToCloud('bank_accounts', state.bankAccounts);
-                            await syncMetaToCloud('broker_charges', state.brokerCharges);
-                            await syncMetaToCloud('subscription_expenses', state.subscriptionExpenses);
-                            await syncMetaToCloud('bank_transactions', state.bankTransactions);
-                            
-                            for (const t of state.trades) {
-                              await syncTradeToCloud('update', t);
-                            }
+                            if (!state.sessionUser) throw new Error('Session expired.');
+                            await syncTradeBatch(state.sessionUser.id, state.trades, 'push', {
+                              investments: state.investments, capital_adjustments: state.capitalAdjustments,
+                              setups: state.setups, weekly_retrospectives: state.weeklyRetrospectives,
+                              broker_accounts: state.brokerAccounts, bank_accounts: state.bankAccounts,
+                              broker_charges: state.brokerCharges, subscription_expenses: state.subscriptionExpenses,
+                              bank_transactions: state.bankTransactions
+                            });
                             toast.success("Successfully pushed all local logs, trades, and configurations to Supabase cloud database!");
-                          } catch (e: any) {
-                            toast.error("Sync push failed: " + e.message);
+                          } catch (e) {
+                            toast.error("Sync push failed: " + (e instanceof Error ? e.message : String(e)));
                           }
                         }
                       }} 
@@ -1435,11 +1411,16 @@ export function ProfileSettingsModal({
                                 return;
                               }
                               try {
-                                restoreFromSafetySnapshot(snap.key, { confirmPhrase: phrase });
+                                const current = useTradeStore.getState();
+                                if (current.sessionUser?.id !== sessionUser?.id || !assertWriteAllowed(current.access, 'import_or_restore').allowed) {
+                                  throw new Error('Restore unavailable for this account.');
+                                }
+                                restoreFromSafetySnapshot(snap.key, { confirmPhrase: phrase }, localStorage, sessionUser?.id);
+                                sessionStorage.setItem('tdp_local_restore_' + sessionUser?.id, '1');
                                 toast.success(`Restored safety snapshot (${snap.date}). Reloading...`);
                                 window.location.reload();
-                              } catch (err: any) {
-                                toast.error(err?.message || 'Failed to restore snapshot.');
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : 'Failed to restore snapshot.');
                               }
                             }}
                           >
@@ -1766,7 +1747,7 @@ export function ProfileSettingsModal({
 
                                 // Adjustments
                                 const accAdjustments = capitalAdjustments.filter(a => {
-                                  const matchFY = filterTradesByFY([a as any], yeSelectedFY).length > 0;
+                                  const matchFY = filterTradesByFY([a], yeSelectedFY).length > 0;
                                   return matchFY && a.brokerAccountId === acc.id;
                                 });
                                 const accNetAdj = accAdjustments.reduce((sum, a) => a.type === 'DEPOSIT' ? sum + a.amount : sum - a.amount, 0);
@@ -1920,7 +1901,7 @@ export function ProfileSettingsModal({
                   <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
                       <span style={{ fontSize: '0.72rem', fontWeight: 650, color: 'var(--text-dim)' }}>Select Format:</span>
-                      <select value={importFormat} onChange={(e) => setImportFormat(e.target.value as any)} className="form-select" style={{ fontSize: '0.75rem', height: '32px', padding: '4px 8px' }}>
+                      <select value={importFormat} onChange={(e) => setImportFormat(e.target.value as typeof importFormat)} className="form-select" style={{ fontSize: '0.75rem', height: '32px', padding: '4px 8px' }}>
                         <option value="Zerodha" {...brokerOption('Zerodha')}>Zerodha Tradebook CSV (Kite / Console)</option>
                         <option value="Dhan" {...brokerOption('Dhan')}>Dhan Tradebook CSV</option>
                         <option value="KotakNeo" {...brokerOption('Kotak Neo')}>Kotak Neo Transaction Statement (Excel Columns)</option>
@@ -1980,8 +1961,8 @@ export function ProfileSettingsModal({
                       <tbody>
                         {parsedImportTrades.map((t, idx) => {
                           const netPnL = t.action === 'BUY' 
-                            ? (t.exitPrice - t.entryPrice) * t.qty - t.manualBrokerage - t.manualTaxes
-                            : (t.entryPrice - t.exitPrice) * t.qty - t.manualBrokerage - t.manualTaxes;
+                            ? (t.exitPrice - t.entryPrice) * t.qty - t.manualBrokerage! - t.manualTaxes!
+                            : (t.entryPrice - t.exitPrice) * t.qty - t.manualBrokerage! - t.manualTaxes!;
                           return (
                             <tr key={idx} style={{ borderBottom: '1px solid var(--border)' }}>
                               <td style={{ padding: '8px', color: 'var(--text-muted)' }}>{t.date}</td>

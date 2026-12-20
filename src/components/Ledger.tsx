@@ -390,8 +390,8 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   const sortedSubscriptionExpenses = useMemo(() => {
     return [...activeSubscriptionExpenses].sort((a, b) => {
-      let valA: any = '';
-      let valB: any = '';
+      let valA: string | number = '';
+      let valB: string | number = '';
 
       if (subSortField === 'date') {
         valA = a.date || '';
@@ -452,7 +452,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
 
   // Calculate Starting balance carry forward for selected month
   const getFYOpeningBalance = () => {
-    let startingCap = 0;
+    let startingCap: number;
     if (activeAccountId !== 'Combined') {
       startingCap = brokerAccounts.filter(a => isMatchAccount(a.id, a.broker)).reduce((sum, a) => sum + (Number(a.startingCapital) || 0), 0);
     } else if (selectedBrokerFilter !== 'All') {
@@ -585,7 +585,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
       bankAccountId: bankTxAccId,
       type: bankTxType,
       amount: bankTxAmount,
-      category: bankTxCategory as any,
+      category: bankTxCategory as import('../types').BankTransaction['category'],
       notes: bankTxNotes.trim(),
       brokerAccountId: (bankTxCategory === 'Broker Pay-in' || bankTxCategory === 'Broker Pay-out') ? bankTxBrokerAccId : undefined
     });
@@ -627,7 +627,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
       bankAccountId: editBankTxAccId,
       type: editBankTxType,
       amount: editBankTxAmount,
-      category: editBankTxCategory as any,
+      category: editBankTxCategory as import('../types').BankTransaction['category'],
       notes: editBankTxNotes.trim(),
       brokerAccountId: (editBankTxCategory === 'Broker Pay-in' || editBankTxCategory === 'Broker Pay-out') ? editBankTxBrokerAccId : undefined
     });
@@ -1531,7 +1531,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
               </thead>
               <tbody>
                 {sortedSubscriptionExpenses.map((sub) => {
-                  let sourceLabel = '';
+                  let sourceLabel: string;
                   if (sub.paymentSource === 'Bank') {
                     const bank = bankAccounts.find(b => b.id === sub.bankAccountId);
                     sourceLabel = `Bank: ${bank ? bank.bankName : 'N/A'}`;
@@ -2085,7 +2085,7 @@ export function Ledger({ activeAccountId = 'Combined' }: LedgerProps) {
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <label style={{ fontSize: '0.72rem' }}>Frequency</label>
-                    <select value={subFreq} onChange={(e) => setSubFreq(e.target.value as any)} className="form-select">
+                    <select value={subFreq} onChange={(e) => setSubFreq(e.target.value as typeof subFreq)} className="form-select">
                       <option value="Monthly">Monthly</option>
                       <option value="Yearly">Yearly</option>
                       <option value="One-Time">One-Time</option>

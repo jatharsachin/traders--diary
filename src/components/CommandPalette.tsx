@@ -23,7 +23,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   trades: Trade[];
   isPnlVisible: boolean;
-  onNavigateTab: (tab: any) => void;
+  onNavigateTab: (tab: import('../App').Tab) => void;
   onNewTrade: () => void;
   onTogglePrivacy: () => void;
   onOpenSettings: () => void;
