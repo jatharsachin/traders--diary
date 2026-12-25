@@ -12,7 +12,7 @@ export function isMarketOpen(): boolean {
 
 const NIFTY_CACHE_KEY = 'tdp_nifty_last_quote';
 
-export function useNiftyTicker() {
+export function useNiftyTicker(enabled: boolean = true) {
   const [niftyPrice, setNiftyPrice] = useState<number | null>(() => {
     try {
       const raw = localStorage.getItem(NIFTY_CACHE_KEY);
@@ -34,6 +34,7 @@ export function useNiftyTicker() {
   const [niftyFlash, setNiftyFlash] = useState<'up' | 'down' | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let isMounted = true;
     let flashTimer: ReturnType<typeof setTimeout> | null = null;
     let pollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -115,7 +116,7 @@ export function useNiftyTicker() {
       if (flashTimer) clearTimeout(flashTimer);
       if (pollTimer) clearTimeout(pollTimer);
     };
-  }, []);
+  }, [enabled]);
 
   return { niftyPrice, niftyChange, niftyFlash };
 }

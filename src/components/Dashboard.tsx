@@ -22,7 +22,7 @@ import { toast } from '../utils/toast';
 import { NetPnLPrimaryCard } from './dashboard/NetPnLPrimaryCard';
 import { EquityCurveChart } from './dashboard/EquityCurveChart';
 import { BrokerPerformanceSection } from './dashboard/BrokerPerformanceSection';
-import { formatIndianCard, formatIndianTable } from '../utils/indianCurrency';
+import { formatIndianCard, formatIndianTable } from '../utils/formatINR';
 import {
   loadRiskGuardSettings,
   evaluateRiskGuard,

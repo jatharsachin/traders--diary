@@ -1,7 +1,7 @@
 import React from 'react';
 import { FileText, Printer, Copy } from 'lucide-react';
 import type { TaxComputation } from '../../utils/taxationSummary';
-import { formatIndianTable } from '../../utils/indianCurrency';
+import { formatIndianTable } from '../../utils/formatINR';
 import { toast } from '../../utils/toast';
 
 interface ItrHelperCardProps {

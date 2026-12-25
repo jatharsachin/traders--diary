@@ -18,7 +18,14 @@ function localYahooProxyPlugin(): Plugin {
         res.end(JSON.stringify({ error: 'Missing url parameter' }));
         return;
       }
-      const parsed = new URL(target);
+      let parsed: URL;
+      try {
+        parsed = new URL(target);
+      } catch {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ error: 'Malformed url parameter' }));
+        return;
+      }
       if (parsed.protocol !== 'https:' || !ALLOWED_YAHOO_HOSTS.has(parsed.hostname)) {
         res.statusCode = 403;
         res.end(JSON.stringify({ error: 'Host not allowed' }));

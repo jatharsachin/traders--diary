@@ -33,7 +33,7 @@ import {
   type AdminAuditCategory,
   type AdminPricingConfig,
 } from '../utils/adminSaaS';
-import { formatIndianTable } from '../utils/indianCurrency';
+import { formatIndianTable } from '../utils/formatINR';
 import { computePlanPricing } from '../utils/subscriptionEntitlements';
 
 import { toast } from '../utils/toast';

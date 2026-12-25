@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatIndianTable, formatIndianCard } from '../indianCurrency';
+import { formatIndianTable, formatIndianCard } from '../formatINR';
 
 describe('indianCurrency display formatters', () => {
   it('formats table numbers with ₹ and Indian grouping', () => {

@@ -17,7 +17,7 @@ import { BrokerBadge } from './BrokerBadge';
 import { toast } from '../utils/toast';
 import { isMatchAccount as isMatchAccountUtil } from '../utils/accountScope';
 import { generateMonthlyPDFReport } from '../utils/monthlyStatementPdf';
-import { formatIndianTable } from '../utils/indianCurrency';
+import { formatIndianTable } from '../utils/formatINR';
 import { groupHedgedTrades } from '../utils/tradeGrouping';
 
 interface TradeTableProps {

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'reac
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeSwitch } from './components/ui/ThemeSwitch';
 import { applyUiDensity, getStoredUiDensity } from './utils/uiDensity';
-import { formatIndianCard } from './utils/indianCurrency';
+import { formatIndianCard } from './utils/formatINR';
 
 
 
@@ -234,8 +234,6 @@ export default function App() {
   const sidebarCompact = isSidebarCollapsed && !isMobileSidebarOpen;
   const hasAutoSyncedInvestments = useRef(false);
 
-  // Nifty live index ticker via /api/yahoo-proxy (starts as null -> "--")
-  const { niftyPrice, niftyChange, niftyFlash } = useNiftyTicker();
   const [isStatusPopoverOpen, setIsStatusPopoverOpen] = useState(false);
   const [selectedSegment, setSelectedSegment] = useState<string>('All');
 
@@ -259,6 +257,9 @@ export default function App() {
     bankAccounts,
     bankTransactions, subscriptionExpenses, contractNotes, dailyNotes, weeklyRetrospectives, noTradeDays,
   } = useTradeStore();
+
+  // Nifty live index ticker via /api/yahoo-proxy (only polls when signed in)
+  const { niftyPrice, niftyChange, niftyFlash } = useNiftyTicker(Boolean(sessionUser));
 
   useEffect(() => {
     const isPrivateApp = Boolean(sessionUser) || showAuthScreen || isRecoveryActive || isMfaRequired;

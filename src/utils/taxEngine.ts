@@ -76,9 +76,7 @@ export function calculateIndianTaxesAndBrokerage(
   let brokerage = 0;
   let stt = 0;
   let exchangeTx = 0;
-  let sebiFee = 0;
   let stampDuty = 0;
-  let gst = 0;
 
   const exitLegsCount = validPartialExits.length > 0 ? validPartialExits.length : 1;
 
@@ -216,10 +214,10 @@ export function calculateIndianTaxesAndBrokerage(
   }
 
   // 3. SEBI Turnover Fee (Rs 10 / Crore = 0.000001 of total turnover)
-  sebiFee = totalTurnover * STATUTORY_RATES.sebiTurnoverFeeRate.value;
+  let sebiFee = totalTurnover * STATUTORY_RATES.sebiTurnoverFeeRate.value;
 
   // 4. GST (18% on Brokerage + Exchange Tx + SEBI Fee)
-  gst = (brokerage + exchangeTx + sebiFee) * STATUTORY_RATES.gstRate.value;
+  let gst = (brokerage + exchangeTx + sebiFee) * STATUTORY_RATES.gstRate.value;
 
   // Round values to 2 decimal places
   brokerage = Math.round(brokerage * 100) / 100;

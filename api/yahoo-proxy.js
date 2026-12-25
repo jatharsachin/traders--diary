@@ -6,12 +6,30 @@ const ALLOWED_YAHOO_HOSTS = new Set([
 // Lightweight per-instance in-memory rate limiter (no external storage)
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 60;
+const RATE_LIMIT_MAX_ENTRIES = 500;
 const ipHits = new Map();
+
+function pruneIpHits(now) {
+  for (const [key, entry] of ipHits) {
+    if (now - entry.windowStart >= RATE_LIMIT_WINDOW_MS) {
+      ipHits.delete(key);
+    }
+  }
+  // If still over cap, evict oldest inserted entries
+  while (ipHits.size >= RATE_LIMIT_MAX_ENTRIES) {
+    const oldestKey = ipHits.keys().next().value;
+    if (oldestKey === undefined) break;
+    ipHits.delete(oldestKey);
+  }
+}
 
 function isRateLimited(ip) {
   const now = Date.now();
   const entry = ipHits.get(ip);
   if (!entry || now - entry.windowStart >= RATE_LIMIT_WINDOW_MS) {
+    if (ipHits.size >= RATE_LIMIT_MAX_ENTRIES) {
+      pruneIpHits(now);
+    }
     ipHits.set(ip, { windowStart: now, count: 1 });
     return false;
   }
@@ -36,17 +54,23 @@ export default async function handler(request, response) {
     return response.status(429).json({ error: 'Rate limit exceeded. Try again shortly.' });
   }
 
-  const { url } = request.query;
-  if (!url) {
-    return response.status(400).json({ error: 'Missing url parameter' });
+  const { url } = request.query || {};
+  if (typeof url !== 'string' || !url) {
+    return response.status(400).json({ error: 'Missing or invalid url parameter' });
+  }
+
+  let decodedUrl;
+  try {
+    decodedUrl = decodeURIComponent(url);
+  } catch {
+    return response.status(400).json({ error: 'Malformed url parameter' });
+  }
+
+  if (!isAllowedYahooUrl(decodedUrl)) {
+    return response.status(403).json({ error: 'Host not allowed' });
   }
 
   try {
-    const decodedUrl = decodeURIComponent(url);
-    if (!isAllowedYahooUrl(decodedUrl)) {
-      return response.status(403).json({ error: 'Host not allowed' });
-    }
-
     const headers = {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       'Accept': 'application/json, text/plain, */*',

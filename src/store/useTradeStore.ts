@@ -2116,14 +2116,32 @@ export const useTradeStore = create<TradeStore>((set, get) => {
 
       if (dayTrades.length > 0) {
         const totalTurnover = dayTrades.reduce((sum, t) => sum + (t.entryPrice * t.qty) + (t.exitPrice * t.qty), 0);
-        
+        const getOrderCount = (t: Trade) => {
+          const validExits = (t.partialExits || []).filter(leg => leg && leg.qty > 0 && leg.price > 0);
+          return 1 + Math.max(1, validExits.length);
+        };
+        const totalOrders = dayTrades.reduce((sum, t) => sum + getOrderCount(t), 0);
+        const targetBrokerageTotal = Math.round((noteData.brokerage || 0) * 100) / 100;
+        let allocatedBrokerageSoFar = 0;
+        let matchedIdx = 0;
+
         const updatedTrades = state.trades.map(t => {
           if (matchesTarget(t)) {
+            const isLastMatch = matchedIdx === dayTrades.length - 1;
+            matchedIdx += 1;
+
+            // Taxes (STT/CTT, exchange txn, stamp duty, GST) scale with turnover
             const tradeTurnover = (t.entryPrice * t.qty) + (t.exitPrice * t.qty);
-            const proportion = totalTurnover > 0 ? (tradeTurnover / totalTurnover) : (1 / dayTrades.length);
-            
-            const allocBrokerage = Math.round((noteData.brokerage * proportion) * 100) / 100;
-            const allocTaxes = Math.round((noteData.taxes * proportion) * 100) / 100;
+            const taxProportion = totalTurnover > 0 ? (tradeTurnover / totalTurnover) : (1 / dayTrades.length);
+            const allocTaxes = Math.round((noteData.taxes * taxProportion) * 100) / 100;
+
+            // Brokerage scales with executed orders (flat per order, independent of value/qty)
+            const orderProportion = totalOrders > 0 ? (getOrderCount(t) / totalOrders) : (1 / dayTrades.length);
+            const allocBrokerage = isLastMatch
+              ? Math.round((targetBrokerageTotal - allocatedBrokerageSoFar) * 100) / 100
+              : Math.round((targetBrokerageTotal * orderProportion) * 100) / 100;
+            allocatedBrokerageSoFar = Math.round((allocatedBrokerageSoFar + allocBrokerage) * 100) / 100;
+
             const allocTotalCharges = Math.round((allocBrokerage + allocTaxes) * 100) / 100;
             const netPnL = Math.round((t.grossPnL - allocTotalCharges) * 100) / 100;
             const deployedCap = t.entryPrice * t.qty;

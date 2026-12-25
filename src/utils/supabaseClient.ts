@@ -53,9 +53,19 @@ export function prepareTradeForCloud(trade: Trade, userId: string) {
     groupId: trade.groupId || undefined
   };
 
+  const METADATA_MARKER = '---METADATA---';
   let cleanNotes = trade.notes || '';
-  if (cleanNotes.includes('---METADATA---')) {
-    cleanNotes = cleanNotes.split('---METADATA---')[0].trim();
+  const markerIdx = cleanNotes.lastIndexOf(METADATA_MARKER);
+  if (markerIdx !== -1) {
+    const trailing = cleanNotes.slice(markerIdx + METADATA_MARKER.length).trim();
+    try {
+      const parsed = JSON.parse(trailing);
+      if (parsed && typeof parsed === 'object') {
+        cleanNotes = cleanNotes.slice(0, markerIdx).trim();
+      }
+    } catch {
+      // Keep user notes intact when ---METADATA--- is part of note text
+    }
   }
 
   const syncedNotes = (cleanNotes + '\n---METADATA---\n' + JSON.stringify(metadata)).trim();
@@ -108,11 +118,16 @@ export function parseTradeFromCloud(dbRow: CloudTrade): Trade {
   let notes = dbRow.notes || '';
   let metadata: Partial<Trade> = {};
 
-  if (notes.includes('---METADATA---')) {
-    const parts = notes.split('---METADATA---');
-    notes = parts[0].trim();
+  const METADATA_MARKER = '---METADATA---';
+  const markerIdx = notes.lastIndexOf(METADATA_MARKER);
+  if (markerIdx !== -1) {
+    const trailing = notes.slice(markerIdx + METADATA_MARKER.length).trim();
     try {
-      metadata = JSON.parse(parts[1].trim());
+      const parsed = JSON.parse(trailing);
+      if (parsed && typeof parsed === 'object') {
+        metadata = parsed;
+        notes = notes.slice(0, markerIdx).trim();
+      }
     } catch (e) {
       console.warn("Failed to parse trade metadata from notes:", e);
     }
