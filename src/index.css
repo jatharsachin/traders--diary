@@ -111,6 +111,46 @@ body {
   line-height: 1.5;
 }
 
+/* Dark theme subtle dot-matrix background texture (matches reference) */
+:root[data-theme="dark"] body,
+[data-theme="dark"] body {
+  background-color: var(--bg);
+  background-image: var(--bg-dot-image);
+  background-size: var(--bg-dot-size);
+  background-position: var(--bg-dot-pos);
+  background-attachment: fixed;
+}
+
+/* Ensure every app shell section reveals the crisp dot-matrix dark background */
+:root[data-theme="dark"] .app-layout,
+[data-theme="dark"] .app-layout,
+:root[data-theme="dark"] .sidebar-layout,
+[data-theme="dark"] .sidebar-layout,
+:root[data-theme="dark"] .top-nav-layout,
+[data-theme="dark"] .top-nav-layout,
+:root[data-theme="dark"] .main-content-wrapper,
+[data-theme="dark"] .main-content-wrapper {
+  background: transparent;
+}
+
+:root[data-theme="dark"] .app-sidebar,
+[data-theme="dark"] .app-sidebar {
+  background-color: rgba(26, 29, 36, 0.88);
+  background-image: var(--bg-dot-image);
+  background-size: var(--bg-dot-size);
+  background-position: var(--bg-dot-pos);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .glass-card,
+[data-theme="dark"] .glass-card,
+:root[data-theme="dark"] .dashboard-card,
+[data-theme="dark"] .dashboard-card {
+  background-color: rgba(30, 33, 40, 0.94);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, var(--shadow-sm);
+}
+
 /* Clean surface card style mapped to design tokens */
 .glass-card {
   background: var(--surface);

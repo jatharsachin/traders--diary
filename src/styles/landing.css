@@ -9,6 +9,13 @@
   overflow-x: clip;
 }
 
+[data-theme="dark"] .tdp-landing {
+  background-image: var(--bg-dot-image);
+  background-size: var(--bg-dot-size);
+  background-position: var(--bg-dot-pos);
+  background-attachment: fixed;
+}
+
 /* 2-Layer Atmospheric Backdrop (100% Pure CSS, GPU-only drift) */
 .tdp-backdrop {
   position: fixed;
