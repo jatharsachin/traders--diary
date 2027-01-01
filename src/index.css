@@ -111,9 +111,9 @@ body {
   line-height: 1.5;
 }
 
-/* Dark theme subtle dot-matrix background texture (matches reference) */
-:root[data-theme="dark"] body,
-[data-theme="dark"] body {
+/* Subtle dot-matrix background texture deeply integrated across BOTH Dark and Light themes */
+html,
+body {
   background-color: var(--bg);
   background-image: var(--bg-dot-image);
   background-size: var(--bg-dot-size);
@@ -121,16 +121,19 @@ body {
   background-attachment: fixed;
 }
 
-/* Ensure every app shell section reveals the crisp dot-matrix dark background */
-:root[data-theme="dark"] .app-layout,
-[data-theme="dark"] .app-layout,
-:root[data-theme="dark"] .sidebar-layout,
-[data-theme="dark"] .sidebar-layout,
-:root[data-theme="dark"] .top-nav-layout,
-[data-theme="dark"] .top-nav-layout,
-:root[data-theme="dark"] .main-content-wrapper,
-[data-theme="dark"] .main-content-wrapper {
+/* Ensure every app shell section reveals the crisp dot-matrix background */
+.app-layout,
+.sidebar-layout,
+.top-nav-layout,
+.main-content-wrapper {
   background: transparent;
+}
+
+[data-theme="light"] .app-sidebar {
+  background-color: rgba(255, 255, 255, 0.88);
+  background-image: var(--bg-dot-image);
+  background-size: var(--bg-dot-size);
+  background-position: var(--bg-dot-pos);
 }
 
 :root[data-theme="dark"] .app-sidebar,
@@ -142,13 +145,24 @@ body {
   border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+[data-theme="light"] .glass-card,
+[data-theme="light"] .dashboard-card {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
 :root[data-theme="dark"] .glass-card,
 [data-theme="dark"] .glass-card,
 :root[data-theme="dark"] .dashboard-card,
 [data-theme="dark"] .dashboard-card {
-  background-color: rgba(30, 33, 40, 0.94);
-  border: 1px solid var(--border);
+  background-color: rgba(28, 31, 38, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, var(--shadow-sm);
+}
+
+.modal-content {
+  background-image: var(--bg-dot-image);
+  background-size: var(--bg-dot-size);
+  background-position: var(--bg-dot-pos);
 }
 
 /* Clean surface card style mapped to design tokens */
@@ -1230,7 +1244,7 @@ td button, td .btn, .btn.btn-sm {
 /* --- Left Sidebar Navigation Layout --- */
 .app-layout {
   min-height: 100vh;
-  background: var(--bg-color);
+  background: transparent;
   color: var(--text-main);
 }
 

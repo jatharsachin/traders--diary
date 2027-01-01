@@ -5,15 +5,12 @@
   position: relative;
   min-height: 100dvh;
   background-color: var(--bg);
-  color: var(--text);
-  overflow-x: clip;
-}
-
-[data-theme="dark"] .tdp-landing {
   background-image: var(--bg-dot-image);
   background-size: var(--bg-dot-size);
   background-position: var(--bg-dot-pos);
   background-attachment: fixed;
+  color: var(--text);
+  overflow-x: clip;
 }
 
 /* 2-Layer Atmospheric Backdrop (100% Pure CSS, GPU-only drift) */

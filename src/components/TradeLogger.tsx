@@ -30,6 +30,7 @@ interface TradeLoggerProps {
   editTradeId?: string | null;
   duplicateTradeId?: string | null;
   activeAccountId?: string;
+  onSwitchToGlobalMarket?: (scope: 'perpetual_futures' | 'forex') => void;
 }
 
 const DEFAULT_FORM_STATE = {
@@ -170,7 +171,7 @@ const MISTAKES: Mistake[] = [
   '10K Rule'
 ];
 
-export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, activeAccountId }: TradeLoggerProps) {
+export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, activeAccountId, onSwitchToGlobalMarket }: TradeLoggerProps) {
   const { addTrade, editTrade, trades, setups, selectedFY, defaultBroker, brokerAccounts, sessionUser } = useTradeStore();
   const lastTrade = trades.length > 0 ? trades[trades.length - 1] : undefined;
   const [formData, setFormData] = useState(DEFAULT_FORM_STATE);
@@ -1298,15 +1299,59 @@ export function TradeLogger({ isOpen, onClose, editTradeId, duplicateTradeId, ac
         style={{ padding: 0, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-header">
-          <h2>
-            {duplicateTradeId 
-              ? 'Quick Re-Entry / Duplicate Trade' 
-              : editTradeId 
-                ? (isMultiLeg ? 'Edit Hedged Spread (2 Legs)' : 'Edit Options/Equity Log') 
-                : (isMultiLeg ? 'Log Hedged Spread (2 Legs)' : 'Log Options/Equity Trade')
-            }
-          </h2>
+        <div className="modal-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <h2>
+              {duplicateTradeId 
+                ? 'Quick Re-Entry / Duplicate Trade' 
+                : editTradeId 
+                  ? (isMultiLeg ? 'Edit Hedged Spread (2 Legs)' : 'Edit Options/Equity Log') 
+                  : (isMultiLeg ? 'Log Hedged Spread (2 Legs)' : 'Log Options/Equity Trade')
+              }
+            </h2>
+            {!editTradeId && !duplicateTradeId && onSwitchToGlobalMarket && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: 2,
+                  borderRadius: 9999,
+                  background: 'var(--surface-elevated)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '3px 9px',
+                    borderRadius: 9999,
+                    background: 'var(--action)',
+                    color: 'var(--accent-text)',
+                  }}
+                >
+                  Indian
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSwitchToGlobalMarket('perpetual_futures')}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 500,
+                    padding: '3px 9px',
+                    borderRadius: 9999,
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--muted)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Perpetual Futures
+                </button>
+              </div>
+            )}
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <button
               type="button"

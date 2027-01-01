@@ -21,5 +21,8 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/utils/__tests__/sqlMigration.pglite.test.ts"]
+  "exclude": [
+    "src/utils/__tests__/sqlMigration.pglite.test.ts",
+    "src/modules/globalMarkets/__tests__/sqlMigration.pglite.test.ts"
+  ]
 }

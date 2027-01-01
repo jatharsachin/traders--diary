@@ -10,21 +10,21 @@
   /* Core Surfaces & Text (Phoenix Screener Matte Charcoal-Slate) */
   --bg: #16181d;
   --bg-dot-image:
-    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    radial-gradient(rgba(255, 255, 255, 0.03) 1.2px, transparent 1.2px);
-  --bg-dot-size: 20px 20px, 80px 80px;
+    radial-gradient(circle, rgba(255, 255, 255, 0.055) 1.35px, transparent 1.8px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.03) 1.2px, transparent 1.65px);
+  --bg-dot-size: 20px 20px, 60px 60px;
   --bg-dot-pos: 0 0, 10px 10px;
-  --surface: #1e2128;
-  --surface-elevated: #242832;
-  --surface-hover: #2c303b;
-  --surface-subtle: rgba(255, 255, 255, 0.035);
+  --surface: #1c1f26;
+  --surface-elevated: #232731;
+  --surface-hover: #2a2f3b;
+  --surface-subtle: rgba(255, 255, 255, 0.03);
 
   --text: #e8eaef;
   --muted: #adb3c0;
   --dim: #7f8798;
 
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
   /* Brand Accent (Cobalt Blue) */
   --accent: #5b9aff;
@@ -136,6 +136,11 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg: #f4f5f7;
+  --bg-dot-image:
+    radial-gradient(circle, rgba(15, 23, 42, 0.075) 1.3px, transparent 1.75px),
+    radial-gradient(circle, rgba(15, 23, 42, 0.04) 1.15px, transparent 1.6px);
+  --bg-dot-size: 20px 20px, 60px 60px;
+  --bg-dot-pos: 0 0, 10px 10px;
   --surface: #ffffff;
   --surface-elevated: #f0f2f6;
   --surface-hover: #e7ebf2;

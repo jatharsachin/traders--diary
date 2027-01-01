@@ -15,6 +15,13 @@ import { formatIndianCard } from './utils/formatINR';
 import { AuthScreen } from './components/AuthScreen';
 import { LandingPage } from './components/LandingPage';
 import { PublicInfoPages, getPublicPageMeta, isPublicRoutePath } from './components/PublicInfoPages';
+import { SHOW_LANDING_PAGE, ENABLE_GLOBAL_MARKETS } from './config/featureFlags';
+import { MarketScopeSelector } from './modules/globalMarkets/MarketScopeSelector';
+import { useGlobalMarketsStore } from './modules/globalMarkets/useGlobalMarketsStore';
+
+const GlobalMarketsWorkspace = lazy(() =>
+  import('./modules/globalMarkets/GlobalMarketsWorkspace').then((m) => ({ default: m.GlobalMarketsWorkspace }))
+);
 
 
 
@@ -260,6 +267,22 @@ export default function App() {
 
   // Nifty live index ticker via /api/yahoo-proxy (only polls when signed in)
   const { niftyPrice, niftyChange, niftyFlash } = useNiftyTicker(Boolean(sessionUser));
+
+  // Isolated Global Markets Journal state (strictly separate from legacy Indian data)
+  const gmActiveScope = useGlobalMarketsStore((s) => s.activeScope);
+  const gmSetActiveScope = useGlobalMarketsStore((s) => s.setActiveScope);
+  const gmLoadForUser = useGlobalMarketsStore((s) => s.loadForUser);
+  const gmUnloadUser = useGlobalMarketsStore((s) => s.unloadUser);
+  const [gmQuickLogNonce, setGmQuickLogNonce] = useState(0);
+
+  useEffect(() => {
+    if (!ENABLE_GLOBAL_MARKETS) return;
+    if (sessionUser?.id) {
+      gmLoadForUser(sessionUser.id);
+    } else {
+      gmUnloadUser();
+    }
+  }, [sessionUser?.id, gmLoadForUser, gmUnloadUser]);
 
   useEffect(() => {
     const isPrivateApp = Boolean(sessionUser) || showAuthScreen || isRecoveryActive || isMfaRequired;
@@ -612,6 +635,10 @@ export default function App() {
       return;
     }
     setIsMobileSidebarOpen(false);
+    if (ENABLE_GLOBAL_MARKETS && (gmActiveScope === 'perpetual_futures' || gmActiveScope === 'forex')) {
+      setGmQuickLogNonce((n) => n + 1);
+      return;
+    }
     setEditTradeId(null);
     setDuplicateTradeId(null);
     setIsLoggerOpen(true);
@@ -639,6 +666,21 @@ export default function App() {
 
   if (!sessionUser) {
     if (!showAuthScreen) {
+      if (publicPath !== '/' && !Object.hasOwn(PATH_TO_TAB, publicPath) && isPublicRoutePath(publicPath)) {
+        return (
+          <PublicInfoPages
+            path={publicPath}
+            onNavigate={navigatePublic}
+            onGetStarted={(mode = 'signup') => {
+              setAuthInitialView(mode);
+              setShowAuthScreen(true);
+            }}
+          />
+        );
+      }
+      if (!SHOW_LANDING_PAGE) {
+        return <AuthScreen initialView={authInitialView} />;
+      }
       if (publicPath !== '/' && !Object.hasOwn(PATH_TO_TAB, publicPath)) {
         return (
           <PublicInfoPages
@@ -663,7 +705,7 @@ export default function App() {
     return (
       <AuthScreen
         initialView={authInitialView}
-        onBackToHome={() => { setShowAuthScreen(false); navigatePublic('/'); }}
+        onBackToHome={SHOW_LANDING_PAGE ? () => { setShowAuthScreen(false); navigatePublic('/'); } : undefined}
       />
     );
   }
@@ -2423,6 +2465,35 @@ export default function App() {
                 </div>
               );
             })()}
+            {ENABLE_GLOBAL_MARKETS && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+                <MarketScopeSelector value={gmActiveScope} onChange={gmSetActiveScope} />
+              </div>
+            )}
+            {ENABLE_GLOBAL_MARKETS && gmActiveScope !== 'indian' ? (
+              <ErrorBoundary fallbackTitle="Global Markets Journal failed to render">
+                <Suspense fallback={<div className="glass-card" style={{ padding: 20 }}>Loading Global Markets Journal...</div>}>
+                  <GlobalMarketsWorkspace
+                    scope={gmActiveScope}
+                    userId={sessionUser.id}
+                    activeAppTab={activeTab}
+                    isPnlVisible={isPnlVisible}
+                    openQuickLogNonce={gmQuickLogNonce}
+                    indianSummary={
+                      gmActiveScope === 'all'
+                        ? {
+                            tradeCount: allTrades.length,
+                            grossPnLInr: allTrades.reduce((s, t) => s + (t.grossPnL || 0), 0),
+                            totalChargesInr: allTrades.reduce((s, t) => s + (t.brokerage || 0) + (t.taxes || 0), 0),
+                            netPnLInr: allTrades.reduce((s, t) => s + (t.netPnL || 0), 0),
+                          }
+                        : undefined
+                    }
+                  />
+                </Suspense>
+              </ErrorBoundary>
+            ) : (
+            <>
             {activeTab === 'dashboard' && (
               <ErrorBoundary fallbackTitle="The Dashboard failed to render">
                 <Dashboard 
@@ -2534,6 +2605,8 @@ export default function App() {
                 />
               </ErrorBoundary>
             )}
+            </>
+            )}
           </div>
         </Suspense>
       </main>
@@ -2554,12 +2627,21 @@ export default function App() {
         )}
         {/* Log Form Modal Overlay */}
         {isLoggerOpen && (
-          <TradeLogger 
-            isOpen={isLoggerOpen} 
-            onClose={handleCloseLogger} 
-            editTradeId={editTradeId} 
+          <TradeLogger
+            isOpen={isLoggerOpen}
+            onClose={handleCloseLogger}
+            editTradeId={editTradeId}
             duplicateTradeId={duplicateTradeId}
             activeAccountId={activeAccountId}
+            onSwitchToGlobalMarket={
+              ENABLE_GLOBAL_MARKETS
+                ? (scope: 'perpetual_futures' | 'forex') => {
+                    handleCloseLogger();
+                    gmSetActiveScope(scope);
+                    setGmQuickLogNonce((n) => n + 1);
+                  }
+                : undefined
+            }
           />
         )}
 
