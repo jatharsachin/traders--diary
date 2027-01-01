@@ -1,5 +1,5 @@
 import React from 'react';
-import { Landmark, TrendingUp, Layers } from 'lucide-react';
+import { Landmark, TrendingUp } from 'lucide-react';
 import type { MarketScope } from './types';
 
 interface MarketScopeSelectorProps {
@@ -10,7 +10,6 @@ interface MarketScopeSelectorProps {
 const SCOPE_OPTIONS: Array<{ id: MarketScope; label: string; icon: React.ReactNode }> = [
   { id: 'indian', label: 'Indian Markets', icon: <Landmark size={13} /> },
   { id: 'perpetual_futures', label: 'Perpetual Futures', icon: <TrendingUp size={13} /> },
-  { id: 'all', label: 'All Markets', icon: <Layers size={13} /> },
 ];
 
 export function MarketScopeSelector({ value, onChange }: MarketScopeSelectorProps) {

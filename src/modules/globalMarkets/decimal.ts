@@ -12,6 +12,7 @@ export interface DecimalValue {
 const DECIMAL_RE = /^([+-])?(?:(\d+)(?:\.(\d*))?|\.(\d+))$/;
 
 export function isValidDecimalString(raw: string): boolean {
+  if (typeof raw !== 'string') return false;
   const s = raw.trim();
   return s.length > 0 && DECIMAL_RE.test(s);
 }

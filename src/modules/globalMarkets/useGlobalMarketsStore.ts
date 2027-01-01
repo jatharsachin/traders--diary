@@ -1,3 +1,4 @@
+import { planError } from './reporting';
 /**
  * Isolated Zustand store for Global Markets Journal (Perpetual Futures & Forex).
  * ZERO imports from legacy `useTradeStore`, `supabaseClient` trade sync, or `userScopedStorage`.
@@ -5,7 +6,7 @@
  */
 
 import { create } from 'zustand';
-import { addDec, cmpDec, subDec, toDecimalString } from './decimal';
+import { isValidDecimalString, mulDec, absDec, addDec, cmpDec, subDec, toDecimalString } from './decimal';
 import {
   applyFillToPosition,
   calculateFillCharges,
@@ -16,6 +17,7 @@ import {
   buildGmBackupEnvelope,
   createEmptyGmState,
   readGmQueue,
+  getGmStateKey,
   readGmState,
   validateGmBackupJson,
   writeGmQueue,
@@ -47,6 +49,8 @@ function makeId(prefix: string): string {
 }
 
 interface GlobalMarketsStore extends GlobalMarketsStateData {
+  filters: { account: string; fy: string };
+  setFilters: (update: Partial<GlobalMarketsStore['filters']>) => void;
   activeScope: MarketScope;
   loadedForUser: string | null;
   lastActionError: string | null;
@@ -106,11 +110,13 @@ interface GlobalMarketsStore extends GlobalMarketsStateData {
     strategy?: string;
     tags?: string[];
     notes?: string;
+    screenshotRefs?: string[];
   }) => { ok: boolean; positionId?: string; error?: string };
 
   addFillToPosition: (params: {
     positionId: string;
     effect: 'add' | 'reduce' | 'close' | 'liquidation';
+    signedFunding?: string;
     rawQty: string;
     price: string;
     executedAtUtc: string;
@@ -135,7 +141,7 @@ interface GlobalMarketsStore extends GlobalMarketsStateData {
 
   // Import batch undo
   undoImportBatch: (batchId: string) => void;
-  recordImportBatch: (batch: Omit<ImportBatch, 'id' | 'userId' | 'importedAtUtc'>, fills: FillRecord[], cashEvents: CashEvent[]) => void;
+  recordImportBatch: (batch: Omit<ImportBatch, 'id' | 'userId' | 'importedAtUtc'>, fills: FillRecord[], cashEvents: CashEvent[], positions: PositionRecord[]) => void;
 
   // Backup / Restore (Global Markets only)
   exportBackupJson: () => string;
@@ -149,27 +155,42 @@ interface GlobalMarketsStore extends GlobalMarketsStateData {
   syncNow: () => Promise<void>;
 }
 
-function enqueueOp(
-  userId: string,
-  entity: PendingSyncOp['entity'],
-  action: PendingSyncOp['action'],
-  entityId: string,
-  version: number,
-  payload?: unknown
-): number {
-  const queue = readGmQueue(userId);
-  queue.push({
-    id: makeId('op'),
-    entity,
-    action,
-    entityId,
-    payload,
-    version,
-    queuedAtUtc: new Date().toISOString(),
-    retries: 0,
-  });
-  writeGmQueue(userId, queue);
-  return queue.length;
+function fundingEvents(p: PositionRecord, amount: string, time: string, timezone: string, now: string): CashEvent[] {
+  const sign = cmpDec(amount, '0');
+  if (!sign) return [];
+  return [{
+    id: makeId('gm_ce'), userId: p.userId, accountId: p.accountId, positionId: p.id,
+    type: sign > 0 ? 'funding_received' : 'funding_paid', amount, currency: p.currency,
+    occurredAtUtc: time, sourceTimezone: timezone, isActual: true, reason: 'Recorded with trade',
+    createdAt: now, version: 1,
+  }];
+}
+
+const collections = {
+  accounts: 'account', contracts: 'contract', positions: 'position', fills: 'fill',
+  cashEvents: 'cash_event', fxRates: 'fx_rate', importBatches: 'import_batch',
+} as const;
+
+// Only queue records changed by this action. Loading or pulling never backfills old logs.
+function changes(cur: GlobalMarketsStateData, next: Partial<GlobalMarketsStateData>): PendingSyncOp[] {
+  const ops: PendingSyncOp[] = [];
+  for (const field of Object.keys(collections) as (keyof typeof collections)[]) {
+    const rows = next[field];
+    if (!rows || rows === cur[field]) continue;
+    const before = new Map<string, { id: string }>(cur[field].map(row => [row.id, row] as const));
+    for (const row of rows) {
+      const prev = before.get(row.id);
+      before.delete(row.id);
+      if (prev === row) continue;
+      ops.push({ id: makeId('op'), entity: collections[field], action: 'upsert', entityId: row.id,
+        payload: row, version: 'version' in row ? row.version : 1, queuedAtUtc: new Date().toISOString(), retries: 0 });
+    }
+    for (const id of before.keys()) {
+      ops.unshift({ id: makeId('op'), entity: collections[field], action: 'delete', entityId: id,
+        version: 1, queuedAtUtc: new Date().toISOString(), retries: 0 });
+    }
+  }
+  return ops;
 }
 
 function snapshotData(state: GlobalMarketsStore): GlobalMarketsStateData {
@@ -189,21 +210,33 @@ function snapshotData(state: GlobalMarketsStore): GlobalMarketsStateData {
   };
 }
 
-function persistState(get: () => GlobalMarketsStore, set: (partial: Partial<GlobalMarketsStore>) => void, next: Partial<GlobalMarketsStateData>) {
+function persistState(get: () => GlobalMarketsStore, set: (partial: Partial<GlobalMarketsStore>) => void,
+  next: Partial<GlobalMarketsStateData>, queueChanges = true) {
   const cur = get();
   if (!cur.userId) return;
-  const merged: GlobalMarketsStateData = {
-    ...snapshotData(cur),
-    ...next,
-    userId: cur.userId,
-    updatedAt: new Date().toISOString(),
-  };
-  const res = writeGmState(merged);
-  if (!res.ok) {
-    set({ ...next, lastActionError: res.error || 'Failed to persist locally.', sync: { ...merged.sync, status: 'failed', lastError: res.error } });
+  const ops = queueChanges ? changes(cur, next) : [];
+  let previous: PendingSyncOp[];
+  try {
+    previous = readGmQueue(cur.userId);
+    const saved = localStorage.getItem(getGmStateKey(cur.userId));
+    if (saved !== null && JSON.parse(saved).updatedAt !== cur.updatedAt) {
+      set({ lastActionError: 'Journal changed in another tab. Reload before saving.' });
+      return;
+    }
+  } catch {
+    set({ lastActionError: 'Cannot read the local journal. No changes saved.' });
     return;
   }
-  set({ ...next, updatedAt: merged.updatedAt, lastActionError: null });
+  const merged = { ...snapshotData(cur), ...next, userId: cur.userId, updatedAt: new Date().toISOString() };
+  if (ops.length) merged.sync = { ...cur.sync, status: cur.sync.status === 'pending' ? 'pending' : 'local_only', pendingOpsCount: previous.length + ops.length };
+  const fail = (error: string) => set({ lastActionError: error, sync: { ...cur.sync, status: 'failed', lastError: error } });
+  if (ops.length && !writeGmQueue(cur.userId, [...previous, ...ops])) return fail('Could not store pending changes. Free local space.');
+  const res = writeGmState(merged);
+  if (!res.ok) {
+    if (ops.length) writeGmQueue(cur.userId, previous);
+    return fail(res.error || 'Failed to persist locally.');
+  }
+  set({ ...merged, lastActionError: null });
 }
 
 export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
@@ -213,29 +246,37 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
   lastActionError: null,
   inFlightSave: false,
 
+  filters: { account: '', fy: '' },
+  setFilters: update => set(state => ({filters: {...state.filters, ...update}})),
   setActiveScope: (scope) => {
-    set({ activeScope: scope });
-    const cur = get();
-    if (cur.userId) {
-      persistState(get, set, { preferences: { ...cur.preferences, defaultMarketScope: scope } });
-    }
+    if (scope !== 'indian' && scope !== 'perpetual_futures') return;
+    if (get().activeScope !== scope) set({ activeScope: scope, filters: {account: '', fy: ''} });
   },
 
   loadForUser: (userId) => {
     const safeId = userId.trim();
     if (!safeId) return;
     if (get().loadedForUser === safeId) return;
-    const loaded = readGmState(safeId);
-    const queue = readGmQueue(safeId);
+    let loaded: GlobalMarketsStateData;
+    let queue: PendingSyncOp[];
+    try {
+      loaded = readGmState(safeId);
+      queue = readGmQueue(safeId);
+    } catch {
+      get().unloadUser();
+      set({ lastActionError: 'Cannot load the perpetual journal. Your saved records have been preserved.' });
+      return;
+    }
     set({
       ...loaded,
       loadedForUser: safeId,
-      activeScope: loaded.preferences.defaultMarketScope === 'forex' ? 'perpetual_futures' : (loaded.preferences.defaultMarketScope || 'indian'),
+      filters: {account: '', fy: ''},
+      activeScope: loaded.preferences.defaultMarketScope === 'perpetual_futures' ? 'perpetual_futures' : 'indian',
       lastActionError: null,
       inFlightSave: false,
       sync: {
         ...loaded.sync,
-        status: queue.length > 0 ? 'local_only' : loaded.sync.status,
+        status: queue.length > 0 || loaded.sync.status === 'pending' ? 'local_only' : loaded.sync.status,
         pendingOpsCount: queue.length,
       },
     });
@@ -256,6 +297,8 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
   saveAccount: (input) => {
     const cur = get();
     if (!cur.userId) return { ok: false, error: 'Sign in required.' };
+    if (input.marketType !== 'perpetual_futures' || !input.feeHistory.some(f => f.id === input.activeFeeScheduleId && f.marketType === input.marketType && f.currency === input.accountCurrency))
+      return { ok: false, error: 'Select a perpetual exchange and matching fee currency.' };
     if (!input.venueName.trim() || !input.nickname.trim()) {
       return { ok: false, error: 'Venue name and account nickname are required.' };
     }
@@ -275,13 +318,12 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
       : [...cur.accounts, record];
     // Ensure only one default per market type
     const normalizedAccounts = record.isDefault
-      ? accounts.map((a) => (a.marketType === record.marketType && a.id !== id ? { ...a, isDefault: false } : a))
+      ? accounts.map((a) => (a.marketType === record.marketType && a.id !== id && a.isDefault ? { ...a, isDefault: false, version: a.version + 1, updatedAt: now } : a))
       : accounts;
-    const pendingOpsCount = enqueueOp(cur.userId, 'account', 'upsert', id, record.version, record);
     persistState(get, set, {
       accounts: normalizedAccounts,
-      sync: { ...cur.sync, status: 'local_only', pendingOpsCount },
     });
+    if (get().lastActionError) return { ok: false, error: get().lastActionError! };
     return { ok: true, id };
   },
 
@@ -292,13 +334,14 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     const accounts = cur.accounts.map((a) =>
       a.id === accountId ? { ...a, archived, isDefault: archived ? false : a.isDefault, updatedAt: now, version: a.version + 1 } : a
     );
-    const updated = accounts.find((a) => a.id === accountId);
-    const pendingOpsCount = updated ? enqueueOp(cur.userId, 'account', 'upsert', accountId, updated.version, updated) : cur.sync.pendingOpsCount;
-    persistState(get, set, { accounts, sync: { ...cur.sync, pendingOpsCount } });
+    persistState(get, set, { accounts });
   },
 
   addFeeScheduleVersion: (accountId, schedule) => {
     const cur = get();
+    if (!cur.accounts.some(a=>a.id===accountId && !a.archived && a.userId===cur.userId && a.accountCurrency===schedule.currency && a.marketType===schedule.marketType) ||
+        [schedule.makerPct,schedule.takerPct,schedule.feeTaxPct,schedule.metalMakerPct,schedule.metalTakerPct].some(v=>v!==undefined && (!isValidDecimalString(v)||cmpDec(v,'0')<0||cmpDec(v,'100')>0)))
+      return set({lastActionError:'Invalid fee schedule.'});
     if (!cur.userId) return;
     const now = new Date().toISOString();
     const accounts = cur.accounts.map((a) => {
@@ -319,6 +362,8 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
   saveContract: (input) => {
     const cur = get();
     if (!cur.userId) return { ok: false, error: 'Sign in required.' };
+    if (input.marketType !== 'perpetual_futures' || input.contractType !== 'linear_perpetual')
+      return { ok: false, error: 'Only linear perpetual contracts are supported.' };
     if (!input.underlying.trim() || !input.venueSymbol.trim()) {
       return { ok: false, error: 'Underlying and venue symbol are required.' };
     }
@@ -332,8 +377,8 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     const contracts = existing
       ? cur.contracts.map((c) => (c.id === id ? record : c))
       : [...cur.contracts, record];
-    const pendingOpsCount = enqueueOp(cur.userId, 'contract', 'upsert', id, record.version, record);
-    persistState(get, set, { contracts, sync: { ...cur.sync, pendingOpsCount } });
+    persistState(get, set, { contracts });
+    if (get().lastActionError) return { ok: false, error: get().lastActionError! };
     return { ok: true, id };
   },
 
@@ -347,6 +392,18 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
       if (!account) return { ok: false, error: 'Selected account not found.' };
       if (account.archived) return { ok: false, error: 'Cannot log new trades in an archived account.' };
 
+      if (account.marketType !== 'perpetual_futures' || input.contract.contractType !== 'linear_perpetual' || input.signedSwap ||
+          account.marketType !== input.contract.marketType || account.accountCurrency !== input.contract.settlementCurrency)
+        return { ok: false, error: 'Contract market or settlement currency does not match the account.' };
+      if (!Number.isFinite(Date.parse(input.openedAtUtc)) || !Number.isFinite(Date.parse(input.closedAtUtc)) ||
+          Date.parse(input.closedAtUtc) < Date.parse(input.openedAtUtc)) return { ok: false, error: 'Invalid entry or exit time.' };
+      const ids = [input.executionIdEntry, input.executionIdExit].filter(Boolean);
+      if (new Set(ids).size !== ids.length || cur.fills.some(f => f.accountId === account.id && f.executionId && ids.includes(f.executionId)))
+        return { ok: false, error: 'Duplicate execution ID.' };
+      if (input.feeSchedule.marketType !== account.marketType || input.feeSchedule.id !== account.activeFeeScheduleId)
+        return { ok: false, error: 'The fee schedule changed. Review the trade again.' };
+      const invalid = planError(input.direction,input.entryPrice,input.stopLoss,input.target);
+      if (invalid) return {ok:false,error:invalid};
       const preview = previewRoundTrip(input);
       if (!preview.valid) return { ok: false, error: preview.errors.join(' ') };
 
@@ -369,11 +426,12 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
         liquidity: input.entryLiquidity,
         leverage: input.leverage,
         marginMode: input.marginMode,
-        feeEstimated: preview.entryFee,
+        feeEstimated: preview.entryCharges!.feeEstimated,
         feeActual: input.actualEntryFee,
         feeCurrency: input.feeSchedule.currency || input.contract.settlementCurrency,
         feeSource: input.actualEntryFee ? 'manual_override' : 'estimated',
-        feeTaxEstimated: '0',
+        feeTaxEstimated: preview.entryCharges!.feeTaxEstimated,
+        feeTaxActual: input.actualTotalTax ? '0' : undefined,
         contractSnapshot: input.contract,
         feeSnapshot: input.feeSchedule,
         createdAt: now,
@@ -397,11 +455,11 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
         liquidity: input.exitLiquidity,
         leverage: input.leverage,
         marginMode: input.marginMode,
-        feeEstimated: preview.exitFee,
+        feeEstimated: preview.exitCharges!.feeEstimated,
         feeActual: input.actualExitFee,
         feeCurrency: input.feeSchedule.currency || input.contract.settlementCurrency,
         feeSource: input.actualExitFee ? 'manual_override' : 'estimated',
-        feeTaxEstimated: preview.feeTax,
+        feeTaxEstimated: preview.exitCharges!.feeTaxEstimated,
         feeTaxActual: input.actualTotalTax,
         rebate: preview.rebate,
         otherCost: preview.otherCost,
@@ -452,50 +510,14 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
         version: 1,
       };
 
-      const newCashEvents: CashEvent[] = [];
-      if (cmpDec(preview.funding, '0') !== 0) {
-        newCashEvents.push({
-          id: makeId('gm_ce'),
-          accountId: account.id,
-          userId: cur.userId,
-          positionId,
-          type: cmpDec(preview.funding, '0') > 0 ? 'funding_received' : 'funding_paid',
-          amount: preview.funding,
-          currency: position.currency,
-          occurredAtUtc: input.closedAtUtc,
-          sourceTimezone: input.sourceTimezone,
-          isActual: true,
-          reason: 'Recorded with round-trip trade',
-          createdAt: now,
-          version: 1,
-        });
-      }
-      if (cmpDec(preview.swap, '0') !== 0) {
-        newCashEvents.push({
-          id: makeId('gm_ce'),
-          accountId: account.id,
-          userId: cur.userId,
-          positionId,
-          type: cmpDec(preview.swap, '0') > 0 ? 'swap_received' : 'swap_paid',
-          amount: preview.swap,
-          currency: position.currency,
-          occurredAtUtc: input.closedAtUtc,
-          sourceTimezone: input.sourceTimezone,
-          isActual: true,
-          reason: 'Recorded with forex round-trip trade',
-          createdAt: now,
-          version: 1,
-        });
-      }
-
-      const pendingOpsCount = enqueueOp(cur.userId, 'position', 'upsert', positionId, 1, position);
+      const newCashEvents = fundingEvents(position, preview.funding, input.closedAtUtc, input.sourceTimezone, now);
       persistState(get, set, {
         positions: [position, ...cur.positions],
         fills: [...cur.fills, entryFill, exitFill],
         cashEvents: [...cur.cashEvents, ...newCashEvents],
-        sync: { ...cur.sync, status: 'local_only', pendingOpsCount },
       });
-      return { ok: true, positionId };
+      if (get().lastActionError) return { ok: false, error: get().lastActionError! };
+    return { ok: true, positionId };
     } finally {
       set({ inFlightSave: false });
     }
@@ -509,7 +531,15 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     if (account.archived) return { ok: false, error: 'Cannot open positions in an archived account.' };
     const feeSchedule = account.feeHistory.find((f) => f.id === account.activeFeeScheduleId) || account.feeHistory[0];
     if (!feeSchedule) return { ok: false, error: 'No fee schedule configured for account.' };
+    if (account.marketType !== 'perpetual_futures' || params.contract.contractType !== 'linear_perpetual' ||
+        params.contract.marketType !== account.marketType || params.contract.settlementCurrency !== account.accountCurrency)
+      return { ok: false, error: 'Contract market or settlement currency does not match the account.' };
+    if (!Number.isFinite(Date.parse(params.executedAtUtc)) ||
+        (params.executionId && cur.fills.some(f => f.accountId === account.id && f.executionId === params.executionId)))
+      return { ok: false, error: 'Invalid time or duplicate execution ID.' };
 
+    const invalid = planError(params.direction,params.price,params.stopLoss,params.target);
+    if (invalid) return {ok:false,error:invalid};
     const calc = calculateFillCharges({
       contract: params.contract,
       feeSchedule,
@@ -588,21 +618,21 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
       marginMode: params.marginMode,
       plannedStopLoss: params.stopLoss,
       plannedTarget: params.target,
+      plannedRisk: params.stopLoss ? toDecimalString(mulDec(mulDec(absDec(subDec(params.stopLoss,params.price)),calc.baseUnits),params.contract.settlementRate || '1')) : undefined,
       strategy: params.strategy,
       tags: params.tags || [],
       notes: params.notes,
-      screenshotRefs: [],
+      screenshotRefs: params.screenshotRefs || [],
       editHistory: [],
       createdAt: now,
       updatedAt: now,
       version: 1,
     };
-    const pendingOpsCount = enqueueOp(cur.userId, 'position', 'upsert', positionId, 1, position);
     persistState(get, set, {
       positions: [position, ...cur.positions],
       fills: [...cur.fills, fill],
-      sync: { ...cur.sync, pendingOpsCount },
     });
+    if (get().lastActionError) return { ok: false, error: get().lastActionError! };
     return { ok: true, positionId };
   },
 
@@ -611,6 +641,14 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     if (!cur.userId) return { ok: false, error: 'Sign in required.' };
     const pos = cur.positions.find((p) => p.id === params.positionId && p.userId === cur.userId);
     if (!pos) return { ok: false, error: 'Position not found.' };
+    if (pos.marketType !== 'perpetual_futures' || pos.contractSnapshot.contractType !== 'linear_perpetual') return { ok: false, error: 'Unsupported position.' };
+    if (pos.status !== 'open') return { ok: false, error: 'Position is already closed.' };
+    const when = Date.parse(params.executedAtUtc);
+    if (!Number.isFinite(when) || when < Date.parse(pos.openedAtUtc) ||
+        cur.fills.some(f => f.positionId === pos.id && Date.parse(f.executedAtUtc) > when))
+      return { ok: false, error: 'Fill must follow the previous execution.' };
+    if (params.executionId && cur.fills.some(f => f.accountId === pos.accountId && f.executionId === params.executionId))
+      return { ok: false, error: 'Duplicate execution ID.' };
     const account = cur.accounts.find((a) => a.id === pos.accountId && a.userId === cur.userId);
     if (!account) return { ok: false, error: 'Account not found.' };
     const feeSchedule = account.feeHistory.find((f) => f.id === account.activeFeeScheduleId) || account.feeHistory[0];
@@ -669,22 +707,30 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
       version: 1,
     };
 
-    const applied = applyFillToPosition(pos, fill);
+    if (params.effect === 'reduce' && cmpDec(calc.baseUnits, pos.remainingUnits) >= 0)
+      return { ok: false, error: 'Partial exit must leave some units open. Use Close Full to exit completely.' };
+    if ((params.effect === 'close' || params.effect === 'liquidation') && cmpDec(calc.baseUnits, pos.remainingUnits) !== 0)
+      return { ok: false, error: 'Close requires all remaining units. Use Reduce for a partial exit.' };
+    const funding = params.signedFunding?.trim() || '0';
+    if (!isValidDecimalString(funding)) return { ok: false, error: 'Invalid funding amount.' };
+    const realizedFunding = toDecimalString(addDec(pos.realizedFunding, funding));
+    const applied = applyFillToPosition({ ...pos, realizedFunding }, fill);
     if (applied.error) return { ok: false, error: applied.error };
 
     const updatedPos: PositionRecord = {
       ...pos,
       ...applied.position,
+      realizedFunding,
       closedAtUtc: applied.position.status !== 'open' ? params.executedAtUtc : pos.closedAtUtc,
       updatedAt: now,
       version: pos.version + 1,
     };
-    const pendingOpsCount = enqueueOp(cur.userId, 'position', 'upsert', pos.id, updatedPos.version, updatedPos);
     persistState(get, set, {
       positions: cur.positions.map((p) => (p.id === pos.id ? updatedPos : p)),
       fills: [...cur.fills, fill],
-      sync: { ...cur.sync, pendingOpsCount },
+      cashEvents: [...cur.cashEvents, ...fundingEvents(pos, funding, params.executedAtUtc, params.sourceTimezone, now)],
     });
+    if (get().lastActionError) return { ok: false, error: get().lastActionError! };
     return { ok: true };
   },
 
@@ -713,11 +759,10 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     const cur = get();
     if (!cur.userId) return;
     const now = new Date().toISOString();
-    const positions = cur.positions.map((p) =>
-      p.id === positionId && p.userId === cur.userId
-        ? { ...p, markPrice: markPrice.trim(), markPriceAsOfUtc: asOfUtc || now, updatedAt: now, version: p.version + 1 }
-        : p
-    );
+    if (!isValidDecimalString(markPrice) || cmpDec(markPrice, '0') <= 0) return;
+    const positions = cur.positions.map(p => p.id === positionId && p.userId === cur.userId
+      ? { ...p, markPrice: markPrice.trim(), markPriceAsOfUtc: asOfUtc || now, updatedAt: now, version: p.version + 1 }
+      : p);
     persistState(get, set, { positions });
   },
 
@@ -727,22 +772,39 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     const positions = cur.positions.filter((p) => p.id !== positionId);
     const fills = cur.fills.filter((f) => f.positionId !== positionId);
     const cashEvents = cur.cashEvents.filter((c) => c.positionId !== positionId);
-    const pendingOpsCount = enqueueOp(cur.userId, 'position', 'delete', positionId, 1);
-    persistState(get, set, { positions, fills, cashEvents, sync: { ...cur.sync, pendingOpsCount } });
+    persistState(get, set, { positions, fills, cashEvents });
   },
 
   addCashEvent: (event) => {
     const cur = get();
     if (!cur.userId) return { ok: false, error: 'Sign in required.' };
+    if (event.type.startsWith('swap_') || !cur.accounts.some(a => a.id === event.accountId && !a.archived && a.userId === cur.userId &&
+        a.marketType === 'perpetual_futures' && a.accountCurrency === event.currency) || !isValidDecimalString(event.amount) ||
+        !Number.isFinite(Date.parse(event.occurredAtUtc))) return { ok: false, error: 'Invalid account, time or wallet amount.' };
+    const sign = cmpDec(event.amount, '0');
+    if (!sign || (sign > 0 && ['withdrawal','transfer_out','funding_paid','swap_paid','liquidation_fee','conversion_cost','tds_withholding'].includes(event.type)) ||
+        (sign < 0 && ['deposit','transfer_in','funding_received','swap_received'].includes(event.type)))
+      return { ok: false, error: 'Use positive amounts for inflows and negative amounts for outflows.' };
+    if (event.positionId) {
+      const pos=cur.positions.find(p=>p.id===event.positionId && p.accountId===event.accountId && p.userId===cur.userId);
+      if (!pos || !event.type.startsWith('funding_') || pos.currency!==event.currency ||
+          Date.parse(event.occurredAtUtc)<Date.parse(pos.openedAtUtc) ||
+          (pos.closedAtUtc && Date.parse(event.occurredAtUtc)>Date.parse(pos.closedAtUtc)))
+        return {ok:false,error:'Choose a position open at this funding time.'};
+      if (cur.cashEvents.some(e=>e.positionId===event.positionId && e.type===event.type &&
+          Date.parse(e.occurredAtUtc)===Date.parse(event.occurredAtUtc) && cmpDec(e.amount,event.amount)===0))
+        return {ok:false,error:'This payment is already linked to the trade.'};
+    }
     const record: CashEvent = {
       ...event,
+      separateFunding: !!event.positionId,
       id: makeId('gm_ce'),
       userId: cur.userId,
       createdAt: new Date().toISOString(),
       version: 1,
     };
-    const pendingOpsCount = enqueueOp(cur.userId, 'cash_event', 'upsert', record.id, 1, record);
-    persistState(get, set, { cashEvents: [record, ...cur.cashEvents], sync: { ...cur.sync, pendingOpsCount } });
+    persistState(get, set, { cashEvents: [record, ...cur.cashEvents] });
+    if (get().lastActionError) return { ok: false, error: get().lastActionError! };
     return { ok: true };
   },
 
@@ -756,16 +818,28 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
   addFxRate: (rate) => {
     const cur = get();
     if (!cur.userId) return;
+    if (!rate.fromCurrency.trim() || !isValidDecimalString(rate.rate) || cmpDec(rate.rate, '0') <= 0)
+      return set({ lastActionError: 'Enter a currency and a positive exchange rate.' });
     const record: FxRateEntry = { ...rate, id: makeId('gm_fx') };
     persistState(get, set, { fxRates: [record, ...cur.fxRates] });
   },
 
-  recordImportBatch: (batch, fills, cashEvents) => {
+  recordImportBatch: (batch, fills, cashEvents, positions) => {
     const cur = get();
-    if (!cur.userId) return;
+    const account = cur.accounts.find(a => a.id === batch.accountId && a.userId === cur.userId && !a.archived);
+    if (!cur.userId || account?.marketType !== 'perpetual_futures' ||
+        [...positions, ...fills, ...cashEvents].some(r => r.userId !== cur.userId || r.accountId !== account.id) ||
+        positions.some(p => p.marketType !== account.marketType || p.contractSnapshot.contractType !== 'linear_perpetual' ||
+          p.currency !== account.accountCurrency || cur.positions.some(old => old.id === p.id)) ||
+        fills.some(f => !positions.some(p => p.id === f.positionId)) ||
+        cashEvents.some(e => e.currency !== account.accountCurrency || !e.type.startsWith('funding_'))) {
+      set({lastActionError: 'Import must contain only perpetual contracts and funding for the selected account.'});
+      return;
+    }
     const id = makeId('gm_imp');
     const rec: ImportBatch = { ...batch, id, userId: cur.userId, importedAtUtc: new Date().toISOString() };
     persistState(get, set, {
+      positions: [...positions, ...cur.positions],
       importBatches: [rec, ...cur.importBatches],
       fills: [...cur.fills, ...fills.map((f) => ({ ...f, importBatchId: id }))],
       cashEvents: [...cur.cashEvents, ...cashEvents.map((c) => ({ ...c, importBatchId: id }))],
@@ -775,7 +849,14 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
   undoImportBatch: (batchId) => {
     const cur = get();
     if (!cur.userId) return;
+    const linked = new Set(cur.fills.filter(f => f.importBatchId === batchId).map(f => f.positionId));
+    if (cur.positions.some(p => linked.has(p.id) && p.version > 1) ||
+        cur.cashEvents.some(e=>e.positionId && linked.has(e.positionId) && e.importBatchId!==batchId) ||
+        cur.fills.some(f => linked.has(f.positionId) && f.importBatchId !== batchId)) {
+      return set({ lastActionError: 'Cannot undo a batch after its positions have been edited.' });
+    }
     persistState(get, set, {
+      positions: cur.positions.filter(p => !linked.has(p.id)),
       importBatches: cur.importBatches.filter((b) => b.id !== batchId),
       fills: cur.fills.filter((f) => f.importBatchId !== batchId),
       cashEvents: cur.cashEvents.filter((c) => c.importBatchId !== batchId),
@@ -799,16 +880,20 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
     }
     const incoming = validation.envelope.data;
     if (mode === 'replace_gm_only') {
+      if (readGmQueue(cur.userId).length || cur.sync.status === 'pending')
+        return { ok: false, error: 'Finish syncing pending changes before replacing a local backup.' };
       persistState(get, set, {
-        ...incoming,
+        accounts: incoming.accounts, contracts: incoming.contracts, positions: incoming.positions,
+        fills: incoming.fills, cashEvents: incoming.cashEvents, fxRates: incoming.fxRates,
+        importBatches: incoming.importBatches, preferences: incoming.preferences,
         userId: cur.userId,
-        sync: { ...incoming.sync, status: 'local_only' },
-      });
+        sync: { ...cur.sync, status: 'local_only' },
+      }, false);
     } else {
       const mergeById = <T extends { id: string }>(existing: T[], next: T[]) => {
         const map = new Map<string, T>();
         for (const item of existing) map.set(item.id, item);
-        for (const item of next) map.set(item.id, item);
+        for (const item of next) if (!map.has(item.id)) map.set(item.id, item);
         return [...map.values()];
       };
       persistState(get, set, {
@@ -821,6 +906,7 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
         importBatches: mergeById(cur.importBatches, incoming.importBatches),
       });
     }
+    if (get().lastActionError) return { ok: false, error: get().lastActionError! };
     return { ok: true };
   },
 
@@ -831,32 +917,38 @@ export const useGlobalMarketsStore = create<GlobalMarketsStore>((set, get) => ({
 
   syncNow: async () => {
     const cur = get();
-    if (!cur.userId) return;
+    if (!cur.userId || cur.sync.status === 'pending') return;
+    const owner = cur.userId;
     set({ sync: { ...cur.sync, status: 'pending', lastError: undefined } });
-    const pushRes = await flushGmSyncQueue(cur.userId);
-    const remote = await pullGmCloudSnapshot(cur.userId);
-    const afterPush = get();
-    const mergeById = <T extends { id: string }>(local: T[], cloud: T[]) => {
-      const map = new Map<string, T>();
-      for (const item of cloud) map.set(item.id, item);
-      for (const item of local) map.set(item.id, item);
-      return [...map.values()];
-    };
-    const mergedPatch: Partial<GlobalMarketsStateData> = remote
-      ? {
-          accounts: mergeById(afterPush.accounts, remote.accounts || []),
-          positions: mergeById(afterPush.positions, remote.positions || []),
-          cashEvents: mergeById(afterPush.cashEvents, remote.cashEvents || []),
+    try {
+      const pushed = await flushGmSyncQueue(owner);
+      if (get().userId !== owner) return;
+      if (pushed.status === 'failed') throw new Error(pushed.error || 'Upload failed.');
+      const remote = pushed.status === 'synced' ? await pullGmCloudSnapshot(owner) : null;
+      const current = get();
+      if (current.userId !== owner) return;
+      if (!remote && pushed.status === 'synced') throw new Error('Cloud download failed.');
+      const pending = readGmQueue(owner).length;
+      const patch: Partial<GlobalMarketsStateData> = {};
+      // Do not resurrect pending deletes or overwrite edits made during the request.
+      if (remote && !pending) {
+        for (const key of Object.keys(collections) as (keyof typeof collections)[]) {
+          const rows = new Map<string, { id: string; version?: number }>();
+          for (const row of current[key]) rows.set(row.id, row);
+          for (const row of remote[key] ?? []) {
+            const old = rows.get(row.id);
+            if (!old || ('version' in row && row.version > (old.version ?? 0))) rows.set(row.id, row);
+          }
+          Object.assign(patch, { [key]: [...rows.values()] });
         }
-      : {};
-    persistState(get, set, {
-      ...mergedPatch,
-      sync: {
-        status: pushRes.status,
-        pendingOpsCount: pushRes.pendingCount,
-        lastSyncedAt: pushRes.status === 'synced' ? new Date().toISOString() : afterPush.sync.lastSyncedAt,
-        lastError: pushRes.error,
-      },
-    });
+      }
+      persistState(get, set, { ...patch, sync: {
+        status: pending ? 'local_only' : pushed.status, pendingOpsCount: pending,
+        lastSyncedAt: remote && !pending ? new Date().toISOString() : current.sync.lastSyncedAt,
+      } }, false);
+    } catch (error) {
+      if (get().userId === owner) set({ sync: { ...get().sync, status: 'failed', pendingOpsCount: get().sync.pendingOpsCount,
+        lastError: error instanceof Error ? error.message : 'Sync failed.' } });
+    }
   },
 }));

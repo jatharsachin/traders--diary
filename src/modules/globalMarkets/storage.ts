@@ -5,6 +5,7 @@
  * NEVER calls `localStorage.clear()`.
  */
 
+import { isValidDecimalString } from './decimal';
 import type { GlobalMarketsBackupEnvelope, GlobalMarketsStateData, PendingSyncOp } from './types';
 
 export const GM_STORAGE_PREFIX = 'tdp_gm_v1_';
@@ -48,17 +49,14 @@ export function createEmptyGmState(userId: string): GlobalMarketsStateData {
 }
 
 export function readGmState(userId: string, storage: Storage = localStorage): GlobalMarketsStateData {
-  try {
-    const raw = storage.getItem(getGmStateKey(userId));
-    if (!raw) return createEmptyGmState(userId);
-    const parsed = JSON.parse(raw) as GlobalMarketsStateData;
-    if (!parsed || parsed.schemaVersion !== 1 || parsed.userId !== userId) {
-      return createEmptyGmState(userId);
-    }
-    return parsed;
-  } catch {
-    return createEmptyGmState(userId);
+  const raw = storage.getItem(getGmStateKey(userId));
+  if (raw === null) return createEmptyGmState(userId);
+  const parsed = JSON.parse(raw) as GlobalMarketsStateData;
+  if (!parsed || parsed.schemaVersion !== 1 || parsed.userId !== userId || !parsed.sync || !parsed.preferences ||
+      ![parsed.accounts, parsed.positions, parsed.fills, parsed.cashEvents, parsed.contracts, parsed.fxRates, parsed.importBatches].every(Array.isArray)) {
+    throw new Error('Invalid perpetual journal. Local records preserved.');
   }
+  return parsed;
 }
 
 export function writeGmState(state: GlobalMarketsStateData, storage: Storage = localStorage): { ok: boolean; error?: string } {
@@ -75,21 +73,19 @@ export function writeGmState(state: GlobalMarketsStateData, storage: Storage = l
 }
 
 export function readGmQueue(userId: string, storage: Storage = localStorage): PendingSyncOp[] {
-  try {
-    const raw = storage.getItem(getGmQueueKey(userId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as PendingSyncOp[]) : [];
-  } catch {
-    return [];
-  }
+  const raw = storage.getItem(getGmQueueKey(userId));
+  if (raw === null) return [];
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error('Invalid pending changes. Local records preserved.');
+  return parsed;
 }
 
-export function writeGmQueue(userId: string, queue: PendingSyncOp[], storage: Storage = localStorage): void {
+export function writeGmQueue(userId: string, queue: PendingSyncOp[], storage: Storage = localStorage): boolean {
   try {
     storage.setItem(getGmQueueKey(userId), JSON.stringify(queue));
+    return true;
   } catch {
-    // non-fatal
+    return false;
   }
 }
 
@@ -140,6 +136,24 @@ export function validateGmBackupJson(rawJson: string, expectedUserId: string): B
   }
   if (!obj.ownerUserId || obj.ownerUserId !== expectedUserId || obj.data.userId !== expectedUserId) {
     return { valid: false, error: 'Cross-user backup rejected: this file belongs to a different account.' };
+  }
+  const d = obj.data;
+  const lists = [d.accounts, d.contracts, d.positions, d.fills, d.cashEvents, d.fxRates, d.importBatches];
+  if (d.schemaVersion !== 1 || !d.preferences || !['indian','forex','perpetual_futures','all'].includes(d.preferences.defaultMarketScope) ||
+      lists.some(rows => !Array.isArray(rows) || rows.some(r => !r || typeof r.id !== 'string' || !r.id) ||
+        new Set(rows.map(r => r.id)).size !== rows.length)) {
+    return { valid: false, error: 'Missing or invalid journal records.' };
+  }
+  const accounts = new Set(d.accounts.map(a => a.id));
+  if (d.accounts.some(a => a.userId !== expectedUserId || !Array.isArray(a.feeHistory) || !a.feeHistory.length) ||
+      [...d.positions, ...d.cashEvents, ...d.fills, ...d.importBatches].some(row =>
+        row.userId !== expectedUserId || !accounts.has(row.accountId)) ||
+      d.fxRates.some(r => !r.fromCurrency || !r.toCurrency || !isValidDecimalString(r.rate) || !r.asOfUtc) ||
+      d.cashEvents.some(e => !isValidDecimalString(e.amount) || !e.currency) ||
+      d.positions.some(p => !p.contractSnapshot || !p.currency || !p.openedAtUtc || !Array.isArray(p.tags) ||
+        !Array.isArray(p.editHistory) || ![p.avgEntryPrice, p.totalOpenedUnits, p.remainingUnits, p.realizedGross, p.realizedNet,
+          p.realizedFees, p.realizedTaxes, p.realizedRebates, p.realizedFunding, p.realizedSwaps, p.realizedOtherCosts].every(isValidDecimalString))) {
+    return { valid: false, error: 'Backup contains inconsistent records or accounts.' };
   }
   return {
     valid: true,

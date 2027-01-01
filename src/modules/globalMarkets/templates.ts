@@ -56,6 +56,23 @@ export const VENUE_TEMPLATES: VenueTemplate[] = [
     feeSourceUrl: 'https://sharkexchange.in/fee-structure',
     policySourceUrl: 'https://sharkexchange.in/legal/trading-policy',
   },
+  ...['delta_india', 'coindcx'].map((id): VenueTemplate => {
+    const delta = id === 'delta_india';
+    const name = delta ? 'Delta Exchange India' : 'CoinDCX';
+    const currency = delta ? 'INR' : 'USDT';
+    const sourceUrl = delta ? 'https://www.delta.exchange/fees' : 'https://coindcx.com/fees/trading-fee';
+    return {
+      id, name, initials: delta ? 'DE' : 'CD', marketType: 'perpetual_futures',
+      defaultCurrency: currency, defaultTimezone: 'Asia/Kolkata', feeSourceUrl: sourceUrl,
+      legalNote: 'Base estimates only. Confirm product, tier, lot size and settlement against your statement.',
+      defaultFeeSchedule: {
+        ...SHARK_EXCHANGE_FEE_SCHEDULE, id: 'tpl-' + id + '-v1', label: name + ' base futures',
+        marketTab: 'Perpetual futures', makerPct: '0.02', takerPct: '0.05', currency, sourceUrl,
+        ...(delta ? {} : { metalMakerPct:'0.01', metalTakerPct:'0.01' }),
+        tierOrDiscountNote:'Base tier before discounts', notes:'Check current product fees and taxes before logging.',
+      },
+    };
+  }),
   {
     id: 'custom_perp',
     name: 'Custom Futures Exchange',
@@ -84,35 +101,6 @@ export const VENUE_TEMPLATES: VenueTemplate[] = [
       notes: 'Enter verified maker/taker fees and tax rules from your exchange statement.',
     },
     legalNote: 'Custom venue template. Confirm contract specs and regulatory scope on your venue statement.',
-  },
-  {
-    id: 'custom_forex',
-    name: 'Custom Forex / CFD Broker',
-    initials: 'FX',
-    marketType: 'forex',
-    defaultCurrency: 'USD',
-    defaultTimezone: 'UTC',
-    defaultFeeSchedule: {
-      id: 'tpl-custom-fx-v1',
-      version: 1,
-      label: 'Custom Forex Commission (Draft)',
-      marketType: 'forex',
-      marketTab: 'Standard FX',
-      commissionMode: 'per_lot_round_trip',
-      makerPct: '0',
-      takerPct: '0',
-      fixedFee: '0',
-      minFee: '0',
-      feeTaxPct: '0',
-      taxInclusive: false,
-      currency: 'USD',
-      roundingDecimals: 4,
-      checkedDate: '2027-01-01',
-      effectiveFrom: '2027-01-01',
-      verified: false,
-      notes: 'Spread embedded in execution price must NOT be subtracted again. Enter commission and signed swap separately.',
-    },
-    legalNote: 'Generic forex/CFD template — kept separate from Perpetual Futures and Indian Currency segments.',
   },
 ];
 
@@ -260,6 +248,14 @@ export const PERP_QUICK_PICK_TEMPLATES: ContractSpec[] = [
   },
 ];
 
+// No assumed symbol, price or multiplier for exchange-specific linear perpetuals.
+export const CUSTOM_PERPETUAL: ContractSpec = {
+  ...PERP_QUICK_PICK_TEMPLATES[1],
+  id: 'custom-linear-perp', underlying: 'Custom', baseUnit: 'units',
+  source: 'User-confirmed linear perpetual contract',
+};
+
+// Retained for compatibility tests of older journal calculations only.
 export const FOREX_TEMPLATES: ContractSpec[] = [
   {
     id: 'tpl-fx-eurusd',
@@ -340,3 +336,26 @@ export const FOREX_TEMPLATES: ContractSpec[] = [
     missingFields: [],
   },
 ];
+
+export function venueContracts(venueId: string, currency: string, rate: string): ContractSpec[] {
+  const delta = venueId === 'delta_india';
+  const quote = delta ? 'USD' : currency === 'USD' ? 'USD' : 'USDT';
+  return [...PERP_QUICK_PICK_TEMPLATES.slice(0,3), CUSTOM_PERPETUAL].map((t,i) => {
+    const custom = i === 3;
+    const unit = delta ? ['BTC','XAUT','SLVON'][i] : t.underlying;
+    const symbol = custom ? 'CONFIRM_SYMBOL' : delta ? unit + 'USD'
+      : venueId === 'coindcx' ? 'B-' + unit + '_USDT' : unit + quote;
+    const lots = delta || custom;
+    return {
+      ...t, venueId, venueSymbol:symbol, baseUnit: custom ? 'units' : unit,
+      quantityMode:lots ? 'contracts' : 'base_units',
+      unitsPerContract:custom ? '' : delta ? ['0.001','0.001','0.1'][i] : '1',
+      minQty:delta && !custom ? '1' : undefined, qtyStep:delta && !custom ? '1' : undefined,
+      priceCurrency:quote, settlementCurrency:currency, marginCurrency:currency,
+      settlementRate:currency === quote ? undefined : rate,
+      settlementMethod:custom ? 'manual_statement' : 'cash_linear',
+      source: 'Venue preset. Check against exchange statement.',
+      missingFields:custom ? ['venueSymbol','unitsPerContract'] : [],
+    };
+  });
+}

@@ -90,19 +90,64 @@ export function convertQtyToBaseUnits(rawQty: string, contract: ContractSpec): s
   return toDecimalString(mulDec(rawQty, contract.unitsPerContract));
 }
 
+// A base-currency FX account settles quote profit at the closing (or mark) price.
+function settlesInBase(c: ContractSpec) {
+  return c.contractType === 'spot_fx' && c.priceCurrency !== c.settlementCurrency &&
+    c.baseUnit === c.settlementCurrency && c.underlying === c.baseUnit + '/' + c.priceCurrency;
+}
+
+function inrContract(c: ContractSpec) {
+  return c.contractType === 'linear_perpetual' && c.settlementCurrency === 'INR' &&
+    ['USD','USDT'].includes(c.priceCurrency) && !!c.settlementRate && isValidDecimalString(c.settlementRate) && cmpDec(c.settlementRate,'0') > 0;
+}
+
+export function productFee(schedule: FeeScheduleVersion, contract: ContractSpec) {
+  if (!['XAU','XAG'].includes(contract.underlying) || !schedule.metalMakerPct || !schedule.metalTakerPct) return schedule;
+  return {...schedule, makerPct:schedule.metalMakerPct, takerPct:schedule.metalTakerPct};
+}
+
+function settle(amount: string, price: string, contract?: ContractSpec) {
+  if (contract && inrContract(contract)) return toDecimalString(mulDec(amount,contract.settlementRate!));
+  return contract && settlesInBase(contract) ? toDecimalString(divDec(amount, price, 12)) : amount;
+}
+
+function checkAmount(errors: string[], label: string, value?: string, kind: 'positive' | 'signed' | 'cost' = 'cost') {
+  if (value === undefined || value === '') return;
+  if (!isValidDecimalString(value) || (kind === 'positive' && cmpDec(value, '0') <= 0) ||
+      (kind === 'cost' && cmpDec(value, '0') < 0)) errors.push('Invalid ' + label + '.');
+}
+
 export function calculateFillCharges(input: FillCalculationInput): FillCalculationResult {
   const errors: string[] = [];
-  const { contract, feeSchedule, rawQty, price, liquidity, leverage } = input;
+  const { contract, rawQty, price, liquidity, leverage } = input;
+  const feeSchedule = productFee(input.feeSchedule,contract);
+  if (feeSchedule.id === 'tpl-custom-perp-v1' && !input.actualFee?.trim()) errors.push('Set custom rates in Accounts or enter actual fees.');
+  for (const pct of [feeSchedule.makerPct,feeSchedule.takerPct,feeSchedule.feeTaxPct]) {
+    if (!isValidDecimalString(pct) || cmpDec(pct,'0') < 0 || cmpDec(pct,'100') > 0) errors.push('Invalid fee percentage.');
+  }
 
   const missingSpecs = validateContractForAutoCalc(contract);
-  if (missingSpecs.length > 0 && contract.settlementMethod !== 'manual_statement') {
-    errors.push(`Missing contract details: ${missingSpecs.join(', ')}. Complete contract specs or switch to manual statement mode.`);
+  if (missingSpecs.length > 0) {
+    errors.push(`Missing contract details: ${missingSpecs.join(', ')}. Confirm the symbol and multiplier first.`);
   }
   if (!isValidDecimalString(rawQty) || cmpDec(rawQty, '0') <= 0) {
     errors.push('Quantity must be a positive number.');
   }
   if (!isValidDecimalString(price) || cmpDec(price, '0') <= 0) {
     errors.push('Price must be a positive number.');
+  }
+  if (contract.settlementMethod !== 'cash_linear') errors.push('Automatic P&L requires a confirmed linear contract.');
+  if ((contract.priceCurrency !== contract.settlementCurrency && !settlesInBase(contract) && !inrContract(contract)) ||
+      contract.marginCurrency !== contract.settlementCurrency || feeSchedule.currency !== contract.settlementCurrency) {
+    errors.push('Currency mismatch. Select a matching account and fee currency.');
+  }
+  checkAmount(errors, 'leverage', leverage, 'positive');
+  checkAmount(errors, 'fee', input.actualFee);
+  checkAmount(errors, 'fee tax', input.actualTax);
+  checkAmount(errors, 'rebate', input.rebate);
+  checkAmount(errors, 'other cost', input.otherCost);
+  if (!errors.length && contract.tickSize && !isMultipleOfStep(price, contract.tickSize)) {
+    errors.push('Price must match tick size ' + contract.tickSize + '.');
   }
   if (errors.length === 0 && contract.minQty && isValidDecimalString(contract.minQty) && cmpDec(rawQty, contract.minQty) < 0) {
     errors.push(`Quantity ${rawQty} is below minimum ${contract.minQty}.`);
@@ -126,11 +171,8 @@ export function calculateFillCharges(input: FillCalculationInput): FillCalculati
     };
   }
 
-  const baseUnits =
-    contract.settlementMethod === 'manual_statement' && (!contract.unitsPerContract || !isValidDecimalString(contract.unitsPerContract))
-      ? toDecimalString(rawQty)
-      : convertQtyToBaseUnits(rawQty, contract);
-  const notionalDec = mulDec(absDec(baseUnits), price);
+  const baseUnits = convertQtyToBaseUnits(rawQty, contract);
+  const notionalDec = settlesInBase(contract) ? absDec(baseUnits) : mulDec(mulDec(absDec(baseUnits), price), inrContract(contract) ? contract.settlementRate! : '1');
   const notional = toDecimalString(notionalDec);
 
   let estimatedMargin: string | undefined;
@@ -229,6 +271,8 @@ export interface SimpleRoundTripResult {
   exitNotional: string;
   estimatedMargin?: string;
   grossPnL: string;
+  entryCharges?: FillCalculationResult;
+  exitCharges?: FillCalculationResult;
   entryFee: string;
   exitFee: string;
   totalFees: string;
@@ -263,6 +307,12 @@ export function previewRoundTrip(input: SimpleRoundTripInput): SimpleRoundTripRe
   });
 
   const errors = [...new Set([...entry.errors, ...exit.errors])];
+  checkAmount(errors, 'funding', input.signedFunding, 'signed');
+  checkAmount(errors, 'swap', input.signedSwap, 'signed');
+  checkAmount(errors, 'total tax', input.actualTotalTax);
+  checkAmount(errors, 'rebate', input.rebate);
+  checkAmount(errors, 'other cost', input.otherCost);
+  checkAmount(errors, 'stop loss', input.stopLoss, 'positive');
   if (errors.length > 0) {
     return {
       valid: false,
@@ -283,7 +333,7 @@ export function previewRoundTrip(input: SimpleRoundTripInput): SimpleRoundTripRe
     };
   }
 
-  const grossPnL = calculateLinearGrossPnL(input.direction, input.entryPrice, input.exitPrice, entry.baseUnits);
+  const grossPnL = settle(calculateLinearGrossPnL(input.direction, input.entryPrice, input.exitPrice, entry.baseUnits), input.exitPrice, input.contract);
   const totalFees = toDecimalString(addDec(entry.feeEffective, exit.feeEffective));
 
   const hasActualTotalTax =
@@ -311,7 +361,7 @@ export function previewRoundTrip(input: SimpleRoundTripInput): SimpleRoundTripRe
   if (input.stopLoss && isValidDecimalString(input.stopLoss)) {
     const riskPerUnit = absDec(subDec(input.entryPrice, input.stopLoss));
     if (cmpDec(riskPerUnit, '0') > 0) {
-      plannedRisk = toDecimalString(mulDec(riskPerUnit, entry.baseUnits));
+      plannedRisk = settle(toDecimalString(mulDec(riskPerUnit, entry.baseUnits)), input.stopLoss, input.contract);
       realizedR = toDecimalString(roundDec(divDec(netPnL, plannedRisk, 6), 2));
     }
   }
@@ -324,6 +374,7 @@ export function previewRoundTrip(input: SimpleRoundTripInput): SimpleRoundTripRe
     exitNotional: exit.notional,
     estimatedMargin: entry.estimatedMargin,
     grossPnL,
+    entryCharges: entry, exitCharges: exit,
     entryFee: entry.feeEffective,
     exitFee: exit.feeEffective,
     totalFees,
@@ -375,7 +426,7 @@ export function applyFillToPosition(
     | 'realizedFunding'
     | 'realizedSwaps'
     | 'realizedOtherCosts'
-  >,
+  > & Partial<Pick<PositionRecord, 'contractSnapshot'>>,
   fill: Pick<FillRecord, 'effect' | 'baseUnits' | 'price' | 'feeActual' | 'feeEstimated' | 'feeTaxActual' | 'feeTaxEstimated' | 'rebate' | 'otherCost'>
 ): PositionApplyResult {
   const fee = fill.feeActual !== undefined && fill.feeActual !== '' ? fill.feeActual : fill.feeEstimated;
@@ -423,7 +474,7 @@ export function applyFillToPosition(
         closedGrossDelta: '0',
       };
     }
-    closedGrossDelta = calculateLinearGrossPnL(pos.direction, avgEntryPrice, fill.price, fill.baseUnits);
+    closedGrossDelta = settle(calculateLinearGrossPnL(pos.direction, avgEntryPrice, fill.price, fill.baseUnits), fill.price, pos.contractSnapshot);
     realizedGross = toDecimalString(addDec(realizedGross, closedGrossDelta));
     remainingUnits = toDecimalString(subDec(remainingUnits, fill.baseUnits));
     if (cmpDec(remainingUnits, '0') === 0) {
@@ -607,7 +658,7 @@ export function convertCurrencyTotalsToInr(
       continue;
     }
     const matching = fxRates
-      .filter((r) => r.fromCurrency.toUpperCase() === cur && r.toCurrency.toUpperCase() === 'INR' && isValidDecimalString(r.rate))
+      .filter((r) => r.fromCurrency.toUpperCase() === cur && r.toCurrency.toUpperCase() === 'INR' && isValidDecimalString(r.rate) && cmpDec(r.rate, '0') > 0)
       .sort((a, b) => b.asOfUtc.localeCompare(a.asOfUtc));
     if (matching.length === 0) {
       excludedCount += 1;
@@ -630,7 +681,7 @@ export function convertCurrencyTotalsToInr(
 /**
  * Computes wallet ledger balance excluding margin locked and separating TDS/withholding.
  */
-export function computeWalletBalance(events: CashEvent[], accountCurrency: string): {
+export function computeWalletBalance(events: CashEvent[], accountCurrency: string, positions: PositionRecord[] = []): {
   balance: string;
   deposits: string;
   withdrawals: string;
@@ -665,6 +716,19 @@ export function computeWalletBalance(events: CashEvent[], accountCurrency: strin
     if (ev.type === 'tds_withholding') tdsWithheld = toDecimalString(addDec(tdsWithheld, amt));
   }
 
+  // Use net settlement once. Linked funding and swap entries are already included in the position.
+  const linked = new Map<string, string>();
+  for (const event of events) {
+    if (event.positionId && (event.type.startsWith('funding_') || event.type.startsWith('swap_')) &&
+        event.currency === accountCurrency && isValidDecimalString(event.amount)) {
+      linked.set(event.positionId, toDecimalString(addDec(linked.get(event.positionId) ?? '0', event.amount)));
+    }
+  }
+  const settled = new Set(events.filter(e => e.type === 'realized_settlement').map(e => e.positionId));
+  for (const p of positions) {
+    if (p.currency !== accountCurrency || settled.has(p.id)) continue;
+    balance = toDecimalString(addDec(balance, subDec(p.realizedNet, linked.get(p.id) ?? '0')));
+  }
   return { balance, deposits, withdrawals, fundingNet, swapNet, tdsWithheld, excludedDifferentCurrency };
 }
 
@@ -710,21 +774,21 @@ export function classifyGlobalSession(utcIso: string): GlobalSessionBucket {
 export function computeUnrealizedPnL(pos: PositionRecord): string | undefined {
   if (pos.status !== 'open') return undefined;
   if (!pos.markPrice || !isValidDecimalString(pos.markPrice) || cmpDec(pos.markPrice, '0') <= 0) return undefined;
-  return calculateLinearGrossPnL(pos.direction, pos.avgEntryPrice, pos.markPrice, pos.remainingUnits);
+  return settle(calculateLinearGrossPnL(pos.direction, pos.avgEntryPrice, pos.markPrice, pos.remainingUnits), pos.markPrice, pos.contractSnapshot);
 }
 
 export function lookupLatestFxRateToInr(currency: string, fxRates: FxRateEntry[]): string | undefined {
   const cur = currency.toUpperCase();
   if (cur === 'INR') return '1';
   const match = fxRates
-    .filter((r) => r.fromCurrency.toUpperCase() === cur && r.toCurrency.toUpperCase() === 'INR' && isValidDecimalString(r.rate))
+    .filter((r) => r.fromCurrency.toUpperCase() === cur && r.toCurrency.toUpperCase() === 'INR' && isValidDecimalString(r.rate) && cmpDec(r.rate, '0') > 0)
     .sort((a, b) => b.asOfUtc.localeCompare(a.asOfUtc))[0];
   return match?.rate;
 }
 
 export function formatApproxInr(amount: string, currency: string, fxRates: FxRateEntry[]): string | undefined {
   const rate = lookupLatestFxRateToInr(currency, fxRates);
-  if (!rate || !isValidDecimalString(amount)) return undefined;
+  if (currency === 'INR' || !rate || !isValidDecimalString(amount)) return undefined;
   const inr = roundDec(mulDec(amount, rate), 2);
   return `≈ ₹${Number(toDecimalString(inr)).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }

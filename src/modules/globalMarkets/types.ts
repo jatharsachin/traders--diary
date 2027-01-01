@@ -20,6 +20,8 @@ export interface FeeScheduleVersion {
   marketType: GlobalMarketType;
   marketTab: string; // e.g., 'USDT-Margined', 'INR-Margined', 'Standard FX'
   commissionMode: FeeCommissionMode;
+  metalMakerPct?: string;
+  metalTakerPct?: string;
   makerPct: string; // displayed percent, e.g. '0.016' for 0.016%
   takerPct: string; // displayed percent, e.g. '0.040' for 0.040%
   fixedFee: string; // per order or per lot
@@ -66,6 +68,7 @@ export interface ContractSpec {
   venueSymbol: string; // exact venue symbol, e.g. 'BTCUSDT', 'XAUUSDT-PERP', 'EURUSD'
   contractType: 'linear_perpetual' | 'inverse_perpetual' | 'quanto_perpetual' | 'spot_fx' | 'cfd_metal' | 'custom';
   baseUnit: string; // e.g. 'BTC', 'oz', 'units', 'EUR'
+  settlementRate?: string;
   priceCurrency: string; // quote currency
   settlementCurrency: string;
   marginCurrency: string;
@@ -195,6 +198,7 @@ export interface CashEvent {
   userId: string;
   positionId?: string;
   linkedTransferId?: string;
+  separateFunding?: boolean;
   type: CashEventType;
   amount: string; // signed in eventCurrency (+ inflow, - outflow)
   currency: string;

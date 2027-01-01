@@ -1,5 +1,6 @@
+import { GlobalMarketFilters } from './modules/globalMarkets/GlobalMarketFilters';
 import { exitMenu, installMotion, slideSelection } from './utils/motion';
-import { useState, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ThemeSwitch } from './components/ui/ThemeSwitch';
 import { applyUiDensity, getStoredUiDensity } from './utils/uiDensity';
@@ -155,6 +156,7 @@ export default function App() {
   const activeTab: Tab = normalizedPath === '/daily-notes' ? 'mistakes' : PATH_TO_TAB[normalizedPath] || 'dashboard';
   const showSegment = activeTab === 'dashboard' || activeTab === 'logs';
   const setActiveTab = (tab: Tab) => {
+    setGmQuickLogNonce(0);
     const target = TAB_TO_PATH[tab] || '/dashboard';
     if (location.pathname !== target) {
       navigate(target);
@@ -270,6 +272,7 @@ export default function App() {
 
   // Isolated Global Markets Journal state (strictly separate from legacy Indian data)
   const gmActiveScope = useGlobalMarketsStore((s) => s.activeScope);
+  const globalView = ENABLE_GLOBAL_MARKETS && gmActiveScope === 'perpetual_futures';
   const gmSetActiveScope = useGlobalMarketsStore((s) => s.setActiveScope);
   const gmLoadForUser = useGlobalMarketsStore((s) => s.loadForUser);
   const gmUnloadUser = useGlobalMarketsStore((s) => s.unloadUser);
@@ -543,6 +546,24 @@ export default function App() {
   }, [setSessionUser, loadUserData, authAttempt]);
 
   // Global 'Ctrl+K', 'N', '/', '?', and 'Esc' keyboard shortcuts
+  const handleNewTrade = useCallback(() => {
+    const guard = assertWriteAllowed(subscription, 'create_trade');
+    if (!guard.allowed) {
+      toast.error(guard.reason || 'Read-Only Mode active.');
+      setIsMobileSidebarOpen(false);
+      return;
+    }
+    setIsMobileSidebarOpen(false);
+    if (globalView) {
+      if (activeTab === 'help' || activeTab === 'admin') navigate('/dashboard');
+      setGmQuickLogNonce((n) => n + 1);
+      return;
+    }
+    setEditTradeId(null);
+    setDuplicateTradeId(null);
+    setIsLoggerOpen(true);
+  }, [subscription, globalView, activeTab, navigate]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -585,7 +606,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isLoggerOpen, isDailyNotesOpen, isProfileSettingsOpen, isCommandPaletteOpen, isShortcutHelpOpen, isCapitalModalOpen]);
+  }, [isLoggerOpen, isDailyNotesOpen, isProfileSettingsOpen, isCommandPaletteOpen, isShortcutHelpOpen, isCapitalModalOpen, handleNewTrade]);
 
   // Centralized Investments Price Sync on Startup
   useEffect(() => {
@@ -624,23 +645,6 @@ export default function App() {
   const handleDuplicateTrade = (id: string) => {
     setDuplicateTradeId(id);
     setEditTradeId(null);
-    setIsLoggerOpen(true);
-  };
-
-  const handleNewTrade = () => {
-    const guard = assertWriteAllowed(subscription, 'create_trade');
-    if (!guard.allowed) {
-      toast.error(guard.reason || 'Read-Only Mode active.');
-      setIsMobileSidebarOpen(false);
-      return;
-    }
-    setIsMobileSidebarOpen(false);
-    if (ENABLE_GLOBAL_MARKETS && (gmActiveScope === 'perpetual_futures' || gmActiveScope === 'forex')) {
-      setGmQuickLogNonce((n) => n + 1);
-      return;
-    }
-    setEditTradeId(null);
-    setDuplicateTradeId(null);
     setIsLoggerOpen(true);
   };
 
@@ -913,14 +917,21 @@ export default function App() {
               ref={activeTab === 'account' ? slideSelection : undefined}
               aria-current={activeTab === 'account' ? 'page' : undefined}
               className={"sidebar-tab-btn " + (activeTab === 'account' ? 'active' : '')}
-              title="Investments"
+              title={globalView ? 'Accounts' : 'Investments'}
             >
               <div className="sidebar-icon-pod">
                 <ChartPie size={18} aria-hidden />
               </div>
-              <span className="hide-collapsed">Investments</span>
+              <span className="hide-collapsed">{globalView ? 'Accounts' : 'Investments'}</span>
             </button>
 
+            {globalView && (
+              <button onClick={() => { setActiveTab('contractNotes'); setIsMobileSidebarOpen(false); }}
+                className={'sidebar-tab-btn ' + (activeTab === 'contractNotes' ? 'active' : '')} title="Import / Export">
+                <div className="sidebar-icon-pod"><FileText size={18} /></div>
+                <span className="hide-collapsed">Import / Export</span>
+              </button>
+            )}
             {/* Analysis & Config */}
             <div className="sidebar-section-header hide-collapsed">
               <span className="sidebar-section-title">Analysis & Config</span>
@@ -1007,6 +1018,7 @@ export default function App() {
           </div>
 
           {/* Bottom Live Status Widget */}
+          {!globalView && (
           <div className="hide-collapsed sidebar-status-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
               <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--muted)' }}>
@@ -1022,7 +1034,7 @@ export default function App() {
                 return acc ? `${acc.broker} (${acc.accountName})` : 'Primary Broker';
               })()}
             </div>
-          </div>
+          </div>)}
 
           {/* Sidebar Footer */}
           <div className="sidebar-footer" style={{ flexShrink: 0 }}>
@@ -1171,6 +1183,7 @@ export default function App() {
               <div>
                 <h1 style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
                   {userName || 'Sachin'}'s Trade Diary
+                  {!globalView && (
                   <select
                     value={selectedFY}
                     onChange={(e) => setSelectedFY(e.target.value)}
@@ -1194,10 +1207,10 @@ export default function App() {
                     className="fy-header-select"
                   >
                     {yearOptions}
-                  </select>
+                  </select>)}
                 </h1>
                 <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px', whiteSpace: 'nowrap' }}>
-                  Advanced stock & options cognitive audit journal
+                  {globalView ? 'Global Markets Journal' : 'Advanced stock & options cognitive audit journal'}
                 </p>
               </div>
             </div>
@@ -1205,6 +1218,7 @@ export default function App() {
             {/* Notification, and User Profile Info */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
               {/* Bell Icon & Notification Center */}
+              {!globalView && (
               <div style={{ position: 'relative' }}>
                 <button 
                   onClick={handleToggleNotifications}
@@ -1341,7 +1355,7 @@ export default function App() {
                     )}
                   </div>
                 )}
-              </div>
+              </div>)}
 
               {/* User account info card container */}
               <div style={{ position: 'relative' }}>
@@ -1487,6 +1501,7 @@ export default function App() {
 
           {/* Row 2: Account Context, Capital, Nifty simulated Ticker & Live Clock */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto', msOverflowStyle: 'none', scrollbarWidth: 'none', gap: '8px', borderTop: '1.5px solid var(--border-color)', paddingTop: '12px', marginTop: '4px' }}>
+            {globalView ? <><GlobalMarketFilters owner={sessionUser.id} /><button className="btn btn-secondary" aria-label="Toggle P&L" onClick={togglePnlVisibility}>{isPnlVisible ? <EyeOff size={16}/> : <Eye size={16}/>}</button></> : <>
             {/* Global Account Selector Dropdown */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, whiteSpace: 'nowrap' }}>Active Account:</span>
@@ -1692,7 +1707,7 @@ export default function App() {
                 {niftyChange !== null ? `${niftyChange >= 0 ? '+' : ''}${niftyChange.toFixed(2)}` : '--'}
               </span>
             </div>
-
+</>}
             {/* Clock */}
             <div style={{ padding: '4px 10px', background: 'rgba(255, 255, 255, 0.03)', border: '1.5px solid var(--border-color)', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px', height: '38px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary)' }}></span>
@@ -1784,7 +1799,7 @@ export default function App() {
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
                 <Briefcase size={15} color="#3b82f6" />
-                Investments
+                {globalView ? 'Accounts' : 'Investments'}
               </button>
               <button 
                 onClick={() => setActiveTab('contractNotes')} 
@@ -1793,7 +1808,7 @@ export default function App() {
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
                 <FileText size={15} color="#10b981" />
-                Contract Notes
+                {globalView ? 'Import / Export' : 'Contract Notes'}
               </button>
             </div>
           </div>
@@ -1920,6 +1935,7 @@ export default function App() {
             </button>
 
             {/* Account & Financial Year Selectors */}
+            {globalView ? <GlobalMarketFilters owner={sessionUser.id} /> : (
             <div className="header-filters" data-segment={showSegment} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               {/* Account Dropdown */}
               {/* Account Dropdown with Checkbox Ticks */}
@@ -1977,7 +1993,7 @@ export default function App() {
                 <option value="Commodity">Commodity</option>
                 <option value="Currency">Currency</option>
               </select>}
-            </div>
+            </div>)}
 
             {/* Right controls: Wealth, Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
             <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -1988,6 +2004,7 @@ export default function App() {
                 {isPnlVisible ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
               <ThemeSwitch />
+              {!globalView && <>
               {/* Capital & Total Wealth pills (visible >= 640px; also in Status popover < 1280px) */}
               {(() => {
                 const capCard = formatIndianCard(currentCapital);
@@ -2314,7 +2331,7 @@ export default function App() {
                     )}
                   </div>
                 )}
-              </div>
+              </div></>}
 
               {/* Logout button */}
               <button 
@@ -2352,8 +2369,8 @@ export default function App() {
             <span style={{ fontSize: '0.78rem', letterSpacing: '0.05em' }}>LOADING PANEL...</span>
           </div>
         }>
-          <div key={activeTab} className="ios-page-enter">
-            {brokerAccounts.length === 0 && activeTab !== 'account' && (
+          <div key={globalView && activeTab !== 'help' && activeTab !== 'admin' ? gmActiveScope : activeTab} className="ios-page-enter">
+            {!globalView && brokerAccounts.length === 0 && activeTab !== 'account' && (
               <div
                 style={{
                   marginBottom: 16,
@@ -2467,10 +2484,14 @@ export default function App() {
             })()}
             {ENABLE_GLOBAL_MARKETS && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
-                <MarketScopeSelector value={gmActiveScope} onChange={gmSetActiveScope} />
+                <MarketScopeSelector value={gmActiveScope} onChange={scope => {
+                  setGmQuickLogNonce(0);
+                  gmSetActiveScope(scope);
+                  setActiveTab('dashboard');
+                }} />
               </div>
             )}
-            {ENABLE_GLOBAL_MARKETS && gmActiveScope !== 'indian' ? (
+            {globalView && activeTab !== 'help' && activeTab !== 'admin' ? (
               <ErrorBoundary fallbackTitle="Global Markets Journal failed to render">
                 <Suspense fallback={<div className="glass-card" style={{ padding: 20 }}>Loading Global Markets Journal...</div>}>
                   <GlobalMarketsWorkspace
@@ -2479,16 +2500,9 @@ export default function App() {
                     activeAppTab={activeTab}
                     isPnlVisible={isPnlVisible}
                     openQuickLogNonce={gmQuickLogNonce}
-                    indianSummary={
-                      gmActiveScope === 'all'
-                        ? {
-                            tradeCount: allTrades.length,
-                            grossPnLInr: allTrades.reduce((s, t) => s + (t.grossPnL || 0), 0),
-                            totalChargesInr: allTrades.reduce((s, t) => s + (t.brokerage || 0) + (t.taxes || 0), 0),
-                            netPnLInr: allTrades.reduce((s, t) => s + (t.netPnL || 0), 0),
-                          }
-                        : undefined
-                    }
+                    onQuickLog={handleNewTrade}
+                    onBack={() => setGmQuickLogNonce(0)}
+                    onLogs={() => setActiveTab('logs')}
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -2665,7 +2679,7 @@ export default function App() {
             }}
             useTwoRowHeader={useTwoRowHeader}
             setUseTwoRowHeader={setUseTwoRowHeader}
-            initialTab={profileInitialTab}
+            initialTab={globalView ? 'perpetuals' : profileInitialTab}
             autoOpenImport={profileAutoOpenImport}
           />
         )}
@@ -2704,7 +2718,7 @@ export default function App() {
           <CommandPalette
             isOpen={isCommandPaletteOpen}
             onClose={() => setIsCommandPaletteOpen(false)}
-            trades={filteredTrades}
+            trades={globalView ? [] : filteredTrades}
             isPnlVisible={isPnlVisible}
             onNavigateTab={(tab: Tab) => setActiveTab(tab)}
             onNewTrade={handleNewTrade}

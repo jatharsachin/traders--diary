@@ -11,3 +11,11 @@ These local icons come from the brokers’ official websites. Angel One’s PNG 
 - [kotak-neo.png](https://www.kotakneo.com/favicon-192x192.png)
 
 The brands and marks belong to their respective owners and identify supported brokers.
+
+## Perpetual futures exchange icons
+
+App Store listing artwork cropped to the icon and bundled locally for account identification.
+
+- [Shark Exchange](https://apps.apple.com/in/app/shark-exchange/id6755816691)
+- [Delta Exchange](https://apps.apple.com/in/app/delta-exchange-crypto-options/id6478332344)
+- [CoinDCX](https://apps.apple.com/in/app/coindcx-bitcoin-crypto-app/id1517787269)

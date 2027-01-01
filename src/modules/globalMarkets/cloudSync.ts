@@ -6,7 +6,7 @@
 
 import { getSupabaseClient, isCloudWriteAllowed } from '../../utils/supabaseClient';
 import { readGmQueue, writeGmQueue } from './storage';
-import type { GlobalAccount, GlobalMarketsStateData, PendingSyncOp, PositionRecord, CashEvent, ContractSpec } from './types';
+import type { FillRecord, ImportBatch, GlobalAccount, GlobalMarketsStateData, PendingSyncOp, PositionRecord, CashEvent, ContractSpec, FxRateEntry } from './types';
 
 function mapAccountRow(a: GlobalAccount) {
   return {
@@ -116,28 +116,23 @@ export async function flushGmSyncQueue(userId: string): Promise<{
     return { status: 'local_only', pendingCount: queue.length };
   }
 
-  const remaining: PendingSyncOp[] = [];
-  let lastError: string | undefined;
-
+  const done = new Set<string>();
+  let failed: PendingSyncOp | undefined;
+  const tables = { account: 'gm_accounts', position: 'gm_positions', cash_event: 'gm_cash_events',
+    contract: 'gm_contracts', fill: 'gm_fills', import_batch: 'gm_import_batches', fx_rate: 'gm_fx_rates' };
   for (const op of queue) {
     try {
+      const table = tables[op.entity];
+      if (!table || !op.entityId) throw new Error('Invalid sync operation.');
       if (op.action === 'delete') {
-        const table =
-          op.entity === 'account'
-            ? 'gm_accounts'
-            : op.entity === 'contract'
-            ? 'gm_contracts'
-            : op.entity === 'position'
-            ? 'gm_positions'
-            : op.entity === 'cash_event'
-            ? 'gm_cash_events'
-            : null;
-        if (!table) continue;
         const { error } = await client.from(table).delete().eq('id', op.entityId).eq('user_id', userId);
         if (error) throw error;
+        done.add(op.id);
         continue;
       }
-
+      const payload = op.payload as { id: string; userId?: string };
+      if (!payload || payload.id !== op.entityId || (payload.userId && payload.userId !== userId))
+        throw new Error('Invalid sync owner or record.');
       if (op.entity === 'account' && op.payload) {
         const { error } = await client.from('gm_accounts').upsert(mapAccountRow(op.payload as GlobalAccount));
         if (error) throw error;
@@ -150,17 +145,47 @@ export async function flushGmSyncQueue(userId: string): Promise<{
       } else if (op.entity === 'cash_event' && op.payload) {
         const { error } = await client.from('gm_cash_events').upsert(mapCashEventRow(op.payload as CashEvent));
         if (error) throw error;
+      } else if (op.entity === 'fill') {
+        const f = op.payload as FillRecord;
+        const { error } = await client.from('gm_fills').upsert({
+          id: f.id, user_id: userId, account_id: f.accountId, position_id: f.positionId,
+          execution_id: f.executionId || null, executed_at_utc: f.executedAtUtc,
+          payload: f, version: f.version, created_at: f.createdAt, updated_at: f.updatedAt,
+        });
+        if (error) throw error;
+      } else if (op.entity === 'import_batch') {
+        const b = op.payload as ImportBatch;
+        const { error } = await client.from('gm_import_batches').upsert({
+          id: b.id, user_id: userId, account_id: b.accountId, file_name: b.fileName, imported_at_utc: b.importedAtUtc,
+          fill_count: b.fillCount, cash_event_count: b.cashEventCount, skipped_duplicates: b.skippedDuplicates,
+        });
+        if (error) throw error;
+      } else if (op.entity === 'fx_rate' && op.payload) {
+        const r = op.payload as FxRateEntry;
+        const { error } = await client.from('gm_fx_rates').upsert({
+          id: r.id,
+          user_id: userId,
+          from_currency: r.fromCurrency,
+          to_currency: r.toCurrency,
+          rate: r.rate,
+          as_of_utc: r.asOfUtc,
+          source: r.source,
+          kind: r.kind,
+        });
+        if (error) throw error;
       }
+      done.add(op.id);
     } catch (e) {
-      lastError = e instanceof Error ? e.message : 'Sync failed';
-      remaining.push({ ...op, retries: op.retries + 1, lastError });
+      failed = { ...op, retries: op.retries + 1, lastError: e instanceof Error ? e.message : 'Sync failed' };
+      // Respect parent dependencies and never replay an older update after a newer one.
+      break;
     }
   }
 
-  writeGmQueue(userId, remaining);
-  if (remaining.length > 0) {
-    return { status: 'failed', pendingCount: remaining.length, error: lastError };
-  }
+  const remaining = readGmQueue(userId).filter(op => !done.has(op.id)).map(op => failed && op.id === failed.id ? failed : op);
+  if (queue.length && !writeGmQueue(userId, remaining)) throw new Error('Could not persist sync progress.');
+  if (failed) return { status: 'failed', pendingCount: remaining.length, error: failed.lastError };
+  if (remaining.length) return { status: 'local_only', pendingCount: remaining.length };
   return { status: 'synced', pendingCount: 0 };
 }
 
@@ -174,14 +199,21 @@ export async function pullGmCloudSnapshot(userId: string): Promise<Partial<Globa
     const { data: authData } = await client.auth.getUser();
     if (!authData?.user || authData.user.id !== userId) return null;
 
-    const [accRes, posRes, ceRes] = await Promise.all([
-      client.from('gm_accounts').select('*').eq('user_id', userId),
-      client.from('gm_positions').select('payload').eq('user_id', userId),
-      client.from('gm_cash_events').select('payload').eq('user_id', userId),
-    ]);
-    if (accRes.error || posRes.error || ceRes.error) return null;
-
-    const accounts: GlobalAccount[] = (accRes.data || []).map((r: any) => ({
+    const read = async (table: string) => {
+      const rows = [];
+      for (let offset = 0; ; ) {
+        const { data, error } = await client.from(table).select('*').eq('user_id', userId)
+          .order('id').range(offset, offset + 499);
+        if (error || !data) throw error ?? new Error('Missing cloud response.');
+        rows.push(...data);
+        if (data.length < 500) return rows;
+        offset += data.length;
+      }
+    };
+    const [accountsRaw, positionsRaw, cashRaw, fxRaw, fillsRaw, contractsRaw, batchesRaw] = await Promise.all(
+      ['gm_accounts','gm_positions','gm_cash_events','gm_fx_rates','gm_fills','gm_contracts','gm_import_batches'].map(read)
+    );
+    const accounts: GlobalAccount[] = accountsRaw.map(r => ({
       id: r.id,
       userId: r.user_id,
       venueId: r.venue_id,
@@ -200,10 +232,41 @@ export async function pullGmCloudSnapshot(userId: string): Promise<Partial<Globa
       updatedAt: r.updated_at,
       version: r.version,
     }));
-    const positions: PositionRecord[] = (posRes.data || []).map((r: any) => r.payload as PositionRecord).filter(Boolean);
-    const cashEvents: CashEvent[] = (ceRes.data || []).map((r: any) => r.payload as CashEvent).filter(Boolean);
+    const unpack = <T extends PositionRecord | CashEvent | FillRecord>(rows: typeof positionsRaw): T[] =>
+      rows.map(row => {
+        const p = row.payload as T;
+        if (p?.userId !== userId || p.id !== row.id || p.accountId !== row.account_id)
+          throw new Error('Cloud record mismatch.');
+        return p;
+      });
+    const positions = unpack<PositionRecord>(positionsRaw);
+    const cashEvents = unpack<CashEvent>(cashRaw);
+    const fills = unpack<FillRecord>(fillsRaw);
+    const contracts = contractsRaw.map(r => ({
+      id: r.id, version: r.version, venueId: r.venue_id, marketType: r.market_type,
+      underlying: r.underlying, venueSymbol: r.venue_symbol, contractType: r.contract_type,
+      baseUnit: r.base_unit, priceCurrency: r.price_currency, settlementCurrency: r.settlement_currency,
+      marginCurrency: r.margin_currency, quantityMode: r.quantity_mode, unitsPerContract: r.units_per_contract,
+      tickSize: r.tick_size, qtyStep: r.qty_step, minQty: r.min_qty, pricePrecision: r.price_precision,
+      qtyPrecision: r.qty_precision, pipSize: r.pip_size, conversionConvention: r.conversion_convention,
+      settlementMethod: r.settlement_method, source: r.source, effectiveFrom: r.effective_from,
+      verified: r.verified, missingFields: r.missing_fields, notes: r.notes,
+    }));
+    const importBatches = batchesRaw.map(r => ({
+      id: r.id, userId, accountId: r.account_id, fileName: r.file_name, importedAtUtc: r.imported_at_utc,
+      fillCount: r.fill_count, cashEventCount: r.cash_event_count, skippedDuplicates: r.skipped_duplicates,
+    }));
+    const fxRates: FxRateEntry[] = fxRaw.map(r => ({
+          id: r.id,
+          fromCurrency: r.from_currency,
+          toCurrency: r.to_currency,
+          rate: r.rate,
+          asOfUtc: r.as_of_utc,
+          source: r.source,
+          kind: r.kind,
+        }));
 
-    return { accounts, positions, cashEvents };
+    return { accounts, positions, cashEvents, fxRates, fills, contracts, importBatches };
   } catch {
     return null;
   }

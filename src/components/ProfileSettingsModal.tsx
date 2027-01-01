@@ -12,8 +12,10 @@ import { parseKotakNeoText, matchExecutionsIntoTrades, parseZerodhaTradebook, pa
 import {
   X, User, ShieldAlert, Save, Download, Upload,
   Database, Trash2, IndianRupee, Settings, Plus,
-  Percent, HelpCircle, ExternalLink, Lock, Copy, BookOpen
+  Percent, HelpCircle, ExternalLink, Lock, Copy, BookOpen, TrendingUp
 } from 'lucide-react';
+import { ENABLE_GLOBAL_MARKETS } from '../config/featureFlags';
+import { GlobalMarketsSettingsTab } from '../modules/globalMarkets/GlobalMarketsSettingsTab';
 import { STATUTORY_RATES, OFFICIAL_BROKER_SCHEDULES } from '../data/chargeRates';
 import { OFFICIAL_LOT_SIZES } from '../data/lotSizes';
 import { OFFICIAL_EXPIRY_RULES } from '../data/expiryCalendar';
@@ -84,7 +86,7 @@ interface ProfileSettingsModalProps {
   onClose: () => void;
   useTwoRowHeader: boolean;
   setUseTwoRowHeader: (val: boolean) => void;
-  initialTab?: 'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger';
+  initialTab?: 'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'perpetuals' | 'danger';
   autoOpenImport?: boolean;
 }
 
@@ -134,7 +136,7 @@ export function ProfileSettingsModal({
   const [pickedBankId, pickBank] = useState<string | null>(null);
   const pickedBroker = brokerAccounts.find(a => a.id === pickedBrokerId);
   const pickedBank = bankAccounts.find(a => a.id === pickedBankId);
-  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'danger'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'charges' | 'backup' | 'security' | 'data' | 'reference' | 'perpetuals' | 'danger'>('profile');
 
   // Profile forms
   const [uiDensity, setUiDensity] = useState<UiDensity>(() => getStoredUiDensity());
@@ -677,6 +679,19 @@ export function ProfileSettingsModal({
               <BookOpen size={14} />
               <span>Reference data</span>
             </button>
+
+            {ENABLE_GLOBAL_MARKETS && (
+              <button
+                type="button"
+                ref={activeTab === 'perpetuals' ? slideSelection : undefined}
+                onClick={() => setActiveTab('perpetuals')}
+                className={`btn ${activeTab === 'perpetuals' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ border: 'none', justifyContent: 'flex-start', fontSize: '0.8rem', padding: '8px 12px', gap: '8px' }}
+              >
+                <TrendingUp size={14} />
+                <span>Perpetual Futures</span>
+              </button>
+            )}
 
             <div style={{ flexGrow: 1 }} />
 
@@ -1689,6 +1704,11 @@ export function ProfileSettingsModal({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* TAB: Perpetual Futures Master Setup */}
+            {ENABLE_GLOBAL_MARKETS && activeTab === 'perpetuals' && (
+              <GlobalMarketsSettingsTab />
             )}
 
             {/* TAB 4: Danger Zone */}

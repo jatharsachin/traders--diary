@@ -1,0 +1,132 @@
+.gm-log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gm-log-filters .form-input, .gm-log-filters .form-select {
+  flex: 1 1 130px;
+  width: auto;
+  min-width: 0;
+}
+.gm-log-filters input[type=search] { flex: 2 1 230px; }
+.gm-calendar-day {
+  text-align: left;
+  font: inherit;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.gm-calendar-day:hover, .gm-calendar-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Perpetual trade ticket uses the available workspace width, including collapsed sidebar layouts. */
+.pt-ticket {
+  container: ticket / inline-size;
+  width:100%;
+  max-width:1440px;
+  margin-inline:auto;
+  color:var(--text);
+  --pt-accent:var(--accent,#3678f6);
+  --pt-rule:var(--border-strong,var(--border));
+  --pt-fill:color-mix(in srgb,var(--pt-accent) 11%,transparent);
+}
+.pt-ticket * {box-sizing:border-box;min-width:0}
+.pt-heading,.pt-row,.pt-title,.pt-account,.pt-ticket h3,.pt-ticket summary,.pt-venues,.pt-new {
+  display:flex;align-items:center;gap:10px;
+}
+.pt-heading,.pt-row {justify-content:space-between;flex-wrap:wrap}
+.pt-heading {margin:4px 0 18px}
+.pt-title .btn {width:36px;height:36px;padding:0}
+.pt-ticket h2,.pt-ticket h3 {margin:0;letter-spacing:-.025em;line-height:1.3}
+.pt-ticket h2 {font-size:22px}
+.pt-ticket h3 {font-size:15px;font-weight:650}
+.pt-ticket small {font-size:12px;line-height:1.5;font-weight:450;color:var(--muted);letter-spacing:normal}
+.pt-ticket button {cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s}
+.pt-ticket button:disabled {cursor:not-allowed;opacity:.58}
+.pt-ticket button:focus-visible,.pt-ticket summary:focus-visible {outline:2px solid var(--pt-accent);outline-offset:2px}
+.pt-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,27cqw,386px);gap:20px;align-items:start}
+.pt-layout .pt-main,.pt-layout .pt-summary {padding:0;border:1px solid var(--pt-rule);border-radius:16px;box-shadow:none}
+.pt-main section,.pt-main details {padding:20px 24px}
+.pt-main section+section,.pt-main details {border-top:1px solid var(--border)}
+.pt-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin-top:14px}
+.pt-field {display:grid;gap:7px;font-size:12px;color:var(--muted);font-weight:550}
+.pt-field .tdp-input,.pt-field .tdp-select,.pt-account .tdp-select {height:40px;border-radius:9px;max-width:100%;font-size:14px;font-weight:500}
+.pt-field textarea.tdp-input {min-height:84px;padding:10px;resize:vertical}
+.pt-input {position:relative;display:flex;align-items:center}
+.pt-input small {position:absolute;right:12px;pointer-events:none}
+.pt-input:has(small) input {padding-right:64px}
+.pt-field .tdp-input:hover:not(:disabled),.pt-field .tdp-select:hover:not(:disabled),.pt-account .tdp-select:hover:not(:disabled) {border-color:var(--border-strong)}
+.pt-account {max-width:100%}
+.pt-account .tdp-select {height:34px;width:auto;max-width:min(340px,100%);font-size:13px}
+.pt-switch,.pt-switch button,.pt-venues button,.pt-contracts button {display:flex;align-items:center;justify-content:center;gap:6px}
+.pt-switch {gap:3px;padding:3px;background:var(--bg);border:1px solid var(--pt-rule);border-radius:11px}
+.pt-switch button,.pt-venues button,.pt-contracts button {background:transparent;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:13px;font-weight:550}
+.pt-switch button {min-width:92px;padding:7px 13px}
+.pt-switch button[aria-pressed=true] {background:var(--action,#2563eb);color:#fff}
+.pt-switch button:hover,.pt-venues button:hover,.pt-contracts button:hover {border-color:var(--pt-accent)}
+.pt-side button[aria-pressed=true] {background:color-mix(in srgb,currentColor 12%,transparent);border-color:currentColor}
+.pt-side button:first-child[aria-pressed=true],.pt-up {color:var(--profit,#19b985)}
+.pt-side button:last-child[aria-pressed=true],.pt-down {color:var(--loss,#ed575d)}
+.pt-venues {margin:15px 0;gap:6px;flex-wrap:wrap}
+.pt-venues button {padding:6px 9px;border-color:var(--border);font-size:12px}
+.pt-new {align-items:end;flex-wrap:wrap;margin-bottom:16px;padding:12px;border-radius:10px;background:var(--pt-fill)}
+.pt-contracts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pt-contracts button {text-align:left;justify-content:start;gap:11px;padding:12px;border-color:var(--pt-rule);border-radius:11px;color:var(--text)}
+.pt-contracts svg {flex:none;color:var(--muted)}
+.pt-contracts button:first-child svg {color:#e88e24}
+.pt-contracts button:nth-child(2) svg {color:#d7a52c}
+.pt-contracts small,.pt-contracts b {display:block;overflow-wrap:anywhere}
+.pt-contracts b {font-size:14px;font-weight:600}
+.pt-contracts small {font-size:11px;margin-top:2px}
+.pt-contracts button[aria-pressed=true],.pt-venues button[aria-pressed=true] {background:var(--pt-fill);border-color:var(--pt-accent);color:var(--text)}
+.pt-main summary {cursor:pointer;list-style:none;font-weight:600;font-size:14px}
+.pt-main summary::-webkit-details-marker {display:none}
+.pt-main summary small {margin-left:auto;text-transform:capitalize}
+.pt-main summary svg {color:var(--muted)}
+.pt-main details[open] summary svg:last-child {transform:rotate(180deg)}
+.pt-main details>.pt-field,.pt-main details>small {display:grid;margin-top:14px}
+.pt-layout .pt-summary {display:grid;gap:15px;padding:22px;position:sticky;top:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pt-summary h3 small {margin-left:auto}
+.pt-pnl {display:grid;gap:5px;background:linear-gradient(118deg,var(--pt-fill),transparent);border-left:3px solid var(--pt-accent);border-radius:8px;padding:15px}
+.pt-pnl:has(.pt-up) {background:linear-gradient(118deg,var(--profit-bg),transparent);border-left-color:var(--profit)}
+.pt-pnl:has(.pt-down) {background:linear-gradient(118deg,var(--loss-bg),transparent);border-left-color:var(--loss)}
+.pt-pnl span,.pt-summary dt,.pt-ratios span {color:var(--muted);font-size:12px;font-weight:500}
+.pt-pnl strong {font-size:clamp(23px,2.3cqw,34px);letter-spacing:-.04em;line-height:1.25}
+.pt-summary dl,.pt-rate,.pt-save {display:grid;gap:11px;margin:0}
+.pt-summary dl div {display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pt-summary dd {margin:0;font-size:13px;font-weight:600;text-align:right}
+.pt-ratios {display:grid;grid-template-columns:1fr 1.35fr 1fr;padding:13px 0;border-block:1px solid var(--border);text-align:center}
+.pt-ratios span+span {border-left:1px solid var(--border)}
+.pt-ratios b {display:block;font-size:14px;margin-top:5px;color:var(--text)}
+.pt-rate {font-size:13px;gap:4px}
+.pt-save {gap:8px;text-align:center}
+.pt-save .btn-primary {height:43px;font-size:14px}
+.pt-save .btn-secondary {background:var(--surface-elevated);border:1px solid var(--border);font-size:12px;color:var(--muted)}
+.pt-save .btn-secondary:hover:not(:disabled) {border-color:var(--border-strong);color:var(--text)}
+@container ticket (max-width:1100px) {
+  .pt-layout {gap:14px}
+  .pt-main section,.pt-main details,.pt-layout .pt-summary {padding:16px}
+  .pt-contracts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pt-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container ticket (max-width:840px) {
+  .pt-layout {grid-template-columns:1fr}
+  .pt-layout .pt-summary {position:static}
+  .pt-venues {display:grid;grid-template-columns:1fr 1fr}
+  .pt-venues button {justify-content:start;text-align:left}
+  .pt-account,.pt-account .tdp-select {width:100%}
+}
+@container ticket (max-width:490px) {
+  .pt-heading .pt-switch {width:100%}
+  .pt-switch button {flex:1;min-width:0;padding-inline:9px}
+  .pt-contracts button {gap:6px;padding:9px 6px}
+  .pt-contracts,.pt-grid {gap:9px}
+  .pt-field:has(input[type=datetime-local]),.pt-grid>.pt-field:last-child:nth-child(odd) {grid-column:1/-1}
+  .pt-field .tdp-input,.pt-field .tdp-select {font-size:16px;padding-inline:8px}
+  .pt-input:has(small) input {padding-right:44px}
+  .pt-input small {right:6px;font-size:10px}
+  .pt-main section,.pt-main details {padding:13px}
+}
