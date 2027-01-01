@@ -1479,11 +1479,27 @@ function MarketJournal({
             const netDeployedInr = totalDepositsInr - totalWithdrawalsInr;
             return (
               <>
-                <div className="glass-card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
-                  <div><small style={{ color: 'var(--dim)' }}>Total Deposited</small><div style={{ fontSize: 18, fontWeight: 700 }}>{maskVal(`₹${totalDepositsInr.toLocaleString('en-IN')}`)}</div></div>
-                  <div><small style={{ color: 'var(--dim)' }}>Total Withdrawn</small><div style={{ fontSize: 18, fontWeight: 700, color: 'var(--profit)' }}>{maskVal(`₹${totalWithdrawalsInr.toLocaleString('en-IN')}`)}</div></div>
-                  <div><small style={{ color: 'var(--dim)' }}>Net Capital Deployed</small><div style={{ fontSize: 18, fontWeight: 700 }}>{maskVal(`₹${netDeployedInr.toLocaleString('en-IN')}`)}</div></div>
-                  <div><small style={{ color: 'var(--dim)' }}>Subscriptions / Expenses</small><div style={{ fontSize: 18, fontWeight: 700, color: 'var(--loss)' }}>{maskVal(`₹${totalExpensesInr.toLocaleString('en-IN')}`)}</div></div>
+                <div className="dashboard-metric-group-grid">
+                  <div className="glass-card metric-card">
+                    <div className="metric-title">Total Deposited</div>
+                    <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(`₹${totalDepositsInr.toLocaleString('en-IN')}`)}</div>
+                    <div className="metric-subtext">Bank → Exchange</div>
+                  </div>
+                  <div className="glass-card metric-card">
+                    <div className="metric-title">Total Withdrawn</div>
+                    <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--color-win)' }}>{maskVal(`₹${totalWithdrawalsInr.toLocaleString('en-IN')}`)}</div>
+                    <div className="metric-subtext">Exchange → Bank</div>
+                  </div>
+                  <div className="glass-card metric-card">
+                    <div className="metric-title">Net Capital Deployed</div>
+                    <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(`₹${netDeployedInr.toLocaleString('en-IN')}`)}</div>
+                    <div className="metric-subtext">Deposits − Withdrawals</div>
+                  </div>
+                  <div className="glass-card metric-card">
+                    <div className="metric-title">Subscriptions / Expenses</div>
+                    <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--color-loss)' }}>{maskVal(`₹${totalExpensesInr.toLocaleString('en-IN')}`)}</div>
+                    <div className="metric-subtext">Tools & platform fees</div>
+                  </div>
                 </div>
                 <form
                   className="glass-card"
@@ -1558,14 +1574,26 @@ function MarketJournal({
                   effectiveAccount.accountCurrency,
                   period.filter(p => p.accountId === effectiveAccount.id)
                 );
-                return (
-                  <div style={{ fontSize: 13, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                    <span>{fy ? 'FY net change' : 'Balance incl. realized P&L'}: <strong>{maskVal(`${wb.balance} ${effectiveAccount.accountCurrency}`)}</strong>{(() => { const approx = formatApproxInr(wb.balance, effectiveAccount.accountCurrency, rates.current); return approx ? <span style={{ color: 'var(--dim)', marginLeft: 5, fontSize: 11 }}>{maskVal(approx)}</span> : null; })()}</span>
-                    <span>Funding: {maskVal(wb.fundingNet)}</span>
-                    <span>Unallocated payments: {scopedCashEvents.filter(e=>e.accountId===effectiveAccount.id && e.type.startsWith('funding_') && !e.positionId).length}</span>
-                    <span>TDS (Separate): {maskVal(wb.tdsWithheld)}</span>
-                  </div>
-                );
+                  const approx = formatApproxInr(wb.balance, effectiveAccount.accountCurrency, rates.current);
+                  return (
+                    <div className="dashboard-metric-group-grid">
+                      <div className="glass-card metric-card">
+                        <div className="metric-title">{fy ? 'FY Net Change' : 'Closing Balance'} · {effectiveAccount.accountCurrency}</div>
+                        <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(`${wb.balance} ${effectiveAccount.accountCurrency}`)}</div>
+                        <div className="metric-subtext">{approx ? maskVal(approx) : 'Incl. realized P&L'}</div>
+                      </div>
+                      <div className="glass-card metric-card">
+                        <div className="metric-title">Net Funding</div>
+                        <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(wb.fundingNet)}</div>
+                        <div className="metric-subtext">{scopedCashEvents.filter(e=>e.accountId===effectiveAccount.id && e.type.startsWith('funding_') && !e.positionId).length} unallocated</div>
+                      </div>
+                      <div className="glass-card metric-card">
+                        <div className="metric-title">TDS (Separate)</div>
+                        <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(wb.tdsWithheld)}</div>
+                        <div className="metric-subtext">Withholding balance</div>
+                      </div>
+                    </div>
+                  );
               })()}
             </div>
           )}
