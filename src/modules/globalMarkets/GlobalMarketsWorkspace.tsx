@@ -3,6 +3,7 @@ import { useRates } from './useRates';
 import { includeFunding, matchFunding, splitYears, totals, riskMetrics, planError } from './reporting';
 import { productFee } from './calculations';
 import { VenueLogo } from './VenueLogo';
+import { GlobalMarketsCalendar } from './GlobalMarketsCalendar';
 import './journal.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -205,7 +206,6 @@ function MarketJournal({
   const [bankNote, setBankNote] = useState('');
   const [confirmDeleteBankId, setConfirmDeleteBankId] = useState<string | null>(null);
   const [confirmDeleteWalletId, setConfirmDeleteWalletId] = useState<string | null>(null);
-  const [calMonth, setCalMonth] = useState(() => toIstDateString(new Date().toISOString()).slice(0, 7));
 
   useEffect(() => {
     if (tab !== 'quick') return;
@@ -569,7 +569,7 @@ function MarketJournal({
           <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.01em', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
             <Layers size={16} style={{ color: 'var(--accent)' }} />
             <span>{scopeTitle}</span>
-            <span style={{fontSize:12,color:'var(--muted)'}}>{({overview:'Dashboard',positions:'Trade Logs',wallet:'Ledger',calendar:'Calendar',daybook:'Day Book',quick:'Log Trade',accounts:'Accounts',data:'Import / Export',strategies:'Strategies',taxation:'Taxation',mistakes:'Mistakes'})[tab]}</span>
+            <span style={{fontSize:12,color:'var(--muted)'}}>{({overview:'Dashboard',positions:'Trade Logs',wallet:'Ledger',calendar:'Calendar',daybook:'Day Book',quick:'Log Trade',accounts:'Accounts',data:'Import / Export',strategies:'Setups',taxation:'Taxation',mistakes:'Journal & Notes'})[tab]}</span>
           </h2>
           <span
             style={{
@@ -606,14 +606,6 @@ function MarketJournal({
           >
             Sync
           </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ fontSize: 11, padding: '4px 12px', borderRadius: 9999, height: 28 }}
-              onClick={onQuickLog}
-            >
-              + Log Trade
-            </button>
         </div>
       </div>
       )}
@@ -941,8 +933,42 @@ function MarketJournal({
       </form>}
 
       {/* POSITIONS & HISTORY */}
-      {tab === 'positions' && (
-        <div className="glass-card" style={{ minWidth: 0 }}>
+      {tab === 'positions' && (() => {
+        const logTotals = new Map<string, { net: number; charges: number }>();
+        for (const p of logs) {
+          const val = dayValues.get(p.id) ?? periodById.get(p.id) ?? p;
+          const prev = logTotals.get(p.currency) ?? { net: 0, charges: 0 };
+          prev.net += Number(val.realizedNet) || 0;
+          prev.charges += (Number(val.realizedFees) || 0) + (Number(val.realizedTaxes) || 0);
+          logTotals.set(p.currency, prev);
+        }
+        const netLabel = logTotals.size
+          ? [...logTotals.entries()].map(([cur, t]) => `${t.net >= 0 ? '+' : ''}${t.net.toFixed(2).replace(/\.?0+$/, '')} ${cur}`).join(' · ')
+          : `0 ${settlement}`;
+        const chgLabel = logTotals.size
+          ? [...logTotals.entries()].map(([cur, t]) => `${t.charges.toFixed(2).replace(/\.?0+$/, '')} ${cur}`).join(' · ')
+          : `0 ${settlement}`;
+        const primaryNet = logTotals.size ? [...logTotals.values()][0].net : 0;
+        return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+          <div className="dashboard-metric-group-grid">
+            <div className="glass-card metric-card">
+              <div className="metric-title">Filtered Trades</div>
+              <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{logs.length}</div>
+              <div className="metric-subtext">{logs.filter((p) => p.status === 'open').length} open · {logs.filter((p) => p.status !== 'open').length} closed</div>
+            </div>
+            <div className="glass-card metric-card">
+              <div className="metric-title">Net Realized P&amp;L</div>
+              <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums', color: !isPnlVisible ? 'var(--text-main)' : primaryNet >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>{maskVal(netLabel)}</div>
+              <div className="metric-subtext">Selected filters</div>
+            </div>
+            <div className="glass-card metric-card">
+              <div className="metric-title">Total Charges</div>
+              <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(chgLabel)}</div>
+              <div className="metric-subtext">Fees + fee tax</div>
+            </div>
+          </div>
+          <div className="glass-card" style={{ minWidth: 0 }}>
           <div className="gm-log-filters">
             <input type="search" className="form-input" aria-label="Search trades" placeholder="Search symbol, notes, strategy…" value={search} onChange={e => setSearch(e.target.value)} />
             <select className="form-select" aria-label="Direction" value={side} onChange={e => setSide(e.target.value)}>
@@ -1167,80 +1193,27 @@ function MarketJournal({
             );
           })()}
         </div>
-      )}
-
-      {/* CALENDAR (IST Month Grid + Daily P&L Drill-Down) */}
-      {tab === 'calendar' && (() => {
-        const byDay = new Map<string, { date: string; count: number; netByCur: Record<string, number> }>();
-        for (const { fy: d, position: p } of daily) {
-          const row = byDay.get(d) || { date: d, count: 0, netByCur: {} };
-          row.count += 1;
-          row.netByCur[p.currency] = (row.netByCur[p.currency] || 0) + Number(p.realizedNet);
-          byDay.set(d, row);
-        }
-        const [yr, mo] = calMonth.split('-').map(Number);
-        const shiftMonth = (delta: number) => {
-          const dt = new Date(Date.UTC(yr, mo - 1 + delta, 1));
-          setCalMonth(dt.toISOString().slice(0, 7));
-        };
-        const firstDow = (new Date(Date.UTC(yr, mo - 1, 1)).getUTCDay() + 6) % 7; // Mon=0..Sun=6
-        const daysInMonth = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
-        const monthLabel = new Date(Date.UTC(yr, mo - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-        const monthActiveDays = [...byDay.values()].filter((d) => d.date.startsWith(calMonth));
-        const cells: Array<number | null> = [...Array(firstDow).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
-        return (
-          <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button type="button" className="btn btn-secondary" style={{ padding: '3px 9px', fontSize: 12 }} onClick={() => shiftMonth(-1)} aria-label="Previous month">‹</button>
-                <strong style={{ minWidth: 130, textAlign: 'center' }}>{monthLabel}</strong>
-                <button type="button" className="btn btn-secondary" style={{ padding: '3px 9px', fontSize: 12 }} onClick={() => shiftMonth(1)} aria-label="Next month">›</button>
-              </div>
-              <span style={{ fontSize: 11, color: 'var(--dim)' }}>{monthActiveDays.length} active days · {getIstFinancialYear(calMonth + '-01')}</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
-                <div key={w} style={{ fontSize: 11, fontWeight: 600, color: 'var(--dim)', textAlign: 'center', paddingBottom: 2 }}>{w}</div>
-              ))}
-              {cells.map((dayNum, idx) => {
-                if (dayNum === null) return <div key={`empty-${idx}`} />;
-                const dateKey = `${calMonth}-${String(dayNum).padStart(2, '0')}`;
-                const data = byDay.get(dateKey);
-                if (!data) {
-                  return (
-                    <div key={dateKey} style={{ minHeight: 58, padding: 6, borderRadius: 8, background: 'var(--surface-elevated)', border: '1px solid var(--border)', opacity: 0.65, fontSize: 11, color: 'var(--dim)' }}>
-                      {dayNum}
-                    </div>
-                  );
-                }
-                const entries = Object.entries(data.netByCur);
-                const firstVal = entries[0]?.[1] ?? 0;
-                return (
-                  <button
-                    type="button"
-                    key={dateKey}
-                    className="gm-calendar-day"
-                    onClick={() => { resetLogs(); setDate(dateKey); onLogs(); }}
-                    style={{
-                      minHeight: 58, padding: 6, borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 2,
-                      background: firstVal >= 0 ? 'var(--profit-bg)' : 'var(--loss-bg)',
-                      border: `1px solid ${firstVal >= 0 ? 'var(--profit-border)' : 'var(--loss-border)'}`,
-                    }}
-                  >
-                    <span style={{ fontSize: 10, color: 'var(--dim)' }}>{dayNum}</span>
-                    {entries.map(([cur, val]) => (
-                      <strong key={cur} style={{ fontSize: 11, color: val >= 0 ? 'var(--profit)' : 'var(--loss)', overflowWrap: 'anywhere' }}>
-                        {maskVal(`${val >= 0 ? '+' : ''}${val.toFixed(2).replace(/\.?0+$/, '')} ${cur}`)}
-                      </strong>
-                    ))}
-                    <span style={{ fontSize: 10, color: 'var(--muted)' }}>{data.count}t</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        </div>
         );
       })()}
+
+      {/* CALENDAR — exact same UI & views as Indian Markets TradingCalendar.tsx */}
+      {tab === 'calendar' && (
+        <GlobalMarketsCalendar
+          daily={daily}
+          allPositions={allPositions}
+          accountMap={accountMap}
+          rates={rates.current}
+          isPnlVisible={isPnlVisible}
+          fyFilter={fy}
+          defaultCurrency={settlement}
+          onOpenDateInLogs={(dateKey) => {
+            resetLogs();
+            setDate(dateKey);
+            onLogs();
+          }}
+        />
+      )}
 
       {/* DAY BOOK */}
       {tab === 'daybook' && (
@@ -1309,8 +1282,41 @@ function MarketJournal({
           byStrat.set(key, row);
         }
         const rows = [...byStrat.values()].sort((a, b) => b.net - a.net);
+        const totalStratTrades = period.length;
+        const totalStratWins = period.filter((p) => Number(p.realizedNet) > 0).length;
+        const stratWr = totalStratTrades > 0 ? ((totalStratWins / totalStratTrades) * 100).toFixed(1) : '0.0';
+        const stratNetByCur = new Map<string, number>();
+        for (const p of period) {
+          stratNetByCur.set(p.currency, (stratNetByCur.get(p.currency) ?? 0) + (Number(p.realizedNet) || 0));
+        }
+        const stratNetText = stratNetByCur.size
+          ? [...stratNetByCur.entries()].map(([cur, v]) => `${v >= 0 ? '+' : ''}${v.toFixed(2).replace(/\.?0+$/, '')} ${cur}`).join(' · ')
+          : `0 ${settlement}`;
+        const stratPrimaryNet = stratNetByCur.size ? [...stratNetByCur.values()][0] : 0;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="dashboard-metric-group-grid">
+              <div className="glass-card metric-card">
+                <div className="metric-title">Saved Setups</div>
+                <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{gmSetups.length}</div>
+                <div className="metric-subtext">Available in Log trade</div>
+              </div>
+              <div className="glass-card metric-card">
+                <div className="metric-title">Total Trades</div>
+                <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{totalStratTrades}</div>
+                <div className="metric-subtext">{totalStratWins} wins</div>
+              </div>
+              <div className="glass-card metric-card">
+                <div className="metric-title">Win Rate</div>
+                <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{stratWr}%</div>
+                <div className="metric-subtext">Selected period</div>
+              </div>
+              <div className="glass-card metric-card">
+                <div className="metric-title">Net P&amp;L</div>
+                <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums', color: !isPnlVisible ? 'var(--text-main)' : stratPrimaryNet >= 0 ? 'var(--color-win)' : 'var(--color-loss)' }}>{maskVal(stratNetText)}</div>
+                <div className="metric-subtext">Across setups</div>
+              </div>
+            </div>
             {/* Add / Manage Setups (appears as quick-pick in Log trade) */}
             <form
               className="glass-card"
@@ -1562,11 +1568,20 @@ function MarketJournal({
             );
           })() : (
           <>
+          {!effectiveAccount && (
+            <div className="glass-card" style={{ padding: 24, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <strong style={{ fontSize: 14 }}>No Exchange Account Linked Yet</strong>
+              <p style={{ fontSize: 13, color: 'var(--muted)', maxWidth: 460 }}>
+                Create or select a Perpetual Futures exchange account in <strong>Accounts</strong> (or <strong>Settings → Perpetual Futures</strong>) to track deposits, withdrawals, funding, TDS, and wallet balance.
+              </p>
+            </div>
+          )}
           {effectiveAccount && (
-            <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <VenueLogo venue={effectiveAccount} size={26} />
-                <strong>{effectiveAccount.venueName} — {effectiveAccount.nickname}</strong>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px' }}>
+                <VenueLogo venue={effectiveAccount} size={24} />
+                <strong style={{ fontSize: 14 }}>{effectiveAccount.venueName} — {effectiveAccount.nickname}</strong>
+                <span style={{ fontSize: 11, color: 'var(--dim)' }}>({effectiveAccount.accountCurrency})</span>
               </div>
               {(() => {
                 const wb = computeWalletBalance(
@@ -1574,26 +1589,26 @@ function MarketJournal({
                   effectiveAccount.accountCurrency,
                   period.filter(p => p.accountId === effectiveAccount.id)
                 );
-                  const approx = formatApproxInr(wb.balance, effectiveAccount.accountCurrency, rates.current);
-                  return (
-                    <div className="dashboard-metric-group-grid">
-                      <div className="glass-card metric-card">
-                        <div className="metric-title">{fy ? 'FY Net Change' : 'Closing Balance'} · {effectiveAccount.accountCurrency}</div>
-                        <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(`${wb.balance} ${effectiveAccount.accountCurrency}`)}</div>
-                        <div className="metric-subtext">{approx ? maskVal(approx) : 'Incl. realized P&L'}</div>
-                      </div>
-                      <div className="glass-card metric-card">
-                        <div className="metric-title">Net Funding</div>
-                        <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(wb.fundingNet)}</div>
-                        <div className="metric-subtext">{scopedCashEvents.filter(e=>e.accountId===effectiveAccount.id && e.type.startsWith('funding_') && !e.positionId).length} unallocated</div>
-                      </div>
-                      <div className="glass-card metric-card">
-                        <div className="metric-title">TDS (Separate)</div>
-                        <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(wb.tdsWithheld)}</div>
-                        <div className="metric-subtext">Withholding balance</div>
-                      </div>
+                const approx = formatApproxInr(wb.balance, effectiveAccount.accountCurrency, rates.current);
+                return (
+                  <div className="dashboard-metric-group-grid" style={{ width: '100%' }}>
+                    <div className="glass-card metric-card">
+                      <div className="metric-title">{fy ? 'FY Net Change' : 'Closing Balance'} · {effectiveAccount.accountCurrency}</div>
+                      <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(`${wb.balance} ${effectiveAccount.accountCurrency}`)}</div>
+                      <div className="metric-subtext">{approx ? maskVal(approx) : 'Incl. realized P&L'}</div>
                     </div>
-                  );
+                    <div className="glass-card metric-card">
+                      <div className="metric-title">Net Funding</div>
+                      <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(wb.fundingNet)}</div>
+                      <div className="metric-subtext">{scopedCashEvents.filter(e=>e.accountId===effectiveAccount.id && e.type.startsWith('funding_') && !e.positionId).length} unallocated</div>
+                    </div>
+                    <div className="glass-card metric-card">
+                      <div className="metric-title">TDS (Separate)</div>
+                      <div className="metric-value" style={{ fontVariantNumeric: 'tabular-nums' }}>{maskVal(wb.tdsWithheld)}</div>
+                      <div className="metric-subtext">Withholding balance</div>
+                    </div>
+                  </div>
+                );
               })()}
             </div>
           )}
@@ -1756,7 +1771,7 @@ function MarketJournal({
               <input className="tdp-input" value={accTimezone} onChange={(e) => setAccTimezone(e.target.value)} required />
             </div>
             <div>
-              <label className="tdp-label">Logo (PNG/WebP/JPEG, &lt;128KB)</label>
+              <label className="tdp-label">Logo (&lt;128KB)</label>
               <input className="tdp-input" type="file" key={venueTemplateId} accept="image/png,image/webp,image/jpeg" onChange={handleLogoFile} style={{ paddingTop: 6 }} />
             </div>
             <div style={{ display: 'flex', alignItems: 'end' }}>
@@ -1906,11 +1921,11 @@ function MarketJournal({
           </div>
 
           <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <strong style={{ fontSize: 13 }}>Restore Global Markets Backup (Rejects Legacy / Cross-User Files)</strong>
+            <strong style={{ fontSize: 13 }}>Restore Perpetual Futures Backup (Rejects Legacy / Cross-User Files)</strong>
             <textarea
               className="tdp-input"
               rows={4}
-              placeholder="Paste global-markets-backup-v1.json contents here..."
+              placeholder="Paste perpetual-futures-backup-v1.json contents here..."
               style={{ height: 'auto', padding: 10, fontFamily: 'var(--font-mono)', fontSize: 12 }}
               value={backupText}
               onChange={(e) => setBackupText(e.target.value)}
@@ -1938,7 +1953,7 @@ function MarketJournal({
                   setFeedback(res.ok ? { kind: 'ok', text: 'Merged Global Markets backup cleanly.' } : { kind: 'err', text: res.error || 'Restore failed.' });
                 }}
               >
-                <Upload size={14} /> Merge Into Global Markets
+                <Upload size={14} /> Merge Into Perpetual Futures
               </button>
             </div>
             {backupPreviewMsg && <div style={{ fontSize: 12, color: 'var(--muted)' }}>{backupPreviewMsg}</div>}

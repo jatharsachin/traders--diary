@@ -877,9 +877,11 @@ export default function App() {
                 <ListOrdered size={18} aria-hidden />
               </div>
               <span className="hide-collapsed">Logs</span>
-              <span className="hide-collapsed sidebar-counter-badge">
-                {todayTradesCount > 0 ? `${todayTradesCount} today` : filteredTrades.length}
-              </span>
+              {gmActiveScope === 'indian' && (
+                <span className="hide-collapsed sidebar-counter-badge">
+                  {todayTradesCount > 0 ? `${todayTradesCount} today` : filteredTrades.length}
+                </span>
+              )}
             </button>
             <button 
               onClick={() => { setActiveTab('mistakes'); setIsMobileSidebarOpen(false); }} 
