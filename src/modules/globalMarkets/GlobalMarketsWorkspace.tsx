@@ -205,6 +205,16 @@ function MarketJournal({
   const [bankNote, setBankNote] = useState('');
   const [confirmDeleteBankId, setConfirmDeleteBankId] = useState<string | null>(null);
   const [confirmDeleteWalletId, setConfirmDeleteWalletId] = useState<string | null>(null);
+  const [calMonth, setCalMonth] = useState(() => toIstDateString(new Date().toISOString()).slice(0, 7));
+
+  useEffect(() => {
+    if (tab !== 'quick') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tab, onBack]);
 
   useEffect(() => {
     if (!store.userId) return;
@@ -947,7 +957,10 @@ function MarketJournal({
           </div>
           <div className="table-container sticky-table-container" role="region" tabIndex={0} aria-label="Filtered trades">
           {logs.length === 0 ? (
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>No trades match these filters.</p>
+            <div style={{ padding: 20, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <p style={{ color: 'var(--muted)', fontSize: 13 }}>No trades match these filters.</p>
+              <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={resetLogs}>Reset filters</button>
+            </div>
           ) : (
             <table className="custom-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
@@ -1156,51 +1169,75 @@ function MarketJournal({
         </div>
       )}
 
-      {/* CALENDAR (IST Daily P&L Drill-Down) */}
+      {/* CALENDAR (IST Month Grid + Daily P&L Drill-Down) */}
       {tab === 'calendar' && (() => {
         const byDay = new Map<string, { date: string; count: number; netByCur: Record<string, number> }>();
-        for (const {fy:d,position:p} of daily) {
+        for (const { fy: d, position: p } of daily) {
           const row = byDay.get(d) || { date: d, count: 0, netByCur: {} };
           row.count += 1;
           row.netByCur[p.currency] = (row.netByCur[p.currency] || 0) + Number(p.realizedNet);
           byDay.set(d, row);
         }
-        const days = [...byDay.values()].sort((a, b) => b.date.localeCompare(a.date));
+        const [yr, mo] = calMonth.split('-').map(Number);
+        const shiftMonth = (delta: number) => {
+          const dt = new Date(Date.UTC(yr, mo - 1 + delta, 1));
+          setCalMonth(dt.toISOString().slice(0, 7));
+        };
+        const firstDow = (new Date(Date.UTC(yr, mo - 1, 1)).getUTCDay() + 6) % 7; // Mon=0..Sun=6
+        const daysInMonth = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
+        const monthLabel = new Date(Date.UTC(yr, mo - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        const monthActiveDays = [...byDay.values()].filter((d) => d.date.startsWith(calMonth));
+        const cells: Array<number | null> = [...Array(firstDow).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
         return (
           <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong>IST Daily P&L Calendar ({days.length} active days)</strong>
-              <span style={{ fontSize: 11, color: 'var(--dim)' }}>Grouped by IST closing date</span>
-            </div>
-            {days.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--muted)' }}>No trading days recorded yet in this market.</p>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
-                {days.map((d) => {
-                  const entries = Object.entries(d.netByCur);
-                  const firstVal = entries[0]?.[1] ?? 0;
-                  return (
-                    <button type="button" className="gm-calendar-day" onClick={() => { resetLogs(); setDate(d.date); onLogs(); }}
-                      key={d.date}
-                      style={{
-                        padding: 10,
-                        borderRadius: 10,
-                        background: firstVal >= 0 ? 'var(--profit-bg)' : 'var(--loss-bg)',
-                        border: `1px solid ${firstVal >= 0 ? 'var(--profit-border)' : 'var(--loss-border)'}`,
-                      }}
-                    >
-                      <div style={{ fontSize: 11, color: 'var(--dim)' }}>{d.date} ({getIstFinancialYear(d.date)})</div>
-                      {entries.map(([cur, val]) => (
-                        <div key={cur} style={{ fontSize: 15, fontWeight: 700, color: val >= 0 ? 'var(--profit)' : 'var(--loss)', marginTop: 2 }}>
-                          {maskVal(`${val >= 0 ? '+' : ''}${val.toFixed(4).replace(/\.?0+$/, '')} ${cur}`)}
-                        </div>
-                      ))}
-                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{d.count} position{d.count === 1 ? '' : 's'}</div>
-                    </button>
-                  );
-                })}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button type="button" className="btn btn-secondary" style={{ padding: '3px 9px', fontSize: 12 }} onClick={() => shiftMonth(-1)} aria-label="Previous month">‹</button>
+                <strong style={{ minWidth: 130, textAlign: 'center' }}>{monthLabel}</strong>
+                <button type="button" className="btn btn-secondary" style={{ padding: '3px 9px', fontSize: 12 }} onClick={() => shiftMonth(1)} aria-label="Next month">›</button>
               </div>
-            )}
+              <span style={{ fontSize: 11, color: 'var(--dim)' }}>{monthActiveDays.length} active days · {getIstFinancialYear(calMonth + '-01')}</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
+              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
+                <div key={w} style={{ fontSize: 11, fontWeight: 600, color: 'var(--dim)', textAlign: 'center', paddingBottom: 2 }}>{w}</div>
+              ))}
+              {cells.map((dayNum, idx) => {
+                if (dayNum === null) return <div key={`empty-${idx}`} />;
+                const dateKey = `${calMonth}-${String(dayNum).padStart(2, '0')}`;
+                const data = byDay.get(dateKey);
+                if (!data) {
+                  return (
+                    <div key={dateKey} style={{ minHeight: 58, padding: 6, borderRadius: 8, background: 'var(--surface-elevated)', border: '1px solid var(--border)', opacity: 0.65, fontSize: 11, color: 'var(--dim)' }}>
+                      {dayNum}
+                    </div>
+                  );
+                }
+                const entries = Object.entries(data.netByCur);
+                const firstVal = entries[0]?.[1] ?? 0;
+                return (
+                  <button
+                    type="button"
+                    key={dateKey}
+                    className="gm-calendar-day"
+                    onClick={() => { resetLogs(); setDate(dateKey); onLogs(); }}
+                    style={{
+                      minHeight: 58, padding: 6, borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 2,
+                      background: firstVal >= 0 ? 'var(--profit-bg)' : 'var(--loss-bg)',
+                      border: `1px solid ${firstVal >= 0 ? 'var(--profit-border)' : 'var(--loss-border)'}`,
+                    }}
+                  >
+                    <span style={{ fontSize: 10, color: 'var(--dim)' }}>{dayNum}</span>
+                    {entries.map(([cur, val]) => (
+                      <strong key={cur} style={{ fontSize: 11, color: val >= 0 ? 'var(--profit)' : 'var(--loss)', overflowWrap: 'anywhere' }}>
+                        {maskVal(`${val >= 0 ? '+' : ''}${val.toFixed(2).replace(/\.?0+$/, '')} ${cur}`)}
+                      </strong>
+                    ))}
+                    <span style={{ fontSize: 10, color: 'var(--muted)' }}>{data.count}t</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         );
       })()}

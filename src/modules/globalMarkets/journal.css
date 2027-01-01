@@ -115,6 +115,7 @@
 @container ticket (max-width:840px) {
   .pt-layout {grid-template-columns:1fr}
   .pt-layout .pt-summary {position:static}
+  .pt-save {position:sticky;bottom:0;padding:10px 0 4px;background:var(--surface);z-index:5}
   .pt-venues {display:grid;grid-template-columns:1fr 1fr}
   .pt-venues button {justify-content:start;text-align:left}
   .pt-account,.pt-account .tdp-select {width:100%}
