@@ -203,6 +203,8 @@ function MarketJournal({
   const [bankType, setBankType] = useState<'deposit' | 'withdrawal' | 'expense'>('deposit');
   const [bankAmount, setBankAmount] = useState('');
   const [bankNote, setBankNote] = useState('');
+  const [confirmDeleteBankId, setConfirmDeleteBankId] = useState<string | null>(null);
+  const [confirmDeleteWalletId, setConfirmDeleteWalletId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!store.userId) return;
@@ -539,7 +541,7 @@ function MarketJournal({
   const scopeTitle = 'Perpetual Futures Journal';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
       {/* Clean native view header — matches Indian Markets workspace style */}
       {tab!=='quick' && (
       <div
@@ -630,12 +632,12 @@ function MarketJournal({
 
       {/* Navigation is driven directly by the original left sidebar for full uniformity */}
 
-      {(tab === 'wallet' || tab === 'data') && (
+      {(tab === 'wallet' || tab === 'data') && activeAccounts.length > 1 && (
         <div style={{display:'flex', gap:8, alignItems:'center'}}>
-        <VenueLogo venue={effectiveAccount} size={26} />
-        <select aria-label="Perpetual futures account"  className="tdp-select" value={effectiveAccountId}
+        <VenueLogo venue={effectiveAccount} size={22} />
+        <select aria-label="Perpetual futures account" className="tdp-select" style={{width:'auto',maxWidth:320}} value={effectiveAccountId}
           onChange={e => setSelectedAccountId(e.target.value)}>
-          {!effectiveAccountId && <option value=''>{activeAccounts.length ? 'Select an account' : 'Create an account first'}</option>}
+          {!effectiveAccountId && <option value=''>Select an account</option>}
           {activeAccounts.map(a => <option key={a.id} value={a.id}>{a.venueName} - {a.nickname} ({a.accountCurrency})</option>)}
         </select>
         </div>
@@ -1349,6 +1351,10 @@ function MarketJournal({
                         <td>{r.lossSum > 0 ? (r.winSum / r.lossSum).toFixed(2) : r.winSum > 0 ? '∞' : '0.00'}</td>
                         <td style={{ color: r.net >= 0 ? 'var(--profit)' : 'var(--loss)', fontWeight: 600 }}>
                           {maskVal(`${r.net.toFixed(4).replace(/\.?0+$/, '')} ${r.cur}`)}
+                          {(() => {
+                            const approx = formatApproxInr(r.net.toFixed(4), r.cur, rates.current);
+                            return approx ? <div style={{ fontSize: 10, color: 'var(--dim)', fontWeight: 400 }}>{maskVal(approx)}</div> : null;
+                          })()}
                         </td>
                       </tr>
                     ))}
@@ -1483,7 +1489,16 @@ function MarketJournal({
                             {maskVal(`${e.type === 'withdrawal' ? '+' : '−'}₹${e.amountInr.toLocaleString('en-IN')}`)}
                           </td>
                           <td>{e.note}</td>
-                          <td><button type="button" className="btn btn-secondary" style={{ fontSize: 10, padding: '2px 6px' }} onClick={() => saveBankEntries(bankEntries.filter((x) => x.id !== e.id))}>Delete</button></td>
+                          <td>
+                            {confirmDeleteBankId === e.id ? (
+                              <span style={{ display: 'inline-flex', gap: 4 }}>
+                                <button type="button" className="btn btn-secondary" style={{ fontSize: 10, padding: '2px 6px', color: 'var(--loss)' }} onClick={() => { saveBankEntries(bankEntries.filter((x) => x.id !== e.id)); setConfirmDeleteBankId(null); }}>Confirm</button>
+                                <button type="button" className="btn btn-secondary" style={{ fontSize: 10, padding: '2px 6px' }} onClick={() => setConfirmDeleteBankId(null)}>Cancel</button>
+                              </span>
+                            ) : (
+                              <button type="button" className="btn btn-secondary" style={{ fontSize: 10, padding: '2px 6px' }} onClick={() => setConfirmDeleteBankId(e.id)}>Delete</button>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1508,7 +1523,7 @@ function MarketJournal({
                 );
                 return (
                   <div style={{ fontSize: 13, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                    <span>{fy ? 'FY net change' : 'Balance incl. realized P&L'}: <strong>{maskVal(`${wb.balance} ${effectiveAccount.accountCurrency}`)}</strong></span>
+                    <span>{fy ? 'FY net change' : 'Balance incl. realized P&L'}: <strong>{maskVal(`${wb.balance} ${effectiveAccount.accountCurrency}`)}</strong>{(() => { const approx = formatApproxInr(wb.balance, effectiveAccount.accountCurrency, rates.current); return approx ? <span style={{ color: 'var(--dim)', marginLeft: 5, fontSize: 11 }}>{maskVal(approx)}</span> : null; })()}</span>
                     <span>Funding: {maskVal(wb.fundingNet)}</span>
                     <span>Unallocated payments: {scopedCashEvents.filter(e=>e.accountId===effectiveAccount.id && e.type.startsWith('funding_') && !e.positionId).length}</span>
                     <span>TDS (Separate): {maskVal(wb.tdsWithheld)}</span>
@@ -1572,7 +1587,16 @@ function MarketJournal({
                     <td style={{textTransform:'capitalize'}}>{e.type.replaceAll('_',' ')}</td>
                     <td>{maskVal(e.amount + ' ' + e.currency)}</td><td>{e.reason} {e.type.startsWith('funding_') && (e.positionId ?
                     'Linked '+(allPositions.find(p=>p.id===e.positionId)?.contractSnapshot.venueSymbol ?? e.positionId) : 'Unallocated')}</td>
-                    <td><button type="button" className="btn btn-secondary" style={{fontSize:10,padding:'2px 6px'}} onClick={()=>store.deleteCashEvent(e.id)}>Delete</button></td>
+                    <td>
+                      {confirmDeleteWalletId === e.id ? (
+                        <span style={{ display: 'inline-flex', gap: 4 }}>
+                          <button type="button" className="btn btn-secondary" style={{ fontSize: 10, padding: '2px 6px', color: 'var(--loss)' }} onClick={() => { store.deleteCashEvent(e.id); setConfirmDeleteWalletId(null); }}>Confirm</button>
+                          <button type="button" className="btn btn-secondary" style={{ fontSize: 10, padding: '2px 6px' }} onClick={() => setConfirmDeleteWalletId(null)}>Cancel</button>
+                        </span>
+                      ) : (
+                        <button type="button" className="btn btn-secondary" style={{fontSize:10,padding:'2px 6px'}} onClick={()=>setConfirmDeleteWalletId(e.id)}>Delete</button>
+                      )}
+                    </td>
                   </tr>)}
               </tbody>
             </table>

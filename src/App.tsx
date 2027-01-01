@@ -1934,9 +1934,17 @@ export default function App() {
               <Menu size={16} />
             </button>
 
-            {/* Account & Financial Year Selectors */}
-            {globalView ? <GlobalMarketFilters owner={sessionUser.id} /> : (
-            <div className="header-filters" data-segment={showSegment} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {/* Market Scope + Account & Financial Year Selectors (Single Compact Row) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
+              {ENABLE_GLOBAL_MARKETS && (
+                <MarketScopeSelector value={gmActiveScope} onChange={scope => {
+                  setGmQuickLogNonce(0);
+                  gmSetActiveScope(scope);
+                  setActiveTab('dashboard');
+                }} />
+              )}
+              {globalView ? <GlobalMarketFilters owner={sessionUser.id} /> : (
+              <div className="header-filters" data-segment={showSegment} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {/* Account Dropdown */}
               {/* Account Dropdown with Checkbox Ticks */}
               <AccountFilterDropdown 
@@ -1994,6 +2002,7 @@ export default function App() {
                 <option value="Currency">Currency</option>
               </select>}
             </div>)}
+            </div>
 
             {/* Right controls: Wealth, Nifty, Clock (>=1280px), Status popover (<1280px), Sync, Ctrl+K, Alerts */}
             <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -2482,15 +2491,6 @@ export default function App() {
                 </div>
               );
             })()}
-            {ENABLE_GLOBAL_MARKETS && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
-                <MarketScopeSelector value={gmActiveScope} onChange={scope => {
-                  setGmQuickLogNonce(0);
-                  gmSetActiveScope(scope);
-                  setActiveTab('dashboard');
-                }} />
-              </div>
-            )}
             {globalView && activeTab !== 'help' && activeTab !== 'admin' ? (
               <ErrorBoundary fallbackTitle="Global Markets Journal failed to render">
                 <Suspense fallback={<div className="glass-card" style={{ padding: 20 }}>Loading Global Markets Journal...</div>}>
